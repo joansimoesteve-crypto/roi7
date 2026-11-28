@@ -7,6 +7,7 @@ module.exports = async (req, res) => {
   if (db.limited(req, 60)) return res.status(429).json({ ok: false });
   const { pulse, n, places, sitemap, c, l, hub } = req.query || {};
   try {
+    if (req.query && req.query.plan) return plan(req, res);
     if (sitemap || c || hub) return seo(req, res, { sitemap, c, l, hub }); // SEO: /sitemap-dinamico.xml y /mapa/<municipio>[/<lugar>]
     if (places) { // lugares, iniciativas y rutas de las organizaciones (para /mapa)
       const base = 'id,org_id,name,kind,description,lat,lng,radius_m';
@@ -52,7 +53,7 @@ async function seo(req, res, { sitemap, c, l, hub }) {
   const pl0 = await db.select('places?select=name,description,lat,lng,kind,org_id&active=eq.true&limit=500'), pl = (Array.isArray(pl0) ? pl0 : []).filter(p => p.lat != null && p.lng != null);
   const cityOf = p => CITIES.map(x => ({ x, d: km(x[2], x[3], p.lat, p.lng) })).filter(z => z.d <= z.x[4]).sort((a, b) => a.d - b.d)[0];
   if (sitemap) {
-    const u = [SITE + '/', SITE + '/mapa', SITE + '/municipios', SITE + '/participacion-ciudadana', SITE + '/empresas'];
+    const u = [SITE + '/', SITE + '/mapa', SITE + '/municipios', SITE + '/planes', SITE + '/participacion-ciudadana', SITE + '/empresas'];
     CITIES.forEach(x => { if (pl.some(p => km(x[2], x[3], p.lat, p.lng) <= x[4])) u.push(SITE + '/mapa/' + x[0]); });
     pl.forEach(p => { const z = cityOf(p); if (z) u.push(SITE + '/mapa/' + z.x[0] + '/' + slug(p.name)); });
     res.setHeader('Content-Type', 'application/xml; charset=utf-8'); res.setHeader('Cache-Control', 's-maxage=3600');
@@ -94,4 +95,58 @@ ${rel.length ? '<h2>Otros municipios</h2><p>' + rel.map(x => `<a href="/mapa/${x
 <p><small>Opiniones anónimas de personas que han estado allí. CitizenVoice no es un canal oficial del ayuntamiento.</small></p></main></body></html>`;
   res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate=86400');
   return res.status(200).send(html);
+}
+
+
+// ---- Planes con niños: agenda (Gemini + búsqueda de Google, cacheada por zona en el CDN) y plan por chat ----
+async function gem(body) {
+  const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY; if (!key) return null;
+  for (const m of [process.env.GEMINI_MODEL || 'gemini-2.5-flash', 'gemini-2.0-flash']) {
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.ok) return await r.json();
+    } catch (e) { /* prueba el siguiente modelo */ }
+  }
+  return null;
+}
+const gtext = j => ((((j || {}).candidates || [])[0] || {}).content || {}).parts ? j.candidates[0].content.parts.map(p => p.text || '').join('') : '';
+const jparse = (t, re) => { try { const m = String(t).match(re); return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } };
+async function plan(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const q = req.query, T = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
+  if (q.plan === 'agenda') {
+    const city = T(q.city, 80), prov = T(q.prov, 80);
+    if (!city) return res.status(400).json({ ok: false });
+    const now = new Date(), end = new Date(now.getTime() + 7 * 864e5), f = d => d.toISOString().slice(0, 10);
+    const j = await gem({
+      contents: [{ role: 'user', parts: [{ text: `Busca en webs públicas (ayuntamiento, bibliotecas, museos, teatros, agendas culturales) actividades infantiles y familiares en ${city}${prov ? ' (' + prov + ')' : ''}, España, entre ${f(now)} y ${f(end)}. Devuelve SOLO un array JSON de hasta 8 objetos {"titulo","fecha","lugar","url"}. "fecha" con día y hora si constan. "url" es la página donde aparece. No inventes nada: si no encuentras actividades reales y con fuente, devuelve [].` }] }],
+      tools: [{ google_search: {} }], generationConfig: { temperature: 0.2 }
+    });
+    if (!j) return res.status(200).json({ ok: false, events: [] });
+    const arr = jparse(gtext(j), /\[[\s\S]*\]/) || [];
+    const events = (Array.isArray(arr) ? arr : []).filter(e => e && e.titulo && /^https?:\/\//.test(String(e.url || ''))).slice(0, 8).map(e => ({ titulo: T(e.titulo, 140), fecha: T(e.fecha, 80), lugar: T(e.lugar, 100), url: String(e.url).slice(0, 400) }));
+    res.setHeader('Cache-Control', events.length ? 's-maxage=43200, stale-while-revalidate=86400' : 'no-store');
+    return res.status(200).json({ ok: true, events });
+  }
+  if (q.plan === 'chat' && req.method === 'POST') {
+    let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } }
+    const msg = T(b && b.msg, 400), c = (b && b.ctx) || {};
+    if (!msg) return res.status(400).json({ ok: false });
+    const lugares = (Array.isArray(c.lugares) ? c.lugares : []).slice(0, 30).map(x => ({ nombre: T(x.nombre, 80), tipo: T(x.tipo, 30), metros: +x.m || 0, interior: !!x.interior, horario: T(x.horario, 60) }));
+    const eventos = (Array.isArray(c.eventos) ? c.eventos : []).slice(0, 8).map(x => ({ titulo: T(x.titulo, 120), fecha: T(x.fecha, 60), lugar: T(x.lugar, 80) }));
+    const sys = `Eres Roi, la guía de planes familiares de CitizenVoice. Tuteas, eres cercano y concreto. Armas un plan para ${T(c.cuando, 20) || 'hoy'} (${T(c.dia, 12)} ${T(c.fecha, 12)}) en ${T(c.ciudad, 60)} ${T(c.provincia, 60)}. Tiempo: ${T(c.tiempo, 40)}${c.lluvia ? ' (llueve: prioriza sitios interiores)' : ''}. Edad de los peques por defecto: ${T(c.edad, 10)}.
+REGLAS: usa SOLO sitios de la lista "lugares" (campo "lugar" = nombre exacto) o actividades de "eventos"; no inventes sitios, precios ni horarios; si no hay horario, di que lo confirmen. Respeta lo que pida la persona (presupuesto, edades, duración, sin coche). Máximo 6 pasos, cada uno con hora aproximada. Si pide algo que no puedes cubrir con la lista, dilo en "resumen" y ofrece lo más parecido.
+Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"10:30","titulo":"","lugar":"","motivo":""}],"consejos":[""]}`;
+    const j = await gem({
+      systemInstruction: { parts: [{ text: sys }] },
+      contents: [{ role: 'user', parts: [{ text: 'Petición: ' + msg + '\n\nlugares: ' + JSON.stringify(lugares) + '\neventos: ' + JSON.stringify(eventos) }] }],
+      generationConfig: { temperature: 0.5, responseMimeType: 'application/json' }
+    });
+    const p = j && jparse(gtext(j), /\{[\s\S]*\}/);
+    if (!p || !Array.isArray(p.pasos)) return res.status(200).json({ ok: false });
+    const names = new Set(lugares.map(x => x.nombre));
+    p.pasos = p.pasos.slice(0, 6).map(s => ({ hora: T(s.hora, 8), titulo: T(s.titulo, 90), lugar: names.has(s.lugar) ? s.lugar : T(s.lugar, 80), motivo: T(s.motivo, 220) }));
+    return res.status(200).json({ ok: true, plan: { titulo: T(p.titulo, 90), resumen: T(p.resumen, 300), pasos: p.pasos, consejos: (Array.isArray(p.consejos) ? p.consejos : []).slice(0, 4).map(x => T(x, 160)) } });
+  }
+  return res.status(400).json({ ok: false });
 }
