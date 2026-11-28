@@ -111,9 +111,79 @@ async function gem(body) {
 }
 const gtext = j => ((((j || {}).candidates || [])[0] || {}).content || {}).parts ? j.candidates[0].content.parts.map(p => p.text || '').join('') : '';
 const jparse = (t, re) => { try { const m = String(t).match(re); return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } };
+const sbU = () => String(process.env.SUPABASE_URL || '').replace(/\/+$/, ''), sbK = () => process.env.SUPABASE_SERVICE_KEY;
+async function sb(method, path, body) {
+  const r = await fetch(sbU() + '/rest/v1/' + path, { method, headers: { apikey: sbK(), Authorization: 'Bearer ' + sbK(), 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: body ? JSON.stringify(body) : undefined });
+  let j = null; try { j = await r.json(); } catch (e) { /* sin cuerpo */ }
+  return { ok: r.ok, j };
+}
+const kmd = (a, b, c, d) => { const t = x => x * Math.PI / 180, h = Math.sin(t(c - a) / 2) ** 2 + Math.cos(t(a)) * Math.cos(t(c)) * Math.sin(t(d - b) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+const pubUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) && !/^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|0\.|\[)/i.test(x.hostname) && x.hostname.includes('.'); } catch (e) { return false; } };
+// Lee los eventos con marcado schema.org/Event (JSON-LD) de una página pública: fechas reales, no inventadas.
+async function pageEvents(u) {
+  if (!pubUrl(u)) return null;
+  try {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 4500);
+    const r = await fetch(u, { signal: ctl.signal, redirect: 'follow', headers: { 'User-Agent': 'CitizenVoiceBot/1.0 (+https://www.citizenvoice.es)', Accept: 'text/html' } });
+    clearTimeout(tm); if (!r.ok) return null;
+    const html = (await r.text()).slice(0, 700000), out = [];
+    const walk = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(walk); const t = [].concat(o['@type'] || []).join(' '); if (/Event\b/.test(t) && o.startDate) out.push(o); if (o['@graph']) walk(o['@graph']); if (o.itemListElement) walk(o.itemListElement); if (o.item) walk(o.item); };
+    for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) { try { walk(JSON.parse(m[1].trim())); } catch (e) { /* JSON-LD roto */ } }
+    return out.slice(0, 40).map(o => { const l = Array.isArray(o.location) ? o.location[0] : o.location || {}, g = l.geo || {}; return { titulo: String(o.name || '').slice(0, 140), ts: Date.parse(o.startDate), fin: Date.parse(o.endDate || ''), lugar: String(l.name || (l.address && l.address.addressLocality) || '').slice(0, 100), la: +g.latitude || null, lo: +g.longitude || null, url: typeof o.url === 'string' && pubUrl(o.url) ? o.url : u }; }).filter(e => e.titulo && isFinite(e.ts));
+  } catch (e) { return null; }
+}
+// Agenda abierta de Madrid (datos.madrid.es). Otras ciudades se añaden aquí cuando publican un JSON abierto.
+async function openData(lat, lng) {
+  const out = [];
+  if (kmd(lat, lng, 40.4168, -3.7038) < 45) {
+    try {
+      const r = await fetch('https://datos.madrid.es/egob/catalogo/206974-0-agenda-eventos-culturales-100.json', { headers: { Accept: 'application/json' } });
+      if (r.ok) { const j = await r.json(); (j['@graph'] || []).forEach(e => { const ts = Date.parse(e.dtstart); if (!isFinite(ts) || ts < Date.now() - 36e5 || ts > Date.now() + 10 * 864e5) return; const tx = (e.title || '') + ' ' + (e.description || '') + ' ' + (e.audience || ''); if (!/ni[ñn]o|infantil|familia|cuent|taller|peque/i.test(tx)) return; const l = e.location || {}; out.push({ titulo: String(e.title || '').slice(0, 140), ts, fin: Date.parse(e.dtend || ''), lugar: String(e['event-location'] || '').slice(0, 100), la: +l.latitude || null, lo: +l.longitude || null, url: e.link, src: 'datos.madrid.es', ver: true }); }); }
+    } catch (e) { /* sin datos abiertos ahora */ }
+  }
+  return out;
+}
 async function plan(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const q = req.query, T = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
+  if (q.plan === 'events') { // actividades que publican organizaciones en su panel
+    const la = +q.lat, lo = +q.lng, r = Math.min(60, Math.max(1, +q.r || 10));
+    if (!isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false });
+    const x = await sb('GET', 'kids_events?select=id,org_id,title,description,place_name,lat,lng,starts_at,ends_at,url,ages,price&active=eq.true&starts_at=gte.' + new Date(Date.now() - 2 * 36e5).toISOString() + '&order=starts_at.asc&limit=300');
+    const rows = Array.isArray(x.j) ? x.j.filter(e => e.lat != null && kmd(la, lo, e.lat, e.lng) <= r) : [];
+    const names = {}; if (rows.length) { const o = await sb('GET', 'organizations?select=id,name&id=in.(' + [...new Set(rows.map(e => e.org_id))].filter(i => /^[0-9a-f-]{8,40}$/i.test(i)).join(',') + ')'); (Array.isArray(o.j) ? o.j : []).forEach(z => { names[z.id] = z.name; }); }
+    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
+    return res.status(200).json({ ok: true, events: rows.slice(0, 60).map(e => ({ titulo: e.title, fecha: '', ts: Date.parse(e.starts_at), fin: Date.parse(e.ends_at || ''), lugar: e.place_name || '', la: e.lat, lo: e.lng, url: e.url || '', ages: e.ages || '', price: e.price || '', desc: e.description || '', org: names[e.org_id] || '', src: 'org', ver: true })) });
+  }
+  if (q.plan === 'reports') { // sitios que varias personas han marcado como «ya no está así»
+    const la = +q.lat, lo = +q.lng; if (!isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false });
+    const x = await sb('GET', 'kids_reports?select=name,lat,lng&created_at=gte.' + new Date(Date.now() - 60 * 864e5).toISOString() + '&limit=2000');
+    const C = {}; (Array.isArray(x.j) ? x.j : []).forEach(r => { if (r.lat != null && kmd(la, lo, r.lat, r.lng) <= 30) C[r.name] = (C[r.name] || 0) + 1; });
+    res.setHeader('Cache-Control', 's-maxage=120');
+    return res.status(200).json({ ok: true, dudosos: Object.keys(C).filter(k => C[k] >= 3) });
+  }
+  if (q.plan === 'report' && req.method === 'POST') {
+    if (db.limited(req, 6)) return res.status(429).json({ ok: false });
+    let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } }
+    const name = T(b && b.name, 120), la = +b.lat, lo = +b.lng; if (!name || !isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false });
+    const x = await sb('POST', 'kids_reports', { name, lat: la, lng: lo, kind: T(b.kind, 20) || 'cerrado' });
+    return res.status(x.ok ? 200 : 500).json({ ok: x.ok });
+  }
+  if (q.plan === 'publish' && req.method === 'POST') { // panel de organizaciones: publicar/listar/borrar actividades para familias
+    const a = await require('./_org').auth(req); if (!a.org) return res.status(a.status || 401).json({ ok: false, error: a.error });
+    let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
+    const oid = String(a.org.id);
+    if (b.a === 'list') { const x = await sb('GET', 'kids_events?select=id,title,place_name,starts_at,ages,price&org_id=eq.' + encodeURIComponent(oid) + '&active=eq.true&order=starts_at.asc&limit=100'); return res.status(200).json({ ok: true, events: Array.isArray(x.j) ? x.j : [] }); }
+    if (b.a === 'del') { if (!/^[0-9a-f-]{32,40}$/i.test(String(b.id))) return res.status(400).json({ ok: false }); const x = await sb('PATCH', 'kids_events?id=eq.' + b.id + '&org_id=eq.' + encodeURIComponent(oid), { active: false }); return res.status(x.ok ? 200 : 500).json({ ok: x.ok }); }
+    if (b.a === 'add') {
+      const e = b.ev || {}, ts = Date.parse(e.starts_at), la = +e.lat, lo = +e.lng, title = T(e.title, 120);
+      if (!title || !isFinite(ts) || !isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false, error: 'faltan título, fecha o lugar' });
+      const url = T(e.url, 300);
+      const x = await sb('POST', 'kids_events', { org_id: oid, title, description: T(e.description, 400), place_name: T(e.place_name, 120), lat: la, lng: lo, starts_at: new Date(ts).toISOString(), ends_at: isFinite(Date.parse(e.ends_at)) ? new Date(Date.parse(e.ends_at)).toISOString() : null, url: pubUrl(url) ? url : null, ages: T(e.ages, 40), price: T(e.price, 40) });
+      return res.status(x.ok ? 200 : 500).json({ ok: x.ok });
+    }
+    return res.status(400).json({ ok: false });
+  }
   if (q.plan === 'agenda') {
     const city = T(q.city, 80), prov = T(q.prov, 80);
     if (!city) return res.status(400).json({ ok: false });
@@ -122,10 +192,23 @@ async function plan(req, res) {
       contents: [{ role: 'user', parts: [{ text: `Busca en webs públicas (ayuntamiento, bibliotecas, museos, teatros, agendas culturales) actividades infantiles y familiares en ${city}${prov ? ' (' + prov + ')' : ''}, España, entre ${f(now)} y ${f(end)}. Devuelve SOLO un array JSON de hasta 8 objetos {"titulo","fecha","lugar","url"}. "fecha" con día y hora si constan. "url" es la página donde aparece. No inventes nada: si no encuentras actividades reales y con fuente, devuelve [].` }] }],
       tools: [{ google_search: {} }], generationConfig: { temperature: 0.2 }
     });
-    if (!j) return res.status(200).json({ ok: false, events: [] });
     const arr = jparse(gtext(j), /\[[\s\S]*\]/) || [];
-    const events = (Array.isArray(arr) ? arr : []).filter(e => e && e.titulo && /^https?:\/\//.test(String(e.url || ''))).slice(0, 8).map(e => ({ titulo: T(e.titulo, 140), fecha: T(e.fecha, 80), lugar: T(e.lugar, 100), url: String(e.url).slice(0, 400) }));
-    res.setHeader('Cache-Control', events.length ? 's-maxage=43200, stale-while-revalidate=86400' : 'no-store');
+    let events = (Array.isArray(arr) ? arr : []).filter(e => e && e.titulo && pubUrl(String(e.url || ''))).slice(0, 8).map(e => ({ titulo: T(e.titulo, 140), fecha: T(e.fecha, 80), lugar: T(e.lugar, 100), url: String(e.url).slice(0, 400), ts: null, ver: false, src: 'web' }));
+    // Verificación en la propia página: si lleva marcado de evento, usamos SU fecha; si ya pasó, se descarta.
+    const pages = await Promise.all(events.map(e => pageEvents(e.url)));
+    const extra = [], seen = new Set();
+    events = events.map((e, i) => {
+      const P = pages[i]; if (!P || !P.length) return e;
+      const w = new Set(e.titulo.toLowerCase().split(/\W+/).filter(x => x.length > 3));
+      const best = P.map(p => ({ p, sc: p.titulo.toLowerCase().split(/\W+/).filter(x => w.has(x)).length })).sort((x, y) => y.sc - x.sc)[0];
+      P.filter(p => p.ts > Date.now() && p.ts < Date.now() + 14 * 864e5 && p !== best.p).slice(0, 3).forEach(p => { const k = p.titulo + p.ts; if (!seen.has(k)) { seen.add(k); extra.push({ ...p, fecha: '', ver: true, src: 'web' }); } });
+      if (best.sc >= 1 || P.length === 1) { if ((best.p.fin || best.p.ts) < Date.now() - 36e5) return null; return { ...e, titulo: best.p.titulo || e.titulo, ts: best.p.ts, fin: best.p.fin, la: best.p.la, lo: best.p.lo, lugar: best.p.lugar || e.lugar, fecha: '', ver: true }; }
+      return e;
+    }).filter(Boolean);
+    events = events.concat(extra.filter(x => !events.some(e => e.titulo === x.titulo && e.ts === x.ts)));
+    events = events.concat(await openData(+String(q.cell || '').split(',')[0], +String(q.cell || '').split(',')[1]));
+    events = events.filter(e => e.ts == null || (e.fin || e.ts) > Date.now() - 36e5).sort((x, y) => (x.ts || 9e15) - (y.ts || 9e15)).slice(0, 24);
+    res.setHeader('Cache-Control', events.length ? 's-maxage=10800, stale-while-revalidate=21600' : 'no-store');
     return res.status(200).json({ ok: true, events });
   }
   if (q.plan === 'chat' && req.method === 'POST') {
