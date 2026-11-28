@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Planes con niños cerca de ti — CitizenVoice</title>
-<meta name="description" content="Qué hacer hoy con niños donde estés: parques, museos, bibliotecas, piscinas y agenda de tu zona. Pídele un plan para el día o el fin de semana. Gratis y sin registro.">
+<meta name="description" content="Qué hacer hoy con niños donde estés: parques, museos, bibliotecas, piscinas y la agenda de tu zona al día. Pídele un plan a Roi. Gratis y sin registro.">
 <link rel="canonical" href="https://www.citizenvoice.es/planes">
 <meta property="og:title" content="Planes con niños cerca de ti">
-<meta property="og:description" content="Dile a Roi cuántos niños sois, qué edad tienen y cuánto tiempo hay: te arma un plan con sitios reales de tu zona.">
+<meta property="og:description" content="Sitios reales, agenda de tu zona y un plan hecho a tu medida en 10 segundos.">
 <meta property="og:image" content="https://www.citizenvoice.es/og.png">
 <meta name="theme-color" content="#139556">
 <link rel="icon" href="/favicon.png">
@@ -15,99 +15,87 @@
 <style>
 :root{--g:#139556;--gd:#0b6e44;--bg:#faf6ea;--ink:#26331f;--mut:#5d6b55;--card:#fff;--soft:#eef6ec;--line:#dfe6d8}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141b14;--ink:#eaf1e6;--mut:#a5b39d;--card:#1e281e;--soft:#223022;--line:#2e3b2e}}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:env(safe-area-inset-bottom)}
-button,input,textarea{font:inherit;color:inherit}
-.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
-.top a{color:var(--gd);font-weight:800;text-decoration:none;font-size:15px}
-.top h1{margin:0;font-size:18px;flex:1}
-.wrap{max-width:1180px;margin:0 auto;padding:14px 16px 60px}
-.grid{display:grid;gap:14px}
-@media(min-width:1000px){.grid{grid-template-columns:minmax(0,640px) 1fr;align-items:start}.mapcol{position:sticky;top:70px}#map{height:calc(100vh - 100px)!important}}
-.card{background:var(--card);border-radius:20px;padding:14px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
-.hero{background:linear-gradient(135deg,#0b6e44,#1fae6a);color:#fff;border-radius:22px;padding:16px}
-.hero h2{margin:0 0 4px;font-size:22px;line-height:1.2}.hero p{margin:0 0 10px;opacity:.92;font-size:14.5px}
-.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.chip{border:0;border-radius:99px;padding:8px 13px;background:rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
-.chip.on{background:#fff;color:var(--gd)}
-.card .chip{background:var(--soft);color:var(--ink)}.card .chip.on{background:var(--g);color:#fff}
-.lab{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.85;margin:10px 0 5px}
-#loc{display:flex;gap:8px;margin-top:8px}#loc input{flex:1;min-width:0;border:0;border-radius:99px;padding:11px 14px;background:#fff;color:#26331f}
-#loc button{border:0;border-radius:99px;padding:0 16px;background:#0b4f31;color:#fff;font-weight:800;cursor:pointer}
-#sug{background:#fff;color:#26331f;border-radius:14px;margin-top:6px;overflow:hidden}#sug button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 14px;cursor:pointer;border-bottom:1px solid #eee}
-.wx{display:inline-flex;gap:6px;align-items:center;background:rgba(255,255,255,.2);border-radius:99px;padding:6px 12px;font-weight:700;font-size:14px}
-#map{height:260px;border-radius:20px;background:#e8eedd;overflow:hidden;z-index:1}
-.sec{margin:18px 2px 8px;font-size:18px;font-weight:800}
-.chat textarea{width:100%;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--bg);resize:none;min-height:70px}
-.send{margin-top:8px;width:100%;border:0;border-radius:16px;background:var(--g);color:#fff;font-weight:800;padding:13px;font-size:16px;cursor:pointer}.send:disabled{opacity:.6}
-.qs{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}.qs::-webkit-scrollbar{display:none}
-.qs button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 12px;font-size:13.5px;cursor:pointer}
-.plan{margin-top:12px}.plan h3{margin:0 0 2px;font-size:19px}.plan .rs{color:var(--mut);margin:0 0 10px}
-.step{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
-.hr{background:var(--soft);color:var(--gd);font-weight:800;border-radius:12px;text-align:center;padding:6px 0;height:fit-content;font-size:14px}
-.step b{display:block}.step small{color:var(--mut)}
-.step a.pl{color:var(--gd);font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-.tips{background:var(--soft);border-radius:14px;padding:10px 14px;margin:10px 0 0;font-size:14.5px}.tips div{margin:3px 0}
-.share{margin-top:10px;display:flex;gap:8px}.share button{flex:1;border:1.5px solid var(--g);background:none;color:var(--gd);border-radius:14px;padding:10px;font-weight:800;cursor:pointer}
-.tiles{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.tiles::-webkit-scrollbar{display:none}
-.tile{flex:none;width:92px;border:2px solid transparent;border-radius:18px;background:var(--card);padding:10px 4px;text-align:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.06)}
-.tile.on{border-color:var(--g);background:var(--soft)}.tile .e{font-size:26px;display:block}.tile span.n{font-size:12px;font-weight:700;line-height:1.15;display:block}.tile small{color:var(--mut);font-size:11px}
-.pc{background:var(--card);border-radius:18px;padding:12px;margin:0 0 10px;box-shadow:0 2px 10px rgba(0,0,0,.05);display:grid;grid-template-columns:44px 1fr;gap:10px;scroll-margin-top:80px}
-.pc.hl{outline:3px solid var(--g)}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+button,input,textarea,select{font:inherit;color:inherit}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+.hd{flex:none;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+.hd a{color:var(--gd);font-weight:800;text-decoration:none}.hd h1{margin:0;font-size:17px;flex:1}
+.main{flex:1;position:relative;min-height:0}
+#map{position:absolute;inset:0;background:#e8eedd}
+/* filtros flotantes sobre el mapa */
+.ov{position:absolute;z-index:500;left:10px;right:10px;top:10px;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.ov>*{pointer-events:auto}
+.r1{display:flex;gap:7px;align-items:center}
+.pill{border:0;border-radius:99px;background:#fff;color:#26331f;font-weight:800;font-size:14px;padding:10px 14px;box-shadow:0 3px 12px rgba(0,0,0,.2);cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pill.g{background:var(--g);color:#fff}.pill.wx{font-weight:700;cursor:default}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}.cats::-webkit-scrollbar{display:none}
+.cat{flex:none;border:0;border-radius:99px;background:#fff;color:#26331f;padding:8px 12px;font-weight:700;font-size:13.5px;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer;opacity:.72}
+.cat.on{opacity:1;background:var(--g);color:#fff}
+.pop{background:#fff;color:#26331f;border-radius:18px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.3);max-width:420px}
+.pop .lab{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#5d6b55;margin:8px 0 5px}.pop .lab:first-child{margin-top:0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{border:0;border-radius:99px;background:#eef6ec;padding:8px 13px;font-weight:700;font-size:14px;cursor:pointer;color:#26331f}.seg button.on{background:#139556;color:#fff}
+#loc{display:flex;gap:6px}#loc input{flex:1;min-width:0;border:1.5px solid #dfe6d8;border-radius:99px;padding:10px 14px;background:#fff;color:#26331f}#loc button{border:0;border-radius:99px;background:#139556;color:#fff;font-weight:800;padding:0 16px}
+#sug button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 6px;border-bottom:1px solid #eee;cursor:pointer;color:#26331f}
+/* hoja inferior (móvil) / panel izquierdo (PC) */
+.sheet{position:absolute;z-index:600;left:0;right:0;bottom:0;height:var(--h,150px);background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.2);display:flex;flex-direction:column;transition:height .25s}
+.grab{flex:none;height:22px;display:grid;place-items:center;cursor:grab;touch-action:none}.grab i{width:42px;height:5px;border-radius:9px;background:var(--line)}
+.tabs{flex:none;display:flex;gap:6px;padding:0 12px 8px}.tabs button{flex:1;border:0;border-radius:14px;padding:9px 4px;background:var(--soft);font-weight:800;font-size:14px;cursor:pointer;color:var(--ink)}.tabs button.on{background:var(--g);color:#fff}
+.body{flex:1;overflow-y:auto;padding:0 12px 24px;-webkit-overflow-scrolling:touch}
+.pane{display:none}.pane.on{display:block}
+@media(min-width:1000px){
+ .sheet{left:0;top:0;bottom:0;right:auto;width:440px;height:auto!important;border-radius:0;box-shadow:4px 0 24px rgba(0,0,0,.12)}.grab{display:none}.tabs{padding-top:12px}
+ .ov{left:460px;right:14px;max-width:700px}
+}
+.card{background:var(--card);border-radius:18px;padding:13px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin:0 0 10px}
+.pc{display:grid;grid-template-columns:44px 1fr;gap:10px;scroll-margin-top:8px}.pc.hl{outline:3px solid var(--g)}
 .pc .ic{width:44px;height:44px;border-radius:14px;background:var(--soft);display:grid;place-items:center;font-size:24px}
-.pc h4{margin:0;font-size:16px;line-height:1.25}.pc .meta{color:var(--mut);font-size:13.5px}
-.tg{display:inline-block;background:var(--soft);border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700;margin:4px 4px 0 0;color:var(--gd)}
-.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.acts a{border-radius:99px;padding:7px 12px;font-size:13.5px;font-weight:800;text-decoration:none;background:var(--g);color:#fff}.acts a.s{background:var(--soft);color:var(--gd)}
-.ev{border-left:4px solid var(--g);padding:8px 12px;background:var(--card);border-radius:12px;margin:0 0 8px}.ev b{display:block}.ev small{color:var(--mut)}
-.note{color:var(--mut);font-size:13px;margin:8px 2px}
-.sk{height:74px;border-radius:18px;background:linear-gradient(90deg,var(--soft),var(--card),var(--soft));background-size:200% 100%;animation:sk 1.2s infinite;margin-bottom:10px}@keyframes sk{to{background-position:-200% 0}}
-.emo{width:32px!important;height:32px!important;border-radius:50%;background:#fff;border:2px solid var(--g);display:grid;place-items:center;font-size:17px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.pc h4{margin:0;font-size:16px;line-height:1.25}.meta{color:var(--mut);font-size:13.5px}
+.tg{display:inline-block;background:var(--soft);border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700;margin:4px 4px 0 0;color:var(--gd)}.tg.w{background:#fff3d6;color:#7a5200}.tg.v{background:#d9f3e3}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.acts a,.acts button{border:0;border-radius:99px;padding:7px 12px;font-size:13.5px;font-weight:800;text-decoration:none;background:var(--g);color:#fff;cursor:pointer}.acts .s{background:var(--soft);color:var(--gd)}
+.chat textarea{width:100%;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--bg);resize:none;min-height:70px;color:var(--ink)}
+.send{margin-top:8px;width:100%;border:0;border-radius:16px;background:var(--g);color:#fff;font-weight:800;padding:13px;font-size:16px;cursor:pointer}.send:disabled{opacity:.6}
+.qs{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}.qs::-webkit-scrollbar{display:none}.qs button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 12px;font-size:13.5px;cursor:pointer;color:var(--ink)}
+.plan h3{margin:12px 0 2px;font-size:19px}.plan .rs{color:var(--mut);margin:0 0 8px}
+.step{display:grid;grid-template-columns:60px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.hr{background:var(--soft);color:var(--gd);font-weight:800;border-radius:12px;text-align:center;padding:6px 0;height:fit-content;font-size:14px}.step b{display:block}.step small{color:var(--mut)}.step a.pl{color:var(--gd);font-weight:800;cursor:pointer;text-decoration:underline}
+.tips{background:var(--soft);border-radius:14px;padding:10px 14px;margin:10px 0 0;font-size:14.5px}.share{margin-top:10px}.share button{width:100%;border:1.5px solid var(--g);background:none;color:var(--gd);border-radius:14px;padding:10px;font-weight:800;cursor:pointer}
+.ev{border-left:4px solid var(--g);padding:9px 12px;background:var(--card);border-radius:12px;margin:0 0 8px}.ev.u{border-color:#c9a227}.ev b{display:block}.ev small{color:var(--mut)}
+.note{color:var(--mut);font-size:13px;margin:8px 2px}.sk{height:70px;border-radius:18px;background:linear-gradient(90deg,var(--soft),var(--card),var(--soft));background-size:200% 100%;animation:sk 1.2s infinite;margin-bottom:10px}@keyframes sk{to{background-position:-200% 0}}
+.emo{width:32px!important;height:32px!important;border-radius:50%;background:#fff;border:2px solid var(--g);display:grid;place-items:center;font-size:17px;box-shadow:0 2px 8px rgba(0,0,0,.3)}.emo.ev2{border-color:#c9a227;background:#fff8e1}
 .me{width:16px!important;height:16px!important;border-radius:50%;background:#2d7ff9;border:3px solid #fff;box-shadow:0 0 0 6px rgba(45,127,249,.25)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(170px + env(safe-area-inset-bottom));background:#26331f;color:#fff;border-radius:99px;padding:10px 16px;font-weight:700;z-index:2000}
 </style>
 </head>
 <body>
-<header class="top"><a href="/mapa">← Mapa</a><h1>Planes con niños</h1></header>
-<main class="wrap">
-<div class="grid">
-<div class="col">
-  <section class="hero" aria-label="Dónde y cómo">
-    <h2>¿Qué hacemos hoy con los peques?</h2>
-    <p>Sitios reales de tu zona, tiempo y un plan hecho para ti.</p>
-    <div class="row"><button class="chip on" id="whereBtn" type="button">📍 Buscando tu zona…</button><span class="wx" id="wx" hidden></span></div>
-    <div id="locBox" hidden><form id="loc"><input id="q" placeholder="Busca tu municipio" autocomplete="off" aria-label="Municipio"><button>Ir</button></form><div id="sug" hidden></div></div>
-    <div class="lab">Hasta dónde llegamos</div>
-    <div class="row" id="rads"></div>
-    <div class="lab">Edad de los peques</div>
-    <div class="row" id="ages"></div>
-    <div class="lab">Cuándo</div>
-    <div class="row" id="whens"></div>
+<div class="app">
+<header class="hd"><a href="/mapa">← Mapa</a><h1>Planes con niños</h1></header>
+<div class="main">
+  <div id="map"></div>
+  <div class="ov">
+    <div class="r1"><button class="pill g" id="whereBtn" type="button">📍 Buscando tu zona…</button><span class="pill wx" id="wx" hidden></span><button class="pill" id="fbtn" type="button" style="margin-left:auto">⚙ Filtros</button></div>
+    <div class="pop" id="locBox" hidden><form id="loc"><input id="q" placeholder="Busca tu municipio" autocomplete="off" aria-label="Municipio"><button>Ir</button></form><div id="sug" hidden></div></div>
+    <div class="pop" id="fbox" hidden>
+      <div class="lab">Hasta dónde llegamos</div><div class="seg" id="rads"></div>
+      <div class="lab">Edad de los peques</div><div class="seg" id="ages"></div>
+      <div class="lab">Cuándo</div><div class="seg" id="whens"></div>
+    </div>
+    <div class="cats" id="cats"></div>
+  </div>
+  <section class="sheet" id="sheet">
+    <div class="grab" id="grab" aria-label="Subir o bajar la lista"><i></i></div>
+    <div class="tabs" id="tabs"><button class="on" data-t="near">Cerca</button><button data-t="agenda">Agenda</button><button data-t="plan">Plan con Roi</button></div>
+    <div class="body">
+      <div class="pane on" id="p-near"><div id="list"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div>
+      <div class="pane" id="p-agenda"><div id="ag"><div class="sk"></div><div class="sk"></div></div></div>
+      <div class="pane chat" id="p-plan">
+        <div class="card"><textarea id="msg" maxlength="400" placeholder="Ej: Somos 2 adultos y 2 niños de 4 y 7 años, tenemos la tarde y no queremos gastar mucho"></textarea><div class="qs" id="qs"></div><button class="send" id="go" type="button">Hacer mi plan</button></div>
+        <div id="plan" class="plan"></div>
+      </div>
+      <p class="note">Sitios: © OpenStreetMap · Tiempo: Open-Meteo · Actividades: organizaciones de tu zona y webs públicas. Los planes los genera una IA: confirma horarios y precios antes de salir. ¿Organizas actividades? <a href="/empresas.html" style="color:var(--gd)">Publícalas gratis</a>.</p>
+    </div>
   </section>
-
-  <div class="mapcol" style="margin-top:14px;display:none" id="mapMob"></div>
-
-  <h2 class="sec">💬 Pídele un plan a Roi</h2>
-  <section class="card chat">
-    <textarea id="msg" maxlength="400" placeholder="Ej: Somos 2 adultos y 2 niños de 4 y 7 años, tenemos la tarde y no queremos gastar mucho"></textarea>
-    <div class="qs" id="qs"></div>
-    <button class="send" id="go" type="button">Hacer mi plan</button>
-    <div id="plan"></div>
-  </section>
-
-  <h2 class="sec">Qué hay cerca</h2>
-  <div class="tiles" id="tiles"></div>
-  <div id="list"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
-
-  <h2 class="sec">🗓 Agenda de la zona</h2>
-  <section class="card">
-    <p style="margin:0 0 8px">Cuentacuentos, talleres, teatro y planes familiares que publican webs públicas de tu zona.</p>
-    <button class="send" id="agBtn" type="button" style="margin:0">Ver agenda de esta semana</button>
-    <div id="ag" style="margin-top:10px"></div>
-  </section>
-  <p class="note">Sitios: © OpenStreetMap. Tiempo: Open-Meteo. Los planes y la agenda los genera una IA a partir de datos públicos: confirma horarios y precios en la fuente antes de salir.</p>
 </div>
-<div class="mapcol" id="mapDesk"><div id="map"></div></div>
 </div>
-</main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" async onload="window.__lf&&window.__lf()"></script>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -115,7 +103,7 @@ const st={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const CATS={
  play:{n:'Parques infantiles',e:'🛝',inn:false,q:'["leisure"="playground"]'},
- park:{n:'Parques y naturaleza',e:'🌳',inn:false,q:'["leisure"~"^(park|nature_reserve|garden)$"]["name"]'},
+ park:{n:'Parques',e:'🌳',inn:false,q:'["leisure"~"^(park|nature_reserve|garden)$"]["name"]'},
  lib:{n:'Bibliotecas',e:'📚',inn:true,q:'["amenity"="library"]'},
  mus:{n:'Museos',e:'🏛️',inn:true,q:'["tourism"~"^(museum|gallery)$"]'},
  pool:{n:'Piscinas',e:'🏊',inn:true,q:'["leisure"="swimming_pool"]["access"!~"private|customers"]["name"]'},
@@ -126,72 +114,90 @@ const CATS={
 };
 const AGES={all:{n:'Todas',c:Object.keys(CATS)},b:{n:'0–3',c:['play','park','lib','ice','zoo']},k:{n:'4–7',c:['play','park','lib','mus','zoo','ice','fun','cine']},t:{n:'8–12',c:['mus','pool','fun','cine','park','zoo','ice']}};
 const QUICK=['Plan para hoy, barato y sin coche','Si llueve, ¿qué hacemos?','Sábado: mañana tranquila y tarde con juegos','Cumpleaños con 6 niños de 7 años','Dos horas libres después del cole'];
-const S={lat:null,lng:null,city:'',prov:'',r:5,age:'all',when:'hoy',cats:new Set(AGES.all.c),items:[],wx:null,rain:false,ev:[]};
-let map=null,mk=null,me=null,mapDiv=$('map');
-
-/* ---- utilidades ---- */
+const S={lat:null,lng:null,city:'',prov:'',r:5,age:'all',when:'hoy',cats:new Set(AGES.all.c),items:[],wx:null,rain:false,ev:[],web:[],dud:new Set(),webLoaded:false};
+let map=null,mk=null;
 const km=(a,b,c,d)=>{const R=6371,t=x=>x*Math.PI/180,h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 const dist=m=>m<950?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
-function chips(el,items,cur,fn){el.textContent='';items.forEach(([k,t])=>{const b=document.createElement('button');b.type='button';b.className='chip'+(String(k)===String(cur)?' on':'');b.textContent=t;b.onclick=()=>{fn(k);chips(el,items,k,fn)};el.append(b)})}
-function cat(t){for(const k in CATS){const q=CATS[k].q;const m=[...q.matchAll(/\["([a-z_]+)"(=|~|!~)"([^"]*)"\]/g)];let ok=true,any=false;for(const x of m){if(x[2]==='!~')continue;any=true;const v=t[x[1]];if(v==null){ok=false;break}if(x[2]==='='&&v!==x[3]){ok=false;break}if(x[2]==='~'&&!new RegExp(x[3]).test(v)){ok=false;break}}if(ok&&any)return k}return null}
+const fmt=ts=>new Date(ts).toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function seg(el,items,cur,fn){el.textContent='';items.forEach(([k,t])=>{const b=document.createElement('button');b.type='button';b.className=String(k)===String(cur)?'on':'';b.textContent=t;b.onclick=()=>{fn(k);seg(el,items,k,fn)};el.append(b)})}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2800)}
+function catOf(t){for(const k in CATS){const m=[...CATS[k].q.matchAll(/\["([a-z_]+)"(=|~)"([^"]*)"\]/g)];let ok=m.length>0;for(const x of m){const v=t[x[1]];if(v==null||(x[2]==='='&&v!==x[3])||(x[2]==='~'&&!new RegExp(x[3]).test(v))){ok=false;break}}if(ok)return k}return null}
+
+/* ---- hoja inferior ---- */
+const sheet=$('sheet'),H={peek:150,half:()=>innerHeight*.5,full:()=>innerHeight*.82};let hs='peek';
+function setH(k){hs=k;const v=typeof H[k]==='function'?H[k]():H[k];sheet.style.setProperty('--h',v+'px');if(map)setTimeout(()=>map.invalidateSize(),260)}
+$('grab').onclick=()=>setH(hs==='peek'?'half':hs==='half'?'full':'peek');
+(()=>{let y0=null,h0=0;const g=$('grab');g.addEventListener('pointerdown',e=>{y0=e.clientY;h0=sheet.offsetHeight;g.setPointerCapture(e.pointerId);sheet.style.transition='none'});g.addEventListener('pointermove',e=>{if(y0==null)return;const h=Math.max(110,Math.min(innerHeight*.88,h0+(y0-e.clientY)));sheet.style.setProperty('--h',h+'px')});g.addEventListener('pointerup',e=>{if(y0==null)return;sheet.style.transition='';const moved=Math.abs(e.clientY-y0)>6,h=sheet.offsetHeight;y0=null;if(!moved)return;const o=[['peek',H.peek],['half',H.half()],['full',H.full()]].sort((a,b)=>Math.abs(a[1]-h)-Math.abs(b[1]-h))[0][0];setH(o)})})();
+setH('peek');
+function tab(t){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));if(hs==='peek'&&!matchMedia('(min-width:1000px)').matches)setH('half');if(t==='agenda')loadWeb()}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 
 /* ---- ubicación ---- */
-async function revGeo(la,lo){try{const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=es&lat='+la+'&lon='+lo);const j=await r.json(),a=j.address||{};S.city=a.city||a.town||a.village||a.municipality||j.name||'';S.prov=a.province||a.state_district||a.state||''}catch(e){}$('whereBtn').textContent='📍 '+(S.city||'Tu zona')+' · cambiar'}
-function setPlace(la,lo,label,skipRev){S.lat=la;S.lng=lo;if(label){S.city=label.split(',')[0];S.prov=label.split(',').slice(1).join(',').trim();$('whereBtn').textContent='📍 '+S.city+' · cambiar'}st.set('roi_anc',JSON.stringify({pt:[la,lo],label:S.city||''}));if(!skipRev&&!label)revGeo(la,lo);else if(!S.city)revGeo(la,lo);$('locBox').hidden=true;$('sug').hidden=true;load()}
-function geoStart(){if(!navigator.geolocation){askPlace();return}navigator.geolocation.getCurrentPosition(p=>{window.__mine=[p.coords.latitude,p.coords.longitude];setPlace(p.coords.latitude,p.coords.longitude)},()=>askPlace(),{timeout:8000,maximumAge:600000})}
-function askPlace(){$('whereBtn').textContent='📍 Elige tu zona';$('locBox').hidden=false;$('q').focus()}
-$('whereBtn').onclick=()=>{$('locBox').hidden=!$('locBox').hidden;if(!$('locBox').hidden)$('q').focus()};
+async function revGeo(la,lo){try{const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=es&lat='+la+'&lon='+lo);const j=await r.json(),a=j.address||{};S.city=a.city||a.town||a.village||a.municipality||j.name||'';S.prov=a.province||a.state_district||a.state||''}catch(e){}$('whereBtn').textContent='📍 '+(S.city||'Tu zona')}
+function setPlace(la,lo,label){S.lat=la;S.lng=lo;S.webLoaded=false;S.web=[];if(label){S.city=label.split(',')[0];S.prov=label.split(',').slice(1).join(',').trim();$('whereBtn').textContent='📍 '+S.city}else revGeo(la,lo);st.set('roi_anc',JSON.stringify({pt:[la,lo],label:S.city||''}));$('locBox').hidden=true;load()}
+function geoStart(){if(!navigator.geolocation){askPlace();return}navigator.geolocation.getCurrentPosition(p=>setPlace(p.coords.latitude,p.coords.longitude),()=>askPlace(),{timeout:8000,maximumAge:600000})}
+function askPlace(){$('whereBtn').textContent='📍 Elige tu zona';$('locBox').hidden=false;$('fbox').hidden=true;$('q').focus()}
+$('whereBtn').onclick=()=>{$('locBox').hidden=!$('locBox').hidden;$('fbox').hidden=true;if(!$('locBox').hidden)$('q').focus()};
+$('fbtn').onclick=()=>{$('fbox').hidden=!$('fbox').hidden;$('locBox').hidden=true};
 $('loc').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;const s=$('sug');s.hidden=false;s.textContent='Buscando…';try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=es&accept-language=es&q='+encodeURIComponent(q));const j=await r.json();s.textContent='';if(!j.length){s.textContent='No lo encuentro. Prueba con el nombre del municipio.';return}j.forEach(x=>{const a=x.address||{},nm=a.city||a.town||a.village||a.municipality||x.name,pv=a.province||a.state||'';const b=document.createElement('button');b.type='button';b.textContent=nm+(pv?' · '+pv:'');b.onclick=()=>setPlace(+x.lat,+x.lon,nm+','+pv);s.append(b)})}catch(er){s.textContent='No he podido buscar ahora. Inténtalo de nuevo.'}};
 
 /* ---- tiempo ---- */
-async function loadWx(){try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+S.lat+'&longitude='+S.lng+'&current=temperature_2m,weather_code&daily=precipitation_probability_max,temperature_2m_max,weather_code&timezone=auto&forecast_days=3');const j=await r.json(),c=j.current||{},d=j.daily||{};const i=S.when==='finde'?(()=>{const t=j.daily.time.findIndex(x=>[0,6].includes(new Date(x+'T12:00').getDay()));return t<0?0:t})():0;const code=i?d.weather_code[i]:c.weather_code,p=d.precipitation_probability_max[i]||0,tmax=Math.round(d.temperature_2m_max[i]);S.rain=(code>=51&&code<=67)||(code>=80&&code<=82)||code>=95||p>=50;const ic=S.rain?'🌧️':code<=1?'☀️':code<=3?'⛅':code<=48?'🌫️':'🌦️';S.wx=ic+' '+tmax+'° · lluvia '+p+'%';const w=$('wx');w.hidden=false;w.textContent=S.wx+(S.rain?' · mejor interior':'');render()}catch(e){}}
+async function loadWx(){try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+S.lat+'&longitude='+S.lng+'&current=temperature_2m,weather_code&daily=precipitation_probability_max,temperature_2m_max,weather_code&timezone=auto&forecast_days=3');const j=await r.json(),c=j.current||{},d=j.daily||{};let i=0;if(S.when==='finde'){const t=d.time.findIndex(x=>[0,6].includes(new Date(x+'T12:00').getDay()));i=t<0?0:t}const code=i?d.weather_code[i]:c.weather_code,p=d.precipitation_probability_max[i]||0,tmax=Math.round(d.temperature_2m_max[i]);S.rain=(code>=51&&code<=67)||(code>=80&&code<=82)||code>=95||p>=50;const ic=S.rain?'🌧️':code<=1?'☀️':code<=3?'⛅':code<=48?'🌫️':'🌦️';S.wx=ic+' '+tmax+'° · '+p+'%';const w=$('wx');w.hidden=false;w.textContent=S.wx;render();drawMap()}catch(e){}}
 
-/* ---- sitios (OpenStreetMap) ---- */
-async function load(){if(S.lat==null)return;$('list').innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';loadWx();const key='roi_kp_'+S.lat.toFixed(2)+'_'+S.lng.toFixed(2)+'_'+S.r;let raw=null;try{const c=JSON.parse(ls.get(key)||'null');if(c&&Date.now()-c.t<216e5)raw=c.e}catch(e){}
- if(!raw){const a='(around:'+S.r*1000+','+S.lat+','+S.lng+')';const body='[out:json][timeout:25];('+Object.values(CATS).map(c=>'node'+c.q+a+';way'+c.q+a+';').join('')+');out center 500;';for(const u of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(body)});if(!r.ok)continue;raw=(await r.json()).elements||[];break}catch(e){}}
-  if(raw)ls.set(key,JSON.stringify({t:Date.now(),e:raw.map(x=>({la:x.lat||(x.center&&x.center.lat),lo:x.lon||(x.center&&x.center.lon),t:x.tags||{}}))}));else{$('list').innerHTML='<div class="card">No he podido cargar los sitios ahora mismo. <button class="chip" style="background:var(--g);color:#fff" onclick="load()">Reintentar</button></div>';return}}
- else raw=raw.map(x=>({lat:x.la,lon:x.lo,tags:x.t}));
- const out=[];raw.forEach(x=>{const la=x.lat??(x.center&&x.center.lat),lo=x.lon??(x.center&&x.center.lon),t=x.tags||{};if(la==null)return;const k=cat(t);if(!k)return;out.push({k,la,lo,name:t.name||(k==='play'?'Parque infantil':CATS[k].n.replace(/s$/,'')),anon:!t.name,d:km(S.lat,S.lng,la,lo)*1000,web:t.website||t['contact:website']||'',oh:t.opening_hours||'',fee:t.fee||'',ma:t.min_age,xa:t.max_age})});
+/* ---- datos: OSM + actividades + avisos ---- */
+async function load(){if(S.lat==null)return;$('list').innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';loadWx();loadEv();loadDud();
+ const key='roi_kp2_'+S.lat.toFixed(2)+'_'+S.lng.toFixed(2)+'_'+S.r;let raw=null;try{const c=JSON.parse(ls.get(key)||'null');if(c&&Date.now()-c.t<216e5)raw=c.e}catch(e){}
+ if(!raw){const a='(around:'+S.r*1000+','+S.lat+','+S.lng+')';const body='[out:json][timeout:25];('+Object.values(CATS).map(c=>'node'+c.q+a+';way'+c.q+a+';').join('')+');out center meta 500;';for(const u of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(body)});if(!r.ok)continue;raw=((await r.json()).elements||[]).map(x=>({la:x.lat||(x.center&&x.center.lat),lo:x.lon||(x.center&&x.center.lon),t:x.tags||{},ts:x.timestamp||''}));break}catch(e){}}
+  if(raw)ls.set(key,JSON.stringify({t:Date.now(),e:raw}));else{$('list').innerHTML='<div class="card">No he podido cargar los sitios ahora mismo. <button class="send" style="margin-top:8px" onclick="load()">Reintentar</button></div>';return}}
+ const out=[];raw.forEach(x=>{if(x.la==null)return;const t=x.t||{},k=catOf(t);if(!k)return;out.push({k,la:x.la,lo:x.lo,name:t.name||(k==='play'?'Parque infantil':CATS[k].n),anon:!t.name,d:km(S.lat,S.lng,x.la,x.lo)*1000,web:t.website||t['contact:website']||'',oh:t.opening_hours||'',fee:t.fee||'',ma:t.min_age,xa:t.max_age,yr:x.ts?+String(x.ts).slice(0,4):0})});
  S.items=out;render();drawMap(true)}
+async function loadEv(){try{const r=await fetch('/api/public?plan=events&lat='+S.lat+'&lng='+S.lng+'&r='+Math.max(S.r,10));const j=await r.json();S.ev=(j.events||[]);render();drawMap()}catch(e){}}
+async function loadDud(){try{const r=await fetch('/api/public?plan=reports&lat='+S.lat+'&lng='+S.lng);const j=await r.json();S.dud=new Set(j.dudosos||[]);render()}catch(e){}}
+async function loadWeb(){if(S.webLoaded||S.lat==null||!S.city){renderAg();return}S.webLoaded=true;$('ag').innerHTML='<div class="sk"></div><div class="sk"></div>';const c=x=>(Math.round(x/.15)*.15).toFixed(2);try{const r=await fetch('/api/public?plan=agenda&city='+encodeURIComponent(S.city)+'&prov='+encodeURIComponent(S.prov)+'&cell='+c(S.lat)+','+c(S.lng));const j=await r.json();S.web=j.events||[]}catch(e){S.web=[]}renderAg();drawMap()}
 
-function visible(){let a=S.items.filter(x=>S.cats.has(x.k)&&x.d<=S.r*1000);const w=x=>x.d*(S.rain?(CATS[x.k].inn?.6:1.5):1)*(x.anon?1.25:1);a.sort((p,q)=>w(p)-w(q));return a}
-function render(){const t=$('tiles');t.textContent='';const cnt={};S.items.forEach(x=>{if(x.d<=S.r*1000)cnt[x.k]=(cnt[x.k]||0)+1});Object.keys(CATS).forEach(k=>{const b=document.createElement('button');b.type='button';b.className='tile'+(S.cats.has(k)?' on':'');b.innerHTML='<span class="e">'+CATS[k].e+'</span><span class="n">'+esc(CATS[k].n)+'</span><small>'+(cnt[k]||0)+'</small>';b.onclick=()=>{S.cats.has(k)?S.cats.delete(k):S.cats.add(k);render();drawMap()};t.append(b)});
- const L=visible(),el=$('list');if(!S.items.length&&S.lat!=null&&!$('list').querySelector('.sk')){}
- if(!L.length){el.innerHTML='<div class="card">No hay sitios con estos filtros en '+S.r+' km. Prueba a ampliar la distancia o activar más categorías.</div>';return}
- el.textContent='';L.slice(0,40).forEach((x,i)=>{const d=document.createElement('div');d.className='pc';d.id='pc'+i;d.dataset.n=x.name;const g='https://www.google.com/maps/dir/?api=1&destination='+x.la+','+x.lo,tg=[CATS[x.k].inn?'Interior':'Exterior'];if(x.k==='play'||x.fee==='no')tg.push('Gratis');if(x.ma||x.xa)tg.push((x.ma||0)+'–'+(x.xa||'…')+' años');
-  d.innerHTML='<div class="ic">'+CATS[x.k].e+'</div><div><h4>'+esc(x.name)+'</h4><div class="meta">'+esc(CATS[x.k].n)+' · a '+dist(x.d)+'</div>'+tg.map(s=>'<span class="tg">'+esc(s)+'</span>').join('')+(x.oh&&x.oh.length<60?'<div class="meta" style="margin-top:4px">🕘 '+esc(x.oh)+'</div>':'')+'<div class="acts"><a href="'+g+'" target="_blank" rel="noopener">Cómo llegar</a>'+(/^https?:\/\//.test(x.web)?'<a class="s" href="'+esc(x.web)+'" target="_blank" rel="noopener">Web</a>':'')+'<a class="s" href="/v?t=place&n='+encodeURIComponent(x.name)+'&s=planes">Opinar</a></div></div>';el.append(d)});
- if(L.length>40){const p=document.createElement('p');p.className='note';p.textContent='Mostrando los 40 más cercanos de '+L.length+'. Reduce la distancia o las categorías para afinar.';el.append(p)}}
+/* ---- filtros que mandan sobre todo ---- */
+const dayOk=ts=>{if(!ts)return true;const d=new Date(ts),n=new Date();if(S.when==='hoy')return d.toDateString()===n.toDateString();const dow=d.getDay();return(dow===0||dow===6||dow===5&&d.getHours()>=17)&&ts<Date.now()+9*864e5};
+const ageOk=a=>{if(!a||S.age==='all')return true;const n=(String(a).match(/\d+/g)||[]).map(Number);if(!n.length)return true;const lo=Math.min(...n),hi=Math.max(...n),R={b:[0,3],k:[4,7],t:[8,12]}[S.age];return hi>=R[0]&&lo<=R[1]};
+function evAll(){const A=S.ev.concat(S.web.filter(w=>!S.ev.some(e=>e.titulo===w.titulo)));return A.filter(e=>dayOk(e.ts)&&ageOk(e.ages)&&(e.la==null||km(S.lat,S.lng,e.la,e.lo)<=Math.max(S.r,10)))}
+function visible(){const a=S.items.filter(x=>S.cats.has(x.k)&&x.d<=S.r*1000);const w=x=>x.d*(S.rain?(CATS[x.k].inn?.6:1.5):1)*(x.anon?1.25:1);a.sort((p,q)=>w(p)-w(q));return a}
 
-/* ---- mapa ---- */
+function render(){const cb=$('cats');cb.textContent='';const cnt={};S.items.forEach(x=>{if(x.d<=S.r*1000)cnt[x.k]=(cnt[x.k]||0)+1});Object.keys(CATS).forEach(k=>{const b=document.createElement('button');b.type='button';b.className='cat'+(S.cats.has(k)?' on':'');b.textContent=CATS[k].e+' '+CATS[k].n+(cnt[k]?' · '+cnt[k]:'');b.onclick=()=>{S.cats.has(k)?S.cats.delete(k):S.cats.add(k);render();drawMap()};cb.append(b)});
+ const L=visible(),el=$('list'),E=evAll().filter(e=>e.src==='org'&&e.ts);el.textContent='';
+ if(E.length){const h=document.createElement('div');h.className='note';h.style.fontWeight='800';h.textContent='🎟 Actividades de tu zona';el.append(h);E.slice(0,4).forEach(e=>el.append(evCard(e)))}
+ if(!L.length){el.insertAdjacentHTML('beforeend','<div class="card">No hay sitios con estos filtros en '+S.r+' km. Prueba a ampliar la distancia o activar más categorías.</div>');updTab();return}
+ L.slice(0,40).forEach((x,i)=>{const d=document.createElement('div');d.className='card pc';d.id='pc'+i;const g='https://www.google.com/maps/dir/?api=1&destination='+x.la+','+x.lo,q='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.name+' '+(S.city||'')),tg=[];tg.push('<span class="tg">'+(CATS[x.k].inn?'Interior':'Exterior')+'</span>');if(x.k==='play'||x.fee==='no')tg.push('<span class="tg">Gratis</span>');if(x.ma||x.xa)tg.push('<span class="tg">'+(x.ma||0)+'–'+(x.xa||'…')+' años</span>');if(S.dud.has(x.name))tg.push('<span class="tg w">⚠ Varias personas dicen que ya no está así</span>');else if(!x.oh&&x.k!=='play'&&x.k!=='park')tg.push('<span class="tg w">Horario sin confirmar</span>');if(x.yr&&x.yr<new Date().getFullYear()-2)tg.push('<span class="tg w">Dato de '+x.yr+'</span>');
+  d.innerHTML='<div class="ic">'+CATS[x.k].e+'</div><div><h4>'+esc(x.name)+'</h4><div class="meta">'+esc(CATS[x.k].n)+' · a '+dist(x.d)+'</div>'+tg.join('')+(x.oh&&x.oh.length<60?'<div class="meta" style="margin-top:4px">🕘 '+esc(x.oh)+'</div>':'')+'<div class="acts"><a href="'+g+'" target="_blank" rel="noopener">Cómo llegar</a><a class="s" href="'+q+'" target="_blank" rel="noopener">Confirmar en Google</a>'+(/^https?:\/\//.test(x.web)?'<a class="s" href="'+esc(x.web)+'" target="_blank" rel="noopener">Web</a>':'')+'<a class="s" href="/v?t=place&n='+encodeURIComponent(x.name)+'&s=planes">Opinar</a><button class="s" type="button" data-rp="'+i+'">Ya no está así</button></div></div>';el.append(d);d.querySelector('[data-rp]').onclick=()=>report(x)});
+ if(L.length>40){const p=document.createElement('p');p.className='note';p.textContent='Mostrando los 40 más cercanos de '+L.length+'.';el.append(p)}updTab()}
+function updTab(){const n=evAll().length;document.querySelector('#tabs [data-t=agenda]').textContent='Agenda'+(n?' · '+n:'')}
+function evCard(e){const d=document.createElement('div');d.className='ev'+(e.ver?'':' u');const when=e.ts?fmt(e.ts):(e.fecha||'');d.innerHTML='<b>'+esc(e.titulo)+'</b><small>'+esc(when)+(e.lugar?' · '+esc(e.lugar):'')+(e.org?' · '+esc(e.org):'')+(e.price?' · '+esc(e.price):'')+(e.ages?' · '+esc(e.ages):'')+'</small><div>'+(e.ver?'<span class="tg v">✓ '+(e.src==='org'?'Publicado por la organización':'Fecha comprobada en la web')+'</span>':'<span class="tg w">Sin comprobar: confirma la fecha</span>')+'</div>'+(e.desc?'<div class="meta">'+esc(e.desc)+'</div>':'')+(e.url&&/^https?:\/\//.test(e.url)?'<div class="acts"><a class="s" href="'+esc(e.url)+'" target="_blank" rel="noopener">Ver fuente</a></div>':'');return d}
+function renderAg(){const o=$('ag');o.textContent='';const E=evAll();if(!S.webLoaded&&!E.length){o.innerHTML='<div class="sk"></div>';return}if(!E.length){o.innerHTML='<div class="card">Aún no hay actividades publicadas para estos filtros. Prueba «Fin de semana» o ampliar la distancia.</div>'}else E.forEach(e=>o.append(evCard(e)));o.insertAdjacentHTML('beforeend','<p class="note">Las que llevan ✓ las publica la organización o llevan la fecha en su propia web. Las demás las encuentra la IA: confirma antes de ir.</p>');updTab()}
+async function report(x){try{const r=await fetch('/api/public?plan=report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:x.name,lat:x.la,lng:x.lo})});toast(r.ok?'Gracias, lo tendremos en cuenta':'Ahora no se ha podido enviar')}catch(e){toast('Ahora no se ha podido enviar')}}
+
+/* ---- mapa grande ---- */
 window.__lf=()=>{initMap();drawMap(true)};
-function initMap(){if(map||!window.L||S.lat==null)return;map=L.map('map',{scrollWheelZoom:matchMedia('(hover:hover) and (pointer:fine)').matches}).setView([S.lat,S.lng],13);try{map.zoomControl.setPosition('bottomright')}catch(e){}L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);mk=L.layerGroup().addTo(map)}
-function drawMap(fit){if(!window.L||S.lat==null)return;if(!map)initMap();if(!map)return;mk.clearLayers();L.marker([S.lat,S.lng],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[16,16]}),interactive:false}).addTo(mk);const A=visible().slice(0,40);A.forEach((x,i)=>{const m=L.marker([x.la,x.lo],{icon:L.divIcon({className:'',html:'<div class="emo">'+CATS[x.k].e+'</div>',iconSize:[32,32],iconAnchor:[16,16]})}).addTo(mk);m.on('click',()=>focusCard(i))});L.circle([S.lat,S.lng],{radius:S.r*1000,color:'#139556',weight:1.5,fillOpacity:.04,interactive:false}).addTo(mk);if(fit)map.fitBounds(L.latLng(S.lat,S.lng).toBounds(S.r*2000*1.05))}
+function initMap(){if(map||!window.L||S.lat==null)return;map=L.map('map',{scrollWheelZoom:matchMedia('(hover:hover) and (pointer:fine)').matches,zoomControl:false}).setView([S.lat,S.lng],13);L.control.zoom({position:'bottomright'}).addTo(map);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);mk=L.layerGroup().addTo(map);map.on('click',()=>{$('fbox').hidden=true;$('locBox').hidden=true})}
+function drawMap(fit){if(!window.L||S.lat==null)return;if(!map)initMap();if(!map)return;mk.clearLayers();L.marker([S.lat,S.lng],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[16,16]}),interactive:false}).addTo(mk);visible().slice(0,40).forEach((x,i)=>{L.marker([x.la,x.lo],{icon:L.divIcon({className:'',html:'<div class="emo">'+CATS[x.k].e+'</div>',iconSize:[32,32],iconAnchor:[16,16]})}).addTo(mk).on('click',()=>{tab('near');if(hs==='peek')setH('half');focusCard(i)})});
+ evAll().filter(e=>e.la!=null&&e.ts).forEach(e=>L.marker([e.la,e.lo],{icon:L.divIcon({className:'',html:'<div class="emo ev2">🎟</div>',iconSize:[32,32],iconAnchor:[16,16]})}).addTo(mk).on('click',()=>{tab('agenda')}));
+ L.circle([S.lat,S.lng],{radius:S.r*1000,color:'#139556',weight:1.5,fillOpacity:.04,interactive:false}).addTo(mk);if(fit)map.fitBounds(L.latLng(S.lat,S.lng).toBounds(S.r*2000*1.05))}
 function focusCard(i){const c=$('pc'+i);if(!c)return;document.querySelectorAll('.pc.hl').forEach(x=>x.classList.remove('hl'));c.classList.add('hl');c.scrollIntoView({behavior:'smooth',block:'center'})}
-function focusName(n){const L=visible().slice(0,40),i=L.findIndex(x=>x.name===n);if(i<0)return;focusCard(i);if(map)map.flyTo([L[i].la,L[i].lo],16)}
-/* en móvil el mapa va tras los filtros */
-function placeMap(){const mob=!matchMedia('(min-width:1000px)').matches,m=$('mapMob'),d=$('mapDesk');if(mob){m.style.display='block';m.append(mapDiv)}else{m.style.display='none';d.append(mapDiv)}if(map)setTimeout(()=>map.invalidateSize(),50)}
+function focusName(n){const L=visible().slice(0,40),i=L.findIndex(x=>x.name===n);if(i<0)return;tab('near');focusCard(i);if(map)map.flyTo([L[i].la,L[i].lo],16)}
 
 /* ---- filtros ---- */
-chips($('rads'),[[2,'2 km'],[5,'5 km'],[10,'10 km'],[25,'25 km']],S.r,v=>{S.r=+v;load()});
-chips($('ages'),Object.entries(AGES).map(([k,v])=>[k,v.n]),S.age,v=>{S.age=v;S.cats=new Set(AGES[v].c);render();drawMap()});
-chips($('whens'),[['hoy','Hoy'],['finde','Fin de semana']],S.when,v=>{S.when=v;if(S.lat!=null)loadWx()});
+seg($('rads'),[[2,'2 km'],[5,'5 km'],[10,'10 km'],[25,'25 km']],S.r,v=>{S.r=+v;load()});
+seg($('ages'),Object.entries(AGES).map(([k,v])=>[k,v.n]),S.age,v=>{S.age=v;S.cats=new Set(AGES[v].c);render();renderAg();drawMap()});
+seg($('whens'),[['hoy','Hoy'],['finde','Fin de semana']],S.when,v=>{S.when=v;render();renderAg();if(S.lat!=null)loadWx()});
 QUICK.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{$('msg').value=t;ask()};$('qs').append(b)});
 
 /* ---- plan con IA (con plan básico de respaldo) ---- */
-function ctx(){const L=visible().slice(0,30).map(x=>({nombre:x.name,tipo:CATS[x.k].n,m:Math.round(x.d),interior:CATS[x.k].inn,web:x.web?1:0,horario:x.oh&&x.oh.length<60?x.oh:''}));const dn=new Date();return{ciudad:S.city,provincia:S.prov,fecha:dn.toISOString().slice(0,10),dia:['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][dn.getDay()],cuando:S.when==='finde'?'fin de semana':'hoy',edad:AGES[S.age].n,radio_km:S.r,tiempo:S.wx||'',lluvia:S.rain,lugares:L,eventos:S.ev.slice(0,8).map(e=>({titulo:e.titulo,fecha:e.fecha,lugar:e.lugar||''}))}}
-function localPlan(){const L=visible(),pick=f=>L.find(x=>f(x)),out=pick(x=>!CATS[x.k].inn&&x.k!=='ice'),inn=pick(x=>CATS[x.k].inn),ice=pick(x=>x.k==='ice');const steps=[];const A=S.rain?inn||out:out||inn,B=S.rain?out:inn||out;if(A)steps.push({hora:'10:30',titulo:S.rain?'Plan a cubierto':'Aire libre para soltar energía',lugar:A.name,motivo:'A '+dist(A.d)+' de ti.'});if(ice)steps.push({hora:'13:00',titulo:'Comida o merienda',lugar:ice.name,motivo:'Algo rico cerca para parar.'});if(B&&(!A||B.name!==A.name))steps.push({hora:'16:30',titulo:'Segundo plan',lugar:B.name,motivo:'Cambio de ambiente para la tarde.'});return{titulo:'Plan sencillo para '+(S.when==='finde'?'el fin de semana':'hoy'),resumen:'No he podido hablar con la IA ahora; te dejo un plan básico con lo que hay cerca.',pasos:steps,consejos:['Confirma horarios antes de salir.'],basico:true}}
-async function ask(){const m=$('msg').value.trim();if(!m||S.lat==null)return;const b=$('go');b.disabled=true;b.textContent='Pensando tu plan…';$('plan').innerHTML='';let p=null;try{const r=await fetch('/api/public?plan=chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg:m,ctx:ctx()})});if(r.ok){const j=await r.json();if(j&&j.ok&&j.plan&&Array.isArray(j.plan.pasos)&&j.plan.pasos.length)p=j.plan}}catch(e){}if(!p)p=localPlan();showPlan(p);b.disabled=false;b.textContent='Hacer otro plan'}
+function ctx(){const L=visible().slice(0,30).map(x=>({nombre:x.name,tipo:CATS[x.k].n,m:Math.round(x.d),interior:CATS[x.k].inn,horario:x.oh&&x.oh.length<60?x.oh:''}));const dn=new Date();return{ciudad:S.city,provincia:S.prov,fecha:dn.toISOString().slice(0,10),dia:['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][dn.getDay()],cuando:S.when==='finde'?'fin de semana':'hoy',edad:AGES[S.age].n,radio_km:S.r,tiempo:S.wx||'',lluvia:S.rain,lugares:L,eventos:evAll().filter(e=>e.ts).slice(0,8).map(e=>({titulo:e.titulo,fecha:fmt(e.ts),lugar:e.lugar||''}))}}
+function localPlan(){const L=visible(),pick=f=>L.find(x=>f(x)),out=pick(x=>!CATS[x.k].inn&&x.k!=='ice'),inn=pick(x=>CATS[x.k].inn),ice=pick(x=>x.k==='ice');const steps=[],A=S.rain?inn||out:out||inn,B=S.rain?out:inn||out;if(A)steps.push({hora:'10:30',titulo:S.rain?'Plan a cubierto':'Aire libre para soltar energía',lugar:A.name,motivo:'A '+dist(A.d)+' de ti.'});if(ice)steps.push({hora:'13:00',titulo:'Comida o merienda',lugar:ice.name,motivo:'Algo rico cerca para parar.'});if(B&&(!A||B.name!==A.name))steps.push({hora:'16:30',titulo:'Segundo plan',lugar:B.name,motivo:'Cambio de ambiente para la tarde.'});return{titulo:'Plan sencillo para '+(S.when==='finde'?'el fin de semana':'hoy'),resumen:'No he podido hablar con la IA ahora; te dejo un plan básico con lo que hay cerca.',pasos:steps,consejos:['Confirma horarios antes de salir.']}}
+async function ask(){const m=$('msg').value.trim();if(!m||S.lat==null)return;const b=$('go');b.disabled=true;b.textContent='Pensando tu plan…';$('plan').innerHTML='';if(!S.webLoaded)await loadWeb();let p=null;try{const r=await fetch('/api/public?plan=chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg:m,ctx:ctx()})});if(r.ok){const j=await r.json();if(j&&j.ok&&j.plan&&Array.isArray(j.plan.pasos)&&j.plan.pasos.length)p=j.plan}}catch(e){}if(!p)p=localPlan();showPlan(p);b.disabled=false;b.textContent='Hacer otro plan'}
 $('go').onclick=ask;$('msg').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))ask()});
-function showPlan(p){const d=$('plan');d.innerHTML='';const w=document.createElement('div');w.className='plan';const names=new Set(visible().map(x=>x.name));w.innerHTML='<h3>'+esc(p.titulo||'Tu plan')+'</h3><p class="rs">'+esc(p.resumen||'')+'</p>'+(p.pasos||[]).slice(0,7).map(s=>'<div class="step"><div class="hr">'+esc(s.hora||'')+'</div><div><b>'+esc(s.titulo||'')+'</b>'+(s.lugar?(names.has(s.lugar)?'<a class="pl" data-n="'+esc(s.lugar)+'">'+esc(s.lugar)+'</a>':'<span>'+esc(s.lugar)+'</span>'):'')+'<br><small>'+esc(s.motivo||'')+'</small></div></div>').join('')+((p.consejos||[]).length?'<div class="tips">'+p.consejos.slice(0,4).map(c=>'<div>💡 '+esc(c)+'</div>').join('')+'</div>':'')+'<div class="share"><button type="button" id="shr">Compartir plan</button></div>';d.append(w);w.querySelectorAll('a.pl').forEach(a=>a.onclick=()=>focusName(a.dataset.n));
- $('shr').onclick=()=>{const t=(p.titulo||'Plan con niños')+' en '+(S.city||'mi zona')+':\n'+(p.pasos||[]).map(s=>s.hora+' '+s.titulo+(s.lugar?' · '+s.lugar:'')).join('\n')+'\nHecho con CitizenVoice: https://www.citizenvoice.es/planes';if(navigator.share)navigator.share({text:t}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')};
- w.scrollIntoView({behavior:'smooth',block:'nearest'})}
-
-/* ---- agenda (IA + webs públicas, cacheada por zona) ---- */
-$('agBtn').onclick=async()=>{if(S.lat==null||!S.city)return;const b=$('agBtn'),o=$('ag');b.disabled=true;b.textContent='Buscando planes…';const c=x=>(Math.round(x/.15)*.15).toFixed(2);try{const r=await fetch('/api/public?plan=agenda&city='+encodeURIComponent(S.city)+'&prov='+encodeURIComponent(S.prov)+'&cell='+c(S.lat)+','+c(S.lng));const j=await r.json();o.textContent='';S.ev=(j.events||[]);if(!S.ev.length){o.innerHTML='<div class="note">No he encontrado agenda publicada para esta semana. Mira los sitios de arriba o la web de tu ayuntamiento.</div>'}else S.ev.forEach(e=>{const d=document.createElement('div');d.className='ev';d.innerHTML='<b>'+esc(e.titulo)+'</b><small>'+esc(e.fecha||'')+(e.lugar?' · '+esc(e.lugar):'')+'</small>'+(e.url&&/^https?:\/\//.test(e.url)?'<div class="acts"><a class="s" href="'+esc(e.url)+'" target="_blank" rel="noopener">Ver fuente</a></div>':'');o.append(d)});if(S.ev.length)o.insertAdjacentHTML('beforeend','<p class="note">Información de webs públicas, generada con IA: confirma fecha y precio en la fuente.</p>')}catch(er){o.innerHTML='<div class="note">No he podido cargar la agenda ahora. Inténtalo más tarde.</div>'}b.disabled=false;b.textContent='Actualizar agenda'};
+function showPlan(p){const d=$('plan');d.innerHTML='';const names=new Set(visible().map(x=>x.name));d.innerHTML='<h3>'+esc(p.titulo||'Tu plan')+'</h3><p class="rs">'+esc(p.resumen||'')+'</p>'+(p.pasos||[]).slice(0,7).map(s=>'<div class="step"><div class="hr">'+esc(s.hora||'')+'</div><div><b>'+esc(s.titulo||'')+'</b>'+(s.lugar?(names.has(s.lugar)?'<a class="pl" data-n="'+esc(s.lugar)+'">'+esc(s.lugar)+'</a>':'<span>'+esc(s.lugar)+'</span>'):'')+'<br><small>'+esc(s.motivo||'')+'</small></div></div>').join('')+((p.consejos||[]).length?'<div class="tips">'+p.consejos.slice(0,4).map(c=>'<div>💡 '+esc(c)+'</div>').join('')+'</div>':'')+'<div class="share"><button type="button" id="shr">Compartir plan</button></div>';d.querySelectorAll('a.pl').forEach(a=>a.onclick=()=>focusName(a.dataset.n));
+ $('shr').onclick=()=>{const t=(p.titulo||'Plan con niños')+' en '+(S.city||'mi zona')+':\n'+(p.pasos||[]).map(s=>s.hora+' '+s.titulo+(s.lugar?' · '+s.lugar:'')).join('\n')+'\nHecho con CitizenVoice: https://www.citizenvoice.es/planes';if(navigator.share)navigator.share({text:t}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}}
 
 /* ---- arranque ---- */
-matchMedia('(min-width:1000px)').addEventListener&&matchMedia('(min-width:1000px)').addEventListener('change',placeMap);placeMap();
-(()=>{const P=new URLSearchParams(location.search),la=parseFloat(P.get('lat')),lo=parseFloat(P.get('lng'));if(isFinite(la)&&isFinite(lo)){setPlace(la,lo,P.get('q')||'',false);return}try{const A=JSON.parse(st.get('roi_anc')||'null');if(A&&A.pt){S.city=(A.label||'').split(',')[0];S.lat=A.pt[0];S.lng=A.pt[1];$('whereBtn').textContent='📍 '+(S.city||'Tu zona')+' · cambiar';if(!S.city)revGeo(S.lat,S.lng);load();return}}catch(e){}geoStart()})();
+(()=>{const P=new URLSearchParams(location.search),la=parseFloat(P.get('lat')),lo=parseFloat(P.get('lng'));if(isFinite(la)&&isFinite(lo)){setPlace(la,lo,P.get('q')||'');return}try{const A=JSON.parse(st.get('roi_anc')||'null');if(A&&A.pt){S.city=(A.label||'').split(',')[0];S.lat=A.pt[0];S.lng=A.pt[1];$('whereBtn').textContent='📍 '+(S.city||'Tu zona');if(!S.city)revGeo(S.lat,S.lng);load();return}}catch(e){}geoStart()})();
 </script>
 </body>
 </html>
