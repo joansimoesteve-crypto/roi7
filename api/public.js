@@ -99,16 +99,7 @@ ${rel.length ? '<h2>Otros municipios</h2><p>' + rel.map(x => `<a href="/mapa/${x
 
 
 // ---- Planes con niños: agenda (Gemini + búsqueda de Google, cacheada por zona en el CDN) y plan por chat ----
-async function gem(body) {
-  const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY; if (!key) return null;
-  for (const m of [process.env.GEMINI_MODEL || 'gemini-2.5-flash', 'gemini-2.0-flash']) {
-    try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      if (r.ok) return await r.json();
-    } catch (e) { /* prueba el siguiente modelo */ }
-  }
-  return null;
-}
+async function gem(body) { const r = await gemx(body); return r.j || null; }
 const gtext = j => ((((j || {}).candidates || [])[0] || {}).content || {}).parts ? j.candidates[0].content.parts.map(p => p.text || '').join('') : '';
 const jparse = (t, re) => { try { const m = String(t).match(re); return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } };
 const sbU = () => String(process.env.SUPABASE_URL || '').replace(/\/+$/, ''), sbK = () => process.env.SUPABASE_SERVICE_KEY;
@@ -216,18 +207,33 @@ Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"10:30","titulo":
   return res.status(400).json({ ok: false });
 }
 
+let MODELS = null, MODELS_AT = 0;
+// Elige solos los modelos «flash» vigentes de tu cuenta (los nombres cambian y los antiguos se retiran).
+async function pickModels(key) {
+  if (MODELS && Date.now() - MODELS_AT < 6 * 36e5) return MODELS;
+  const pref = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : [];
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + key);
+    if (r.ok) {
+      const j = await r.json(), ver = n => (n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
+      const L = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name).replace('models/', '')).filter(n => /^gemini-[\d.]+-flash(-\d+)?$/.test(n) || /^gemini-[\d.]+-flash$/.test(n)).filter(n => !/lite|image|tts|live|thinking|exp/.test(n)).sort((x, y) => ver(y) - ver(x));
+      if (L.length) { MODELS = [...new Set(pref.concat(L.slice(0, 3)))]; MODELS_AT = Date.now(); return MODELS; }
+    }
+  } catch (e) { /* usa la lista de respaldo */ }
+  return [...new Set(pref.concat(['gemini-3.8-flash', 'gemini-3-flash', 'gemini-2.5-flash']))];
+}
 async function gemx(body, models) {
   const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY; if (!key) return { err: 'sin clave GEMINI_API_KEY en Vercel' };
-  let last = '';
-  for (const m of models || [process.env.GEMINI_MODEL || 'gemini-2.5-flash', 'gemini-2.0-flash']) {
+  const errs = [];
+  for (const m of models || await pickModels(key)) {
     try {
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const t = await r.text();
-      if (r.ok) return { j: JSON.parse(t), model: m };
-      last = m + ' → ' + r.status + ' ' + t.replace(/\s+/g, ' ').replace(key, '***').slice(0, 180);
-    } catch (e) { last = m + ' → ' + String(e).slice(0, 100); }
+      if (r.ok) { if (MODELS && MODELS[0] !== m) { MODELS = [m].concat(MODELS.filter(x => x !== m)); } return { j: JSON.parse(t), model: m }; }
+      errs.push(m + ' → ' + r.status + ' ' + t.replace(/\s+/g, ' ').replace(key, '***').slice(0, 140));
+    } catch (e) { errs.push(m + ' → ' + String(e).slice(0, 90)); }
   }
-  return { err: last || 'sin respuesta' };
+  return { err: errs.join(' || ') || 'sin respuesta' };
 }
 const gsources = j => (((((j || {}).candidates || [])[0] || {}).groundingMetadata || {}).groundingChunks || []).map(c => c.web && c.web.uri).filter(Boolean);
 function madridTs(str) { // «2026-12-05T11:00» (hora de Madrid) → milisegundos
