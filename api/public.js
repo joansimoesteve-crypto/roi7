@@ -184,33 +184,15 @@ async function plan(req, res) {
     }
     return res.status(400).json({ ok: false });
   }
-  if (q.plan === 'agenda') {
-    const city = T(q.city, 80), prov = T(q.prov, 80);
-    if (!city) return res.status(400).json({ ok: false });
-    const now = new Date(), end = new Date(now.getTime() + 7 * 864e5), f = d => d.toISOString().slice(0, 10);
-    const j = await gem({
-      contents: [{ role: 'user', parts: [{ text: `Busca en webs públicas (ayuntamiento, bibliotecas, museos, teatros, agendas culturales) actividades infantiles y familiares en ${city}${prov ? ' (' + prov + ')' : ''}, España, entre ${f(now)} y ${f(end)}. Devuelve SOLO un array JSON de hasta 8 objetos {"titulo","fecha","lugar","url"}. "fecha" con día y hora si constan. "url" es la página donde aparece. No inventes nada: si no encuentras actividades reales y con fuente, devuelve [].` }] }],
-      tools: [{ google_search: {} }], generationConfig: { temperature: 0.2 }
-    });
-    const arr = jparse(gtext(j), /\[[\s\S]*\]/) || [];
-    let events = (Array.isArray(arr) ? arr : []).filter(e => e && e.titulo && pubUrl(String(e.url || ''))).slice(0, 8).map(e => ({ titulo: T(e.titulo, 140), fecha: T(e.fecha, 80), lugar: T(e.lugar, 100), url: String(e.url).slice(0, 400), ts: null, ver: false, src: 'web' }));
-    // Verificación en la propia página: si lleva marcado de evento, usamos SU fecha; si ya pasó, se descarta.
-    const pages = await Promise.all(events.map(e => pageEvents(e.url)));
-    const extra = [], seen = new Set();
-    events = events.map((e, i) => {
-      const P = pages[i]; if (!P || !P.length) return e;
-      const w = new Set(e.titulo.toLowerCase().split(/\W+/).filter(x => x.length > 3));
-      const best = P.map(p => ({ p, sc: p.titulo.toLowerCase().split(/\W+/).filter(x => w.has(x)).length })).sort((x, y) => y.sc - x.sc)[0];
-      P.filter(p => p.ts > Date.now() && p.ts < Date.now() + 14 * 864e5 && p !== best.p).slice(0, 3).forEach(p => { const k = p.titulo + p.ts; if (!seen.has(k)) { seen.add(k); extra.push({ ...p, fecha: '', ver: true, src: 'web' }); } });
-      if (best.sc >= 1 || P.length === 1) { if ((best.p.fin || best.p.ts) < Date.now() - 36e5) return null; return { ...e, titulo: best.p.titulo || e.titulo, ts: best.p.ts, fin: best.p.fin, la: best.p.la, lo: best.p.lo, lugar: best.p.lugar || e.lugar, fecha: '', ver: true }; }
-      return e;
-    }).filter(Boolean);
-    events = events.concat(extra.filter(x => !events.some(e => e.titulo === x.titulo && e.ts === x.ts)));
-    events = events.concat(await openData(+String(q.cell || '').split(',')[0], +String(q.cell || '').split(',')[1]));
-    events = events.filter(e => e.ts == null || (e.fin || e.ts) > Date.now() - 36e5).sort((x, y) => (x.ts || 9e15) - (y.ts || 9e15)).slice(0, 24);
-    res.setHeader('Cache-Control', events.length ? 's-maxage=10800, stale-while-revalidate=21600' : 'no-store');
-    return res.status(200).json({ ok: true, events });
+  if (q.plan === 'diag') { // diagnóstico sin secretos: ¿hay clave?, ¿responde Gemini?, ¿funciona la búsqueda de Google?
+    const out = { clave: !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY), supabase: !!(sbU() && sbK()) };
+    const t1 = await gemx({ contents: [{ role: 'user', parts: [{ text: 'Responde solo: ok' }] }] });
+    out.gemini = t1.err ? t1.err : 'ok (' + t1.model + ')';
+    const t2 = await gemx({ contents: [{ role: 'user', parts: [{ text: 'Agenda infantil en Valencia este mes' }] }], tools: [{ google_search: {} }] });
+    out.busqueda = t2.err ? t2.err : 'ok, fuentes: ' + gsources(t2.j).length;
+    return res.status(200).json(out);
   }
+  if (q.plan === 'agenda') return agenda(req, res, q, T);
   if (q.plan === 'chat' && req.method === 'POST') {
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } }
     const msg = T(b && b.msg, 400), c = (b && b.ctx) || {};
@@ -232,4 +214,79 @@ Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"10:30","titulo":
     return res.status(200).json({ ok: true, plan: { titulo: T(p.titulo, 90), resumen: T(p.resumen, 300), pasos: p.pasos, consejos: (Array.isArray(p.consejos) ? p.consejos : []).slice(0, 4).map(x => T(x, 160)) } });
   }
   return res.status(400).json({ ok: false });
+}
+
+async function gemx(body, models) {
+  const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY; if (!key) return { err: 'sin clave GEMINI_API_KEY en Vercel' };
+  let last = '';
+  for (const m of models || [process.env.GEMINI_MODEL || 'gemini-2.5-flash', 'gemini-2.0-flash']) {
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const t = await r.text();
+      if (r.ok) return { j: JSON.parse(t), model: m };
+      last = m + ' → ' + r.status + ' ' + t.replace(/\s+/g, ' ').replace(key, '***').slice(0, 180);
+    } catch (e) { last = m + ' → ' + String(e).slice(0, 100); }
+  }
+  return { err: last || 'sin respuesta' };
+}
+const gsources = j => (((((j || {}).candidates || [])[0] || {}).groundingMetadata || {}).groundingChunks || []).map(c => c.web && c.web.uri).filter(Boolean);
+function madridTs(str) { // «2026-12-05T11:00» (hora de Madrid) → milisegundos
+  const s = String(str || '').trim(); if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return NaN;
+  const base = Date.parse(s.length === 10 ? s + 'T10:00:00Z' : s.replace(/(Z|[+-]\d\d:?\d\d)$/, '') + 'Z'); if (!isFinite(base)) return NaN;
+  if (/(Z|[+-]\d\d:?\d\d)$/.test(s) && s.length > 10) return Date.parse(s);
+  let off = 1; try { const z = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Madrid', timeZoneName: 'shortOffset' }).format(new Date(base)); const m = z.match(/GMT([+-]\d+)/); if (m) off = +m[1]; } catch (e) { /* CET */ }
+  return base - off * 36e5;
+}
+async function fetchPage(u) {
+  if (!pubUrl(u)) return null;
+  try {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 5000);
+    const r = await fetch(u, { signal: ctl.signal, redirect: 'follow', headers: { 'User-Agent': 'CitizenVoiceBot/1.0 (+https://www.citizenvoice.es)', Accept: 'text/html' } });
+    clearTimeout(tm); if (!r.ok) return null;
+    const ct = r.headers && r.headers.get ? String(r.headers.get('content-type') || '') : 'text/html'; if (ct && !/html|xml|text/i.test(ct)) return null;
+    return { url: r.url || u, html: (await r.text()).slice(0, 700000) };
+  } catch (e) { return null; }
+}
+function ldEvents(html, url) {
+  const out = [];
+  const walk = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(walk); const t = [].concat(o['@type'] || []).join(' '); if (/Event\b/.test(t) && o.startDate) out.push(o); if (o['@graph']) walk(o['@graph']); if (o.itemListElement) walk(o.itemListElement); if (o.item) walk(o.item); };
+  for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) { try { walk(JSON.parse(m[1].trim())); } catch (e) { /* JSON-LD roto */ } }
+  return out.slice(0, 40).map(o => { const l = Array.isArray(o.location) ? o.location[0] : o.location || {}, g = l.geo || {}; return { titulo: String(o.name || '').slice(0, 140), ts: /^\d{4}-\d\d-\d\dT[\d:.]+$/.test(String(o.startDate)) ? madridTs(o.startDate) : Date.parse(o.startDate), fin: Date.parse(o.endDate || ''), lugar: String(l.name || (l.address && l.address.addressLocality) || '').slice(0, 100), la: +g.latitude || null, lo: +g.longitude || null, url: typeof o.url === 'string' && pubUrl(o.url) ? o.url : url }; }).filter(e => e.titulo && isFinite(e.ts));
+}
+const htmlText = h => h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<nav[\s\S]*?<\/nav>|<footer[\s\S]*?<\/footer>|<!--[\s\S]*?-->/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+
+// Agenda: 1) buscadores (Google vía Gemini) dan las páginas que hablan de planes en la zona,
+// 2) las leemos nosotros (marcado de eventos + texto), 3) la IA extrae solo lo que la página dice, con su fecha.
+async function agenda(req, res, q, T) {
+  const city = T(q.city, 80), prov = T(q.prov, 80), cell = String(q.cell || '').split(',').map(Number);
+  if (!city) return res.status(400).json({ ok: false });
+  const now = new Date(), mes = now.toLocaleString('es-ES', { month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' }), hoy = now.toISOString().slice(0, 10);
+  const why = [];
+  const Q = [`agenda de actividades infantiles y familiares en ${city} ${prov} ${mes}: cuentacuentos, talleres, teatro, cine, fiestas`, `qué hacer con niños este fin de semana en ${city} (${prov}) eventos próximos ayuntamiento biblioteca centro cultural`];
+  const rs = await Promise.all(Q.map(t => gemx({ contents: [{ role: 'user', parts: [{ text: t + '. Lista actividades concretas con fecha y fuente.' }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.1 } })));
+  rs.forEach(r => { if (r.err) why.push(r.err); });
+  const urls = [...new Set(rs.flatMap(r => gsources(r.j)))].slice(0, 9);
+  if (!urls.length && !why.length) why.push('la búsqueda no devolvió páginas');
+  const pages = (await Promise.all(urls.map(fetchPage))).filter(Boolean);
+  const seen = new Set(), pg = [];
+  pages.forEach(p => { if (!seen.has(p.url)) { seen.add(p.url); pg.push(p); } });
+  let ev = [];
+  pg.forEach(p => ldEvents(p.html, p.url).forEach(e => ev.push({ ...e, ver: true, src: 'web' })));
+  // Extracción con IA del texto visible de cada página (modo JSON): solo lo que la página dice, con fecha.
+  if (pg.length) {
+    const docs = pg.slice(0, 7).map((p, i) => ({ i, url: p.url, texto: htmlText(p.html).slice(0, 4500) }));
+    const x = await gemx({
+      systemInstruction: { parts: [{ text: `Hoy es ${hoy} (hora de Madrid). Del texto de cada página extrae SOLO actividades infantiles o familiares que el propio texto describa con fecha concreta entre hoy y los próximos 14 días, en ${city} o muy cerca. No inventes: si no hay fecha clara, no la incluyas. Devuelve SOLO un array JSON: [{"titulo":"","inicio":"AAAA-MM-DDTHH:MM (o AAAA-MM-DD si no hay hora)","lugar":"","pagina":N}] donde pagina es el índice "i" del documento. Máximo 20.` }] },
+      contents: [{ role: 'user', parts: [{ text: JSON.stringify(docs) }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' }
+    });
+    if (x.err) why.push(x.err);
+    const arr = x.j && jparse(gtext(x.j), /\[[\s\S]*\]/);
+    (Array.isArray(arr) ? arr : []).forEach(e => { const ts = madridTs(e.inicio), d = docs[+e.pagina]; if (e.titulo && d && isFinite(ts)) ev.push({ titulo: T(e.titulo, 140), ts, fin: NaN, lugar: T(e.lugar, 100), la: null, lo: null, url: d.url, ver: true, src: 'web' }); });
+  }
+  if (cell.length === 2 && isFinite(cell[0])) ev = ev.concat(await openData(cell[0], cell[1]));
+  const done = new Set();
+  ev = ev.filter(e => isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 15 * 864e5 && pubUrl(String(e.url || ''))).filter(e => { const k = e.titulo.toLowerCase().replace(/\W+/g, '').slice(0, 30) + new Date(e.ts).toISOString().slice(0, 10); if (done.has(k)) return false; done.add(k); return true; })
+    .sort((a, b) => a.ts - b.ts).slice(0, 30).map(e => ({ titulo: e.titulo, fecha: '', ts: e.ts, fin: isFinite(e.fin) ? e.fin : null, lugar: e.lugar || '', la: e.la || null, lo: e.lo || null, url: e.url, ver: true, src: e.src || 'web' }));
+  res.setHeader('Cache-Control', ev.length ? 's-maxage=10800, stale-while-revalidate=21600' : 'no-store');
+  return res.status(200).json({ ok: true, events: ev, paginas: pg.length, why: ev.length ? '' : (why[0] || (pg.length ? 'las páginas encontradas no traen actividades con fecha' : 'sin páginas con agenda')) });
 }
