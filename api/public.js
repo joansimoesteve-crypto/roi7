@@ -103,8 +103,8 @@ async function gem(body) { const r = await gemx(body); return r.j || null; }
 const gtext = j => ((((j || {}).candidates || [])[0] || {}).content || {}).parts ? j.candidates[0].content.parts.map(p => p.text || '').join('') : '';
 const jparse = (t, re) => { try { const m = String(t).match(re); return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } };
 const sbU = () => String(process.env.SUPABASE_URL || '').replace(/\/+$/, ''), sbK = () => process.env.SUPABASE_SERVICE_KEY;
-async function sb(method, path, body) {
-  const r = await fetch(sbU() + '/rest/v1/' + path, { method, headers: { apikey: sbK(), Authorization: 'Bearer ' + sbK(), 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: body ? JSON.stringify(body) : undefined });
+async function sb(method, path, body, prefer) {
+  const r = await fetch(sbU() + '/rest/v1/' + path, { method, headers: { apikey: sbK(), Authorization: 'Bearer ' + sbK(), 'Content-Type': 'application/json', Prefer: prefer || 'return=representation' }, body: body ? JSON.stringify(body) : undefined });
   let j = null; try { j = await r.json(); } catch (e) { /* sin cuerpo */ }
   return { ok: r.ok, j };
 }
@@ -166,6 +166,9 @@ async function plan(req, res) {
     const oid = String(a.org.id);
     if (b.a === 'list') { const x = await sb('GET', 'kids_events?select=id,title,place_name,starts_at,ages,price&org_id=eq.' + encodeURIComponent(oid) + '&active=eq.true&order=starts_at.asc&limit=100'); return res.status(200).json({ ok: true, events: Array.isArray(x.j) ? x.j : [] }); }
     if (b.a === 'del') { if (!/^[0-9a-f-]{32,40}$/i.test(String(b.id))) return res.status(400).json({ ok: false }); const x = await sb('PATCH', 'kids_events?id=eq.' + b.id + '&org_id=eq.' + encodeURIComponent(oid), { active: false }); return res.status(x.ok ? 200 : 500).json({ ok: x.ok }); }
+    if (b.a === 'srclist') { const x = await sb('GET', 'kids_sources?select=id,url&org_id=eq.' + encodeURIComponent(oid) + '&active=eq.true&limit=20'); return res.status(200).json({ ok: true, sources: Array.isArray(x.j) ? x.j : [] }); }
+    if (b.a === 'srcdel') { if (!/^[0-9a-f-]{32,40}$/i.test(String(b.id))) return res.status(400).json({ ok: false }); const x = await sb('PATCH', 'kids_sources?id=eq.' + b.id + '&org_id=eq.' + encodeURIComponent(oid), { active: false }); return res.status(x.ok ? 200 : 500).json({ ok: x.ok }); }
+    if (b.a === 'srcadd') { const url = T(b.url, 300), la = +b.lat, lo = +b.lng; if (!pubUrl(url) || !isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false, error: 'enlace o lugar no válidos' }); const x = await sb('POST', 'kids_sources', { org_id: oid, url, lat: la, lng: lo }); return res.status(x.ok ? 200 : 500).json({ ok: x.ok }); }
     if (b.a === 'add') {
       const e = b.ev || {}, ts = Date.parse(e.starts_at), la = +e.lat, lo = +e.lng, title = T(e.title, 120);
       if (!title || !isFinite(ts) || !isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false, error: 'faltan título, fecha o lugar' });
@@ -261,38 +264,54 @@ function ldEvents(html, url) {
 }
 const htmlText = h => h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<nav[\s\S]*?<\/nav>|<footer[\s\S]*?<\/footer>|<!--[\s\S]*?-->/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
-// Agenda: 1) buscadores (Google vía Gemini) dan las páginas que hablan de planes en la zona,
-// 2) las leemos nosotros (marcado de eventos + texto), 3) la IA extrae solo lo que la página dice, con su fecha.
+// Agenda: se prepara UNA vez por zona y día (caché en Supabase) y se sirve al instante.
+// 1) páginas de agenda que las organizaciones dan de alta + búsqueda de Google (Gemini) → 2) las leemos nosotros
+// (marcado de eventos y texto) → 3) la IA extrae solo lo que la página dice, con fecha. Si la IA no tiene cuota, se sirve lo último guardado.
 async function agenda(req, res, q, T) {
-  const city = T(q.city, 80), prov = T(q.prov, 80), cell = String(q.cell || '').split(',').map(Number);
-  if (!city) return res.status(400).json({ ok: false });
-  const now = new Date(), mes = now.toLocaleString('es-ES', { month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' }), hoy = now.toISOString().slice(0, 10);
-  const why = [];
-  const Q = [`agenda de actividades infantiles y familiares en ${city} ${prov} ${mes}: cuentacuentos, talleres, teatro, cine, fiestas`, `qué hacer con niños este fin de semana en ${city} (${prov}) eventos próximos ayuntamiento biblioteca centro cultural`];
-  const rs = await Promise.all(Q.map(t => gemx({ contents: [{ role: 'user', parts: [{ text: t + '. Lista actividades concretas con fecha y fuente.' }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.1 } })));
-  rs.forEach(r => { if (r.err) why.push(r.err); });
-  const urls = [...new Set(rs.flatMap(r => gsources(r.j)))].slice(0, 9);
-  if (!urls.length && !why.length) why.push('la búsqueda no devolvió páginas');
-  const pages = (await Promise.all(urls.map(fetchPage))).filter(Boolean);
+  const city = T(q.city, 80), prov = T(q.prov, 80), cell = String(q.cell || '').replace(/[^0-9.,-]/g, '').slice(0, 24), cc = cell.split(',').map(Number);
+  if (!city || cc.length !== 2 || !isFinite(cc[0])) return res.status(400).json({ ok: false });
+  const hoy = new Date().toISOString().slice(0, 10), mes = new Date().toLocaleString('es-ES', { month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
+  const upcoming = ev => (Array.isArray(ev) ? ev : []).filter(e => e && isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 16 * 864e5);
+  let row = null;
+  if (sbU() && sbK()) { const r = await sb('GET', 'kids_agenda?select=data,updated_at,fail_at,why&cell=eq.' + encodeURIComponent(cell) + '&limit=1'); row = Array.isArray(r.j) && r.j[0] || null; }
+  const stale = row ? upcoming(row.data) : [];
+  const age = row ? Date.now() - Date.parse(row.updated_at) : Infinity;
+  if (row && ((age < 20 * 36e5 && stale.length) || (row.fail_at && Date.now() - Date.parse(row.fail_at) < 30 * 6e4))) {
+    res.setHeader('Cache-Control', 's-maxage=900, stale-while-revalidate=3600');
+    return res.status(200).json({ ok: true, events: stale, cache: true, why: stale.length ? '' : (row.why || 'sin actividades por ahora') });
+  }
+  const why = []; let quota = false;
+  const urls = [];
+  // fuentes que dan de alta las organizaciones cercanas (lectura diaria sin gastar IA si llevan marcado de eventos)
+  if (sbU() && sbK()) { const r = await sb('GET', 'kids_sources?select=url,lat,lng&active=eq.true&limit=200'); (Array.isArray(r.j) ? r.j : []).filter(x => kmd(cc[0], cc[1], x.lat, x.lng) <= 40).slice(0, 6).forEach(x => urls.push(x.url)); }
+  const g = await gemx({ contents: [{ role: 'user', parts: [{ text: `Agenda de actividades infantiles y familiares en ${city} (${prov}) en ${mes}: cuentacuentos, talleres, teatro, cine, fiestas, bibliotecas y centros culturales. Lista actividades concretas con fecha y fuente.` }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.1 } });
+  if (g.err) { why.push(g.err); if (/429|quota|RESOURCE_EXHAUSTED/i.test(g.err)) quota = true; }
+  gsources(g.j).forEach(u => urls.push(u));
+  const pages = (await Promise.all([...new Set(urls)].slice(0, 10).map(fetchPage))).filter(Boolean);
   const seen = new Set(), pg = [];
   pages.forEach(p => { if (!seen.has(p.url)) { seen.add(p.url); pg.push(p); } });
   let ev = [];
   pg.forEach(p => ldEvents(p.html, p.url).forEach(e => ev.push({ ...e, ver: true, src: 'web' })));
-  // Extracción con IA del texto visible de cada página (modo JSON): solo lo que la página dice, con fecha.
-  if (pg.length) {
+  if (pg.length && !quota) {
     const docs = pg.slice(0, 7).map((p, i) => ({ i, url: p.url, texto: htmlText(p.html).slice(0, 4500) }));
     const x = await gemx({
       systemInstruction: { parts: [{ text: `Hoy es ${hoy} (hora de Madrid). Del texto de cada página extrae SOLO actividades infantiles o familiares que el propio texto describa con fecha concreta entre hoy y los próximos 14 días, en ${city} o muy cerca. No inventes: si no hay fecha clara, no la incluyas. Devuelve SOLO un array JSON: [{"titulo":"","inicio":"AAAA-MM-DDTHH:MM (o AAAA-MM-DD si no hay hora)","lugar":"","pagina":N}] donde pagina es el índice "i" del documento. Máximo 20.` }] },
       contents: [{ role: 'user', parts: [{ text: JSON.stringify(docs) }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' }
     });
-    if (x.err) why.push(x.err);
+    if (x.err) { why.push(x.err); if (/429|quota|RESOURCE_EXHAUSTED/i.test(x.err)) quota = true; }
     const arr = x.j && jparse(gtext(x.j), /\[[\s\S]*\]/);
     (Array.isArray(arr) ? arr : []).forEach(e => { const ts = madridTs(e.inicio), d = docs[+e.pagina]; if (e.titulo && d && isFinite(ts)) ev.push({ titulo: T(e.titulo, 140), ts, fin: NaN, lugar: T(e.lugar, 100), la: null, lo: null, url: d.url, ver: true, src: 'web' }); });
   }
-  if (cell.length === 2 && isFinite(cell[0])) ev = ev.concat(await openData(cell[0], cell[1]));
+  ev = ev.concat(await openData(cc[0], cc[1]));
   const done = new Set();
   ev = ev.filter(e => isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 15 * 864e5 && pubUrl(String(e.url || ''))).filter(e => { const k = e.titulo.toLowerCase().replace(/\W+/g, '').slice(0, 30) + new Date(e.ts).toISOString().slice(0, 10); if (done.has(k)) return false; done.add(k); return true; })
     .sort((a, b) => a.ts - b.ts).slice(0, 30).map(e => ({ titulo: e.titulo, fecha: '', ts: e.ts, fin: isFinite(e.fin) ? e.fin : null, lugar: e.lugar || '', la: e.la || null, lo: e.lo || null, url: e.url, ver: true, src: e.src || 'web' }));
-  res.setHeader('Cache-Control', ev.length ? 's-maxage=10800, stale-while-revalidate=21600' : 'no-store');
-  return res.status(200).json({ ok: true, events: ev, paginas: pg.length, why: ev.length ? '' : (why[0] || (pg.length ? 'las páginas encontradas no traen actividades con fecha' : 'sin páginas con agenda')) });
+  const out = ev.length ? ev : stale; // si hoy no hemos podido, servimos lo último bueno
+  const motivo = out.length ? '' : (why[0] || (pg.length ? 'las páginas encontradas no traen actividades con fecha' : 'sin páginas con agenda'));
+  if (sbU() && sbK()) {
+    const rec = ev.length ? { cell, data: ev, updated_at: new Date().toISOString(), fail_at: null, why: null } : { cell, data: row ? row.data : [], updated_at: row ? row.updated_at : new Date(0).toISOString(), fail_at: new Date().toISOString(), why: String(why[0] || motivo).slice(0, 300) };
+    await sb('POST', 'kids_agenda?on_conflict=cell', rec, 'resolution=merge-duplicates,return=minimal');
+  }
+  res.setHeader('Cache-Control', out.length ? 's-maxage=900, stale-while-revalidate=3600' : 'no-store');
+  return res.status(200).json({ ok: true, events: out, paginas: pg.length, cache: !ev.length && !!out.length, why: motivo });
 }
