@@ -44,9 +44,18 @@ button,input,textarea,select{font:inherit;color:inherit}
 .body{flex:1;overflow-y:auto;padding:0 12px 24px;-webkit-overflow-scrolling:touch}
 .pane{display:none}.pane.on{display:block}
 @media(min-width:1000px){
- .sheet{left:0;top:0;bottom:0;right:auto;width:440px;height:auto!important;border-radius:0;box-shadow:4px 0 24px rgba(0,0,0,.12)}.grab{display:none}.tabs{padding-top:12px}
- .ov{left:460px;right:14px;max-width:700px}
+ .sheet{left:0;top:0;bottom:0;right:auto;width:430px;height:auto!important;border-radius:0;box-shadow:4px 0 24px rgba(0,0,0,.12)}.grab{display:none}
+ .sheet .hl{display:block;padding:18px 16px 8px}.hl h2{margin:0;font-size:24px;line-height:1.2}.hl p{margin:4px 0 0;color:var(--mut);font-size:14.5px}
+ .tabs{padding-top:8px}
+ .ov{left:430px;right:0;top:12px;bottom:20px;align-items:center}
+ .r1{order:1;justify-content:center}.r1 #fbtn{display:none}.r1 .pill{font-size:15px}
+ #locBox{display:block!important;order:2;width:min(560px,92%)}#locBox #loc input{font-size:16px;padding:12px 16px}
+ .cats{order:4;margin-top:auto;justify-content:center;flex-wrap:wrap;overflow:visible;max-width:980px;padding-bottom:4px}.cat{font-size:14px;padding:9px 14px;opacity:.9}.cat.on{opacity:1}
+ #fbox{display:flex!important;order:5;gap:8px 14px;border-radius:24px;padding:8px 14px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:96%;white-space:nowrap}#fbox .seg{flex-wrap:nowrap;gap:4px}#fbox .seg button{padding:6px 10px;font-size:13px}#fbox .lab{margin:0!important}
+ .leaflet-top.leaflet-right,.leaflet-bottom.leaflet-right{margin-right:6px}
 }
+.hl{display:none}.tag{font-weight:600;color:var(--mut);font-size:13px;display:none}.cta{display:none;background:var(--g);color:#fff!important;border-radius:99px;padding:8px 16px;font-size:14px}
+@media(min-width:760px){.tag{display:inline}.cta{display:inline-block}}
 .card{background:var(--card);border-radius:18px;padding:13px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin:0 0 10px}
 .pc{display:grid;grid-template-columns:44px 1fr;gap:10px;scroll-margin-top:8px}.pc.hl{outline:3px solid var(--g)}
 .pc .ic{width:44px;height:44px;border-radius:14px;background:var(--soft);display:grid;place-items:center;font-size:24px}
@@ -68,20 +77,21 @@ button,input,textarea,select{font:inherit;color:inherit}
 </head>
 <body>
 <div class="app">
-<header class="hd"><a href="/mapa">← Mapa</a><h1>Planes con niños</h1></header>
+<header class="hd"><a href="/mapa">← Mapa</a><h1>Planes con niños <small class="tag">· lo que pasa cerca de ti, al día</small></h1><a class="cta" href="/empresas.html">Publica tu actividad gratis</a></header>
 <div class="main">
   <div id="map"></div>
   <div class="ov">
     <div class="r1"><button class="pill g" id="whereBtn" type="button">📍 Buscando tu zona…</button><span class="pill wx" id="wx" hidden></span><button class="pill" id="fbtn" type="button" style="margin-left:auto">⚙ Filtros</button></div>
     <div class="pop" id="locBox" hidden><form id="loc"><input id="q" placeholder="Busca tu municipio" autocomplete="off" aria-label="Municipio"><button>Ir</button></form><div id="sug" hidden></div></div>
     <div class="pop" id="fbox" hidden>
-      <div class="lab">Hasta dónde llegamos</div><div class="seg" id="rads"></div>
-      <div class="lab">Edad de los peques</div><div class="seg" id="ages"></div>
+      <div class="lab">Distancia</div><div class="seg" id="rads"></div>
+      <div class="lab">Edad</div><div class="seg" id="ages"></div>
       <div class="lab">Cuándo</div><div class="seg" id="whens"></div>
     </div>
     <div class="cats" id="cats"></div>
   </div>
   <section class="sheet" id="sheet">
+    <div class="hl" id="hl"></div>
     <div class="grab" id="grab" aria-label="Subir o bajar la lista"><i></i></div>
     <div class="tabs" id="tabs"><button class="on" data-t="near">Cerca</button><button data-t="agenda">Agenda</button><button data-t="plan">Plan con Roi</button></div>
     <div class="body">
@@ -137,7 +147,7 @@ async function revGeo(la,lo){try{const r=await fetch('https://nominatim.openstre
 function setPlace(la,lo,label){S.lat=la;S.lng=lo;S.webLoaded=false;S.web=[];if(label){S.city=label.split(',')[0];S.prov=label.split(',').slice(1).join(',').trim();$('whereBtn').textContent='📍 '+S.city}else revGeo(la,lo);st.set('roi_anc',JSON.stringify({pt:[la,lo],label:S.city||''}));$('locBox').hidden=true;load()}
 function geoStart(){if(!navigator.geolocation){askPlace();return}navigator.geolocation.getCurrentPosition(p=>setPlace(p.coords.latitude,p.coords.longitude),()=>askPlace(),{timeout:8000,maximumAge:600000})}
 function askPlace(){$('whereBtn').textContent='📍 Elige tu zona';$('locBox').hidden=false;$('fbox').hidden=true;$('q').focus()}
-$('whereBtn').onclick=()=>{$('locBox').hidden=!$('locBox').hidden;$('fbox').hidden=true;if(!$('locBox').hidden)$('q').focus()};
+$('whereBtn').onclick=()=>{if(matchMedia('(min-width:1000px)').matches){$('q').focus();return}$('locBox').hidden=!$('locBox').hidden;$('fbox').hidden=true;if(!$('locBox').hidden)$('q').focus()};
 $('fbtn').onclick=()=>{$('fbox').hidden=!$('fbox').hidden;$('locBox').hidden=true};
 $('loc').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;const s=$('sug');s.hidden=false;s.textContent='Buscando…';try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=es&accept-language=es&q='+encodeURIComponent(q));const j=await r.json();s.textContent='';if(!j.length){s.textContent='No lo encuentro. Prueba con el nombre del municipio.';return}j.forEach(x=>{const a=x.address||{},nm=a.city||a.town||a.village||a.municipality||x.name,pv=a.province||a.state||'';const b=document.createElement('button');b.type='button';b.textContent=nm+(pv?' · '+pv:'');b.onclick=()=>setPlace(+x.lat,+x.lon,nm+','+pv);s.append(b)})}catch(er){s.textContent='No he podido buscar ahora. Inténtalo de nuevo.'}};
 
@@ -168,8 +178,10 @@ function render(){const cb=$('cats');cb.textContent='';const cnt={};S.items.forE
  L.slice(0,40).forEach((x,i)=>{const d=document.createElement('div');d.className='card pc';d.id='pc'+i;const g='https://www.google.com/maps/dir/?api=1&destination='+x.la+','+x.lo,q='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.name+' '+(S.city||'')),tg=[];tg.push('<span class="tg">'+(CATS[x.k].inn?'Interior':'Exterior')+'</span>');if(x.k==='play'||x.fee==='no')tg.push('<span class="tg">Gratis</span>');if(x.ma||x.xa)tg.push('<span class="tg">'+(x.ma||0)+'–'+(x.xa||'…')+' años</span>');if(S.dud.has(x.name))tg.push('<span class="tg w">⚠ Varias personas dicen que ya no está así</span>');else if(!x.oh&&x.k!=='play'&&x.k!=='park')tg.push('<span class="tg w">Horario sin confirmar</span>');if(x.yr&&x.yr<new Date().getFullYear()-2)tg.push('<span class="tg w">Dato de '+x.yr+'</span>');
   d.innerHTML='<div class="ic">'+CATS[x.k].e+'</div><div><h4>'+esc(x.name)+'</h4><div class="meta">'+esc(CATS[x.k].n)+' · a '+dist(x.d)+'</div>'+tg.join('')+(x.oh&&x.oh.length<60?'<div class="meta" style="margin-top:4px">🕘 '+esc(x.oh)+'</div>':'')+'<div class="acts"><a href="'+g+'" target="_blank" rel="noopener">Cómo llegar</a><a class="s" href="'+q+'" target="_blank" rel="noopener">Confirmar en Google</a>'+(/^https?:\/\//.test(x.web)?'<a class="s" href="'+esc(x.web)+'" target="_blank" rel="noopener">Web</a>':'')+'<a class="s" href="/v?t=place&n='+encodeURIComponent(x.name)+'&s=planes">Opinar</a><button class="s" type="button" data-rp="'+i+'">Ya no está así</button></div></div>';el.append(d);d.querySelector('[data-rp]').onclick=()=>report(x)});
  if(L.length>40){const p=document.createElement('p');p.className='note';p.textContent='Mostrando los 40 más cercanos de '+L.length+'.';el.append(p)}updTab()}
-function updTab(){const n=evAll().length;document.querySelector('#tabs [data-t=agenda]').textContent='Agenda'+(n?' · '+n:'')}
-function evCard(e){const d=document.createElement('div');d.className='ev'+(e.ver?'':' u');const when=e.ts?fmt(e.ts):(e.fecha||'');d.innerHTML='<b>'+esc(e.titulo)+'</b><small>'+esc(when)+(e.lugar?' · '+esc(e.lugar):'')+(e.org?' · '+esc(e.org):'')+(e.price?' · '+esc(e.price):'')+(e.ages?' · '+esc(e.ages):'')+'</small><div>'+(e.ver?'<span class="tg v">✓ '+(e.src==='org'?'Publicado por la organización':'Fecha leída en la fuente')+'</span>':'<span class="tg w">Sin comprobar: confirma la fecha</span>')+'</div>'+(e.desc?'<div class="meta">'+esc(e.desc)+'</div>':'')+(e.url&&/^https?:\/\//.test(e.url)?'<div class="acts"><a class="s" href="'+esc(e.url)+'" target="_blank" rel="noopener">Ver fuente</a></div>':'');return d}
+function hero(){const h=$('hl');if(!h)return;const c=S.city||'tu zona',n=visible().length,e=evAll().length;h.innerHTML='<h2>Qué hacer con niños '+(S.when==='finde'?'este fin de semana':'hoy')+' en '+esc(c)+'</h2><p>'+n+' sitios a menos de '+S.r+' km'+(e?' · '+e+' actividades con fecha':'')+(S.wx?' · '+esc(S.wx):'')+'</p>';if(S.city)document.title='Planes con niños en '+S.city+' — CitizenVoice'}
+function ics(e){const z=t=>new Date(t).toISOString().replace(/[-:]|\.\d{3}/g,''),T=x=>String(x||'').replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,' ');const t=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CitizenVoice//Planes//ES','BEGIN:VEVENT','UID:'+z(e.ts)+Math.abs(e.titulo.length*7919)+'@citizenvoice.es','DTSTAMP:'+z(Date.now()),'DTSTART:'+z(e.ts),'DTEND:'+z(e.fin||e.ts+36e5*1.5),'SUMMARY:'+T(e.titulo),e.lugar?'LOCATION:'+T(e.lugar):'',e.url?'DESCRIPTION:'+T('Más info: '+e.url):'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download='plan.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function updTab(){hero();const n=evAll().length;document.querySelector('#tabs [data-t=agenda]').textContent='Agenda'+(n?' · '+n:'')}
+function evCard(e){const d=document.createElement('div');d.className='ev'+(e.ver?'':' u');const when=e.ts?fmt(e.ts):(e.fecha||'');d.innerHTML='<b>'+esc(e.titulo)+'</b><small>'+esc(when)+(e.lugar?' · '+esc(e.lugar):'')+(e.org?' · '+esc(e.org):'')+(e.price?' · '+esc(e.price):'')+(e.ages?' · '+esc(e.ages):'')+'</small><div>'+(e.ver?'<span class="tg v">✓ '+(e.src==='org'?'Publicado por la organización':'Fecha leída en la fuente')+'</span>':'<span class="tg w">Sin comprobar: confirma la fecha</span>')+'</div>'+(e.desc?'<div class="meta">'+esc(e.desc)+'</div>':'')+'<div class="acts">'+(e.url&&/^https?:\/\//.test(e.url)?'<a class="s" href="'+esc(e.url)+'" target="_blank" rel="noopener">Ver fuente</a>':'')+(e.ts?'<button class="s" type="button" data-ics="1">📅 Añadir al calendario</button>':'')+'</div>';const bi=d.querySelector('[data-ics]');if(bi)bi.onclick=()=>ics(e);return d}
 function renderAg(){const o=$('ag');o.textContent='';const E=evAll();if(!S.webLoaded&&!E.length){o.innerHTML='<div class="sk"></div>';return}if(!E.length){o.innerHTML='<div class="card">No he encontrado actividades con fecha para estos filtros. Prueba «Fin de semana» o amplía la distancia.'+(S.why&&!S.web.length?'<div class="meta" style="margin-top:6px">Motivo técnico: '+esc(S.why)+'</div>':'')+'<button class="send" style="margin-top:8px" id="agRe" type="button">Buscar de nuevo</button></div>';const rb=$('agRe');if(rb)rb.onclick=()=>{S.webLoaded=false;loadWeb()}}else E.forEach(e=>o.append(evCard(e)));o.insertAdjacentHTML('beforeend','<p class="note">Buscamos en las webs que hablan de planes en tu zona y mostramos solo lo que tiene fecha en la propia página. Confirma horario y precio en la fuente antes de ir.</p>');updTab()}
 async function report(x){try{const r=await fetch('/api/public?plan=report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:x.name,lat:x.la,lng:x.lo})});toast(r.ok?'Gracias, lo tendremos en cuenta':'Ahora no se ha podido enviar')}catch(e){toast('Ahora no se ha podido enviar')}}
 
