@@ -189,9 +189,38 @@ async function plan(req, res) {
   }
   if (q.plan === 'reto') { // retos del vecindario: sellos verificados por cercanía + contador colectivo (solo se guarda un id anónimo, el reto y la parada; nunca la ubicación)
     const idOk = s => /^[a-z0-9:_.-]{3,90}$/i.test(String(s || ''));
+    const slugs = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
+    if (req.method !== 'POST' && q.a === 'org') { // retos que ha creado un ayuntamiento u organización cerca de ti
+      const la = +q.lat, lo = +q.lng; if (!isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false });
+      const x = await sb('GET', 'retos_org?select=id,org_id,titulo,pregunta,stops,hasta&active=eq.true&order=created_at.desc&limit=100');
+      const rows = (Array.isArray(x.j) ? x.j : []).filter(r => Array.isArray(r.stops) && r.stops.length === 3 && (!r.hasta || Date.parse(r.hasta) > Date.now()) && kmd(la, lo, +r.stops[0].la, +r.stops[0].lo) <= 40).slice(0, 3);
+      const names = {}; if (rows.length) { const o = await sb('GET', 'organizations?select=id,name&id=in.(' + [...new Set(rows.map(r => r.org_id))].filter(i => /^[0-9a-f-]{8,40}$/i.test(i)).join(',') + ')'); (Array.isArray(o.j) ? o.j : []).forEach(z => { names[z.id] = z.name; }); }
+      res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
+      return res.status(200).json({ ok: true, retos: rows.map(r => ({ id: 'o:' + r.id, ty: 'org', titulo: r.titulo, t: r.titulo, q: r.pregunta || '', org: names[r.org_id] || '', hasta: r.hasta, stops: r.stops.map((s, i) => ({ id: slugs(s.n) + '_' + i, n: String(s.n).slice(0, 80), la: +s.la, lo: +s.lo, k: null })) })) });
+    }
     if (req.method === 'POST') {
       if (db.limited(req, 20)) return res.status(429).json({ ok: false });
       let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
+      if (b.a === 'face') { // carita puesta justo después de sellar (para que el ayuntamiento mida)
+        const f = +b.face; if (!idOk(b.reto) || !idOk(b.stop) || !/^[a-z0-9-]{8,64}$/i.test(String(b.anon || '')) || !(f >= 0 && f <= 4)) return res.status(400).json({ ok: false });
+        const x = await sb('PATCH', 'reto_checks?anon=eq.' + encodeURIComponent(b.anon) + '&reto=eq.' + encodeURIComponent(b.reto) + '&stop=eq.' + encodeURIComponent(b.stop), { face: Math.round(f) }, 'return=minimal');
+        return res.status(x.ok ? 200 : 500).json({ ok: x.ok });
+      }
+      if (['pub', 'list', 'del', 'stats'].includes(b.a)) { // panel del ayuntamiento: crear y medir sus retos
+        const au = await require('./_org').auth(req); if (!au.org) return res.status(au.status || 401).json({ ok: false, error: au.error });
+        const oid = String(au.org.id);
+        if (b.a === 'list') { const x = await sb('GET', 'retos_org?select=id,titulo,pregunta,stops,hasta&org_id=eq.' + encodeURIComponent(oid) + '&active=eq.true&order=created_at.desc&limit=30'); return res.status(200).json({ ok: true, retos: Array.isArray(x.j) ? x.j : [] }); }
+        if (b.a === 'del') { if (!/^[0-9a-f-]{32,40}$/i.test(String(b.id))) return res.status(400).json({ ok: false }); const x = await sb('PATCH', 'retos_org?id=eq.' + b.id + '&org_id=eq.' + encodeURIComponent(oid), { active: false }, 'return=minimal'); return res.status(x.ok ? 200 : 500).json({ ok: x.ok }); }
+        if (b.a === 'stats') {
+          const x = await sb('GET', 'retos_org?select=id,titulo,stops&org_id=eq.' + encodeURIComponent(oid) + '&active=eq.true&order=created_at.desc&limit=20'); const R = Array.isArray(x.j) ? x.j : []; if (!R.length) return res.status(200).json({ ok: true, retos: [] });
+          const ids = R.map(r => 'o:' + r.id), c = await sb('GET', 'reto_checks?select=anon,reto,stop,face&reto=in.(' + encodeURIComponent(ids.map(i => '"' + i + '"').join(',')) + ')&limit=5000'), rows = Array.isArray(c.j) ? c.j : [];
+          return res.status(200).json({ ok: true, retos: R.map(r => { const mine = rows.filter(z => z.reto === 'o:' + r.id); return { id: r.id, titulo: r.titulo, vecinos: new Set(mine.map(z => z.anon)).size, paradas: (r.stops || []).map((s, i) => { const k = slugs(s.n) + '_' + i, z = mine.filter(m => m.stop === k), fs = z.filter(m => m.face != null).map(m => m.face + 1); return { n: s.n, sellos: z.length, caras: fs.length, media: fs.length ? Math.round(fs.reduce((p, v) => p + v, 0) / fs.length * 10) / 10 : null }; }) }; }) });
+        }
+        const titulo = T(b.titulo, 90), pregunta = T(b.pregunta, 120), st = (Array.isArray(b.stops) ? b.stops : []).slice(0, 3).map(s => ({ n: T(s.n, 80), la: +s.la, lo: +s.lo }));
+        if (!titulo || st.length !== 3 || st.some(s => !s.n || !isFinite(s.la) || !isFinite(s.lo))) return res.status(400).json({ ok: false, error: 'faltan datos: título y 3 lugares' });
+        const hasta = b.hasta && isFinite(Date.parse(b.hasta)) ? new Date(b.hasta).toISOString() : null;
+        const x = await sb('POST', 'retos_org', { org_id: oid, titulo, pregunta, stops: st, hasta }, 'return=minimal'); return res.status(x.ok ? 200 : 500).json({ ok: x.ok });
+      }
       const la = +b.lat, lo = +b.lng, sa = +b.slat, so = +b.slng;
       if (!idOk(b.reto) || !idOk(b.stop) || !/^[a-z0-9-]{8,64}$/i.test(String(b.anon || '')) || ![la, lo, sa, so].every(isFinite)) return res.status(400).json({ ok: false });
       if (kmd(la, lo, sa, so) * 1000 > 300) return res.status(400).json({ ok: false, error: 'lejos' });
@@ -208,8 +237,12 @@ async function plan(req, res) {
   if (q.plan === 'agenda') return agenda(req, res, q, T);
   if (q.plan === 'warm') { // cron diario: deja la agenda de las ciudades principales ya cargada (sin gastar IA)
     if (process.env.CRON_SECRET && req.headers.authorization !== 'Bearer ' + process.env.CRON_SECRET) return res.status(401).json({ ok: false });
-    const H = (process.env.WARM_HUBS || 'Valencia,39.47,-0.38;Castellón de la Plana,39.99,-0.05;Alicante,38.35,-0.48;Elche,38.27,-0.70;Gandía,38.97,-0.18').split(';').map(x => x.split(','));
-    const out = await Promise.all(H.map(async h => { let r = null; const fake = { setHeader() {}, status() { return this; }, json(j) { r = j; return this; } }; try { await agenda(req, fake, { city: h[0], prov: '', cell: (+h[1]).toFixed(3) + ',' + (+h[2]).toFixed(3), warm: '1' }, T); } catch (e) { r = { error: String(e && e.message || e).slice(0, 80) }; } return { zona: h[0], eventos: r && r.events ? r.events.length : 0, cache: !!(r && r.cache), why: (r && (r.why || r.error)) || '' }; }));
+    const H = (process.env.WARM_HUBS || 'Valencia,39.47,-0.38;Alicante,38.35,-0.48;Elche,38.27,-0.70;Castellón de la Plana,39.99,-0.05;Torrevieja,37.98,-0.68;Orihuela,38.08,-0.94;Gandía,38.97,-0.18;Benidorm,38.54,-0.13;Sagunto,39.68,-0.28;Alcoy,38.70,-0.47;Vila-real,39.94,-0.10;Elda,38.48,-0.79;Dénia,38.84,0.11').split(';').map(x => x.split(','));
+    const out = [], t0 = Date.now(); // escalonado: tandas de 3 ciudades con pausa, para no chocar con límites de las webs/APIs
+    for (let i = 0; i < H.length && Date.now() - t0 < 45000; i += 3) {
+      out.push(...await Promise.all(H.slice(i, i + 3).map(async h => { let r = null; const fake = { setHeader() {}, status() { return this; }, json(j) { r = j; return this; } }; try { await agenda(req, fake, { city: h[0], prov: '', cell: (+h[1]).toFixed(3) + ',' + (+h[2]).toFixed(3), warm: '1' }, T); } catch (e) { r = { error: String(e && e.message || e).slice(0, 80) }; } return { zona: h[0], eventos: r && r.events ? r.events.length : 0, cache: !!(r && r.cache), why: (r && (r.why || r.error)) || '' }; })));
+      await new Promise(r => setTimeout(r, 1500));
+    }
     return res.status(200).json({ ok: true, zonas: out });
   }
   if (q.plan === 'chat' && req.method === 'POST') {
@@ -354,7 +387,7 @@ async function agenda(req, res, q, T) {
   const why = []; let quota = false;
   const urls = [], fromSrc = new Set();
   // 1) páginas dadas de alta (organizaciones o fuentes curadas de la zona)
-  if (sbU() && sbK()) { const r = await sb('GET', 'kids_sources?select=url,lat,lng&active=eq.true&limit=300'); (Array.isArray(r.j) ? r.j : []).filter(x => kmd(cc[0], cc[1], x.lat, x.lng) <= 40).slice(0, 6).forEach(x => { urls.push(x.url); fromSrc.add(x.url); }); }
+  if (sbU() && sbK()) { const r = await sb('GET', 'kids_sources?select=url,lat,lng&active=eq.true&limit=300'); (Array.isArray(r.j) ? r.j : []).filter(x => kmd(cc[0], cc[1], x.lat, x.lng) <= 40).sort((a, b) => kmd(cc[0], cc[1], a.lat, a.lng) - kmd(cc[0], cc[1], b.lat, b.lng)).slice(0, 8).forEach(x => { urls.push(x.url); fromSrc.add(x.url); }); }
   // 2) las primeras páginas de Google para esa zona (sin IA)
   const dsc = await discover(city, prov); dsc.urls.forEach(u => urls.push(u));
   // 3) respaldo con IA (búsqueda de Gemini) solo si no hay buscador configurado
