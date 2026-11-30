@@ -144,7 +144,7 @@ async function plan(req, res) {
     const rows = Array.isArray(x.j) ? x.j.filter(e => e.lat != null && kmd(la, lo, e.lat, e.lng) <= r) : [];
     const names = {}; if (rows.length) { const o = await sb('GET', 'organizations?select=id,name&id=in.(' + [...new Set(rows.map(e => e.org_id))].filter(i => /^[0-9a-f-]{8,40}$/i.test(i)).join(',') + ')'); (Array.isArray(o.j) ? o.j : []).forEach(z => { names[z.id] = z.name; }); }
     res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
-    return res.status(200).json({ ok: true, events: rows.slice(0, 60).map(e => ({ titulo: e.title, fecha: '', ts: Date.parse(e.starts_at), fin: Date.parse(e.ends_at || ''), lugar: e.place_name || '', la: e.lat, lo: e.lng, url: e.url || '', ages: e.ages || '', price: e.price || '', desc: e.description || '', org: names[e.org_id] || '', src: 'org', ver: true })) });
+    return res.status(200).json({ ok: true, events: rows.slice(0, 60).map(e => ({ titulo: e.title, fecha: '', ts: Date.parse(e.starts_at), fin: Date.parse(e.ends_at || ''), lugar: e.place_name || '', la: e.lat, lo: e.lng, url: e.url || '', ages: e.ages || '', price: e.price || '', desc: e.description || '', org: names[e.org_id] || '', src: 'org', ver: true, cat: classify(e.title + ' ' + (e.description || '')), gratis: /gratis|gratuit|libre/i.test(e.price || '') ? true : null })) });
   }
   if (q.plan === 'reports') { // sitios que varias personas han marcado como «ya no está así»
     const la = +q.lat, lo = +q.lng; if (!isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false });
@@ -184,6 +184,7 @@ async function plan(req, res) {
     out.gemini = t1.err ? t1.err : 'ok (' + t1.model + ')';
     const t2 = await gemx({ contents: [{ role: 'user', parts: [{ text: 'Agenda infantil en Valencia este mes' }] }], tools: [{ google_search: {} }] });
     out.busqueda = t2.err ? t2.err : 'ok, fuentes: ' + gsources(t2.j).length;
+    out.buscador = process.env.SERPER_API_KEY ? 'serper' : process.env.BRAVE_API_KEY ? 'brave' : (process.env.GOOGLE_CSE_KEY && process.env.GOOGLE_CSE_CX) ? 'google-cse' : 'ninguno (se usa Gemini como respaldo)';
     return res.status(200).json(out);
   }
   if (q.plan === 'agenda') return agenda(req, res, q, T);
@@ -264,6 +265,52 @@ function ldEvents(html, url) {
 }
 const htmlText = h => h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<nav[\s\S]*?<\/nav>|<footer[\s\S]*?<\/footer>|<!--[\s\S]*?-->/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
+// ---- Extracción SIN IA: clasificación por palabras clave, fechas en español y lectura del HTML ----
+const CATK = [['cuentos', /cuentacuentos|cuenta cuentos|cuentos|narraci[oó]n|lectura/i], ['teatro', /teatro|t[ií]teres|marionet|circo|magia|espect[aá]culo|clown|payas/i], ['taller', /taller|manualid|obrador|workshop|ludoteca|creativ|robot|scratch|cer[aá]mica|pintura/i], ['cine', /\bcine\b|pel[ií]cula|proyecci[oó]n/i], ['musica', /m[uú]sica|concierto|\bcoro\b|baile|danza|canci[oó]n/i], ['aire', /excursi[oó]n|senderis|naturaleza|granja|huerto|playa|bici|\bruta\b|paseo|campo|geocaching|gincana/i], ['deporte', /deport|torneo|nataci[oó]n|f[uú]tbol|baloncesto|gimnasia|\byoga\b|carrera|patinaje|ping/i], ['fiesta', /fiesta|feria|mercad|navidad|bel[eé]n|reyes|carnaval|halloween|fallas|verbena|cabalgata|castillo hinchable/i]];
+const classify = t => { for (const [k, re] of CATK) if (re.test(t)) return k; return 'otros'; };
+const FAM = /ni[ñn]o|ni[ñn]a|infantil|familia|peque|beb[eé]|juvenil|ludoteca|cuentacuentos|t[ií]teres|escolar|junior|dinos|castillo/i;
+const MES = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12 };
+function parseEs(text, ref) { // «sábado 6 de diciembre · 11:30», «06/12/2026», «6 dic»
+  const y0 = new Date(ref || Date.now()).getFullYear(); let d = null, m = null, y = null;
+  let r = text.match(/(\d{1,2})\s*(?:de\s+)?(ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)[a-z]*\.?(?:\s*(?:de\s+|del\s+)?(20\d\d))?/i);
+  if (r) { d = +r[1]; m = MES[r[2].toLowerCase()]; y = r[3] ? +r[3] : null; }
+  else { r = text.match(/\b(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?\b/); if (r) { d = +r[1]; m = +r[2]; y = r[3] ? (+r[3] < 100 ? 2000 + +r[3] : +r[3]) : null; } }
+  if (!d || !m || d > 31 || m > 12) return NaN;
+  if (!y) { y = y0; if (Date.UTC(y, m - 1, d) < Date.now() - 45 * 864e5) y += 1; }
+  const t = text.match(/(?<!\d)([01]?\d|2[0-3])\s*[:h.]\s*([0-5]\d)(?!\d)/);
+  return madridTs(y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0') + (t ? 'T' + String(t[1]).padStart(2, '0') + ':' + t[2] : ''));
+}
+function domEvents(html, url) {
+  const out = [], seen = new Set();
+  for (const b of [...html.matchAll(/<(article|li|div)\b[^>]*(?:class|id)="[^"]*(?:event|evento|agenda|actividad|programa|item|card|post)[^"]*"[^>]*>([\s\S]*?)<\/\1>|<(article)\b[^>]*>([\s\S]*?)<\/article>/gi)].slice(0, 400)) {
+    const inner = b[2] || b[4] || ''; if (inner.length > 4000 || inner.length < 20) continue;
+    const text = htmlText(inner); const tm = inner.match(/<time[^>]*datetime="([^"]+)"/i);
+    let ts = tm ? (/^\d{4}-\d\d-\d\dT[\d:.]+$/.test(tm[1]) ? madridTs(tm[1]) : Date.parse(tm[1])) : NaN; if (!isFinite(ts)) ts = parseEs(text);
+    const h = inner.match(/<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/i) || inner.match(/<a\b[^>]*>([\s\S]*?)<\/a>/i); const titulo = h ? htmlText(h[1]).slice(0, 140) : '';
+    if (!isFinite(ts) || titulo.length < 5) continue;
+    const hr = inner.match(/<a\b[^>]*href="([^"#][^"]*)"/i); let link = url; try { if (hr) link = new URL(hr[1], url).href; } catch (e) { /* enlace roto */ }
+    const k = titulo.toLowerCase() + ts; if (seen.has(k)) continue; seen.add(k);
+    out.push({ titulo, ts, fin: NaN, lugar: '', la: null, lo: null, url: pubUrl(link) ? link : url, _t: text.slice(0, 600) });
+  }
+  return out.slice(0, 60);
+}
+// Descubre las páginas que Google pone arriba para esa zona: Serper, Brave o Google CSE (la que tengas configurada).
+async function discover(city, prov) {
+  const mes = new Date().toLocaleString('es-ES', { month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
+  const Qs = [`agenda actividades infantiles familias ${city} ${mes}`, `qué hacer con niños ${city} ${prov} este fin de semana`];
+  const out = [];
+  for (const q of Qs) {
+    try {
+      let r;
+      if (process.env.SERPER_API_KEY) { r = await fetch('https://google.serper.dev/search', { method: 'POST', headers: { 'X-API-KEY': process.env.SERPER_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ q, gl: 'es', hl: 'es', num: 6 }) }); if (r.ok) (await r.json()).organic?.forEach(x => out.push(x.link)); }
+      else if (process.env.BRAVE_API_KEY) { r = await fetch('https://api.search.brave.com/res/v1/web/search?count=6&country=es&search_lang=es&q=' + encodeURIComponent(q), { headers: { 'X-Subscription-Token': process.env.BRAVE_API_KEY, Accept: 'application/json' } }); if (r.ok) (await r.json()).web?.results?.forEach(x => out.push(x.url)); }
+      else if (process.env.GOOGLE_CSE_KEY && process.env.GOOGLE_CSE_CX) { r = await fetch('https://www.googleapis.com/customsearch/v1?num=6&gl=es&lr=lang_es&key=' + process.env.GOOGLE_CSE_KEY + '&cx=' + process.env.GOOGLE_CSE_CX + '&q=' + encodeURIComponent(q)); if (r.ok) (await r.json()).items?.forEach(x => out.push(x.link)); }
+      else return { urls: [], motor: '' };
+    } catch (e) { /* sigue con la siguiente búsqueda */ }
+  }
+  return { urls: [...new Set(out)].filter(pubUrl).slice(0, 8), motor: process.env.SERPER_API_KEY ? 'serper' : process.env.BRAVE_API_KEY ? 'brave' : 'google-cse' };
+}
+
 // Agenda: se prepara UNA vez por zona y día (caché en Supabase) y se sirve al instante.
 // 1) páginas de agenda que las organizaciones dan de alta + búsqueda de Google (Gemini) → 2) las leemos nosotros
 // (marcado de eventos y texto) → 3) la IA extrae solo lo que la página dice, con fecha. Si la IA no tiene cuota, se sirve lo último guardado.
@@ -276,36 +323,47 @@ async function agenda(req, res, q, T) {
   if (sbU() && sbK()) { const r = await sb('GET', 'kids_agenda?select=data,updated_at,fail_at,why&cell=eq.' + encodeURIComponent(cell) + '&limit=1'); row = Array.isArray(r.j) && r.j[0] || null; }
   const stale = row ? upcoming(row.data) : [];
   const age = row ? Date.now() - Date.parse(row.updated_at) : Infinity;
-  if (row && ((age < 20 * 36e5 && stale.length) || (row.fail_at && Date.now() - Date.parse(row.fail_at) < 30 * 6e4))) {
+  if (row && ((age < 8 * 36e5 && stale.length) || (row.fail_at && Date.now() - Date.parse(row.fail_at) < 30 * 6e4))) {
     res.setHeader('Cache-Control', 's-maxage=900, stale-while-revalidate=3600');
     return res.status(200).json({ ok: true, events: stale, cache: true, why: stale.length ? '' : (row.why || 'sin actividades por ahora') });
   }
   const why = []; let quota = false;
-  const urls = [];
-  // fuentes que dan de alta las organizaciones cercanas (lectura diaria sin gastar IA si llevan marcado de eventos)
-  if (sbU() && sbK()) { const r = await sb('GET', 'kids_sources?select=url,lat,lng&active=eq.true&limit=200'); (Array.isArray(r.j) ? r.j : []).filter(x => kmd(cc[0], cc[1], x.lat, x.lng) <= 40).slice(0, 6).forEach(x => urls.push(x.url)); }
-  const g = await gemx({ contents: [{ role: 'user', parts: [{ text: `Agenda de actividades infantiles y familiares en ${city} (${prov}) en ${mes}: cuentacuentos, talleres, teatro, cine, fiestas, bibliotecas y centros culturales. Lista actividades concretas con fecha y fuente.` }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.1 } });
-  if (g.err) { why.push(g.err); if (/429|quota|RESOURCE_EXHAUSTED/i.test(g.err)) quota = true; }
-  gsources(g.j).forEach(u => urls.push(u));
-  const pages = (await Promise.all([...new Set(urls)].slice(0, 10).map(fetchPage))).filter(Boolean);
+  const urls = [], fromSrc = new Set();
+  // 1) páginas dadas de alta (organizaciones o fuentes curadas de la zona)
+  if (sbU() && sbK()) { const r = await sb('GET', 'kids_sources?select=url,lat,lng&active=eq.true&limit=300'); (Array.isArray(r.j) ? r.j : []).filter(x => kmd(cc[0], cc[1], x.lat, x.lng) <= 40).slice(0, 6).forEach(x => { urls.push(x.url); fromSrc.add(x.url); }); }
+  // 2) las primeras páginas de Google para esa zona (sin IA)
+  const dsc = await discover(city, prov); dsc.urls.forEach(u => urls.push(u));
+  // 3) respaldo con IA (búsqueda de Gemini) solo si no hay buscador configurado
+  let gnd = null;
+  if (!dsc.motor && !(process.env.AGENDA_SIN_IA === '1')) {
+    gnd = await gemx({ contents: [{ role: 'user', parts: [{ text: `Agenda de actividades infantiles y familiares en ${city} (${prov}) en ${new Date().toLocaleString('es-ES', { month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' })}. Lista actividades concretas con fecha y fuente.` }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.1 } });
+    if (gnd.err) { why.push(gnd.err); if (/429|quota|RESOURCE_EXHAUSTED/i.test(gnd.err)) quota = true; } else gsources(gnd.j).forEach(u => urls.push(u));
+  }
+  const pages = (await Promise.all([...new Set(urls)].slice(0, 12).map(fetchPage))).filter(Boolean);
   const seen = new Set(), pg = [];
   pages.forEach(p => { if (!seen.has(p.url)) { seen.add(p.url); pg.push(p); } });
   let ev = [];
-  pg.forEach(p => ldEvents(p.html, p.url).forEach(e => ev.push({ ...e, ver: true, src: 'web' })));
-  if (pg.length && !quota) {
-    const docs = pg.slice(0, 7).map((p, i) => ({ i, url: p.url, texto: htmlText(p.html).slice(0, 4500) }));
+  pg.forEach(p => {
+    const famUrl = fromSrc.has(p.url) || /infantil|famil|ni(n|ñ)os|peques/i.test(p.url);
+    let L = ldEvents(p.html, p.url).map(e => ({ ...e, _t: e.titulo })); // JSON-LD
+    if (L.length < 3) L = L.concat(domEvents(p.html, p.url)); // si no hay marcado, lectura del HTML
+    L.forEach(e => { const t = (e.titulo + ' ' + (e._t || '')), fam = famUrl || FAM.test(t); if (!fam && ev.length > 120) return; ev.push({ titulo: e.titulo, ts: e.ts, fin: e.fin, lugar: e.lugar, la: e.la, lo: e.lo, url: e.url, ver: true, src: 'web', fam, cat: classify(t), gratis: /gratis|gratuit|entrada libre/i.test(t) ? true : null }); });
+  });
+  // Último recurso con IA: solo si no hemos sacado nada sin ella y hay cuota.
+  if (!ev.length && pg.length && !quota && process.env.AGENDA_SIN_IA !== '1') {
+    const docs = pg.slice(0, 6).map((p, i) => ({ i, url: p.url, texto: htmlText(p.html).slice(0, 4500) }));
     const x = await gemx({
-      systemInstruction: { parts: [{ text: `Hoy es ${hoy} (hora de Madrid). Del texto de cada página extrae SOLO actividades infantiles o familiares que el propio texto describa con fecha concreta entre hoy y los próximos 14 días, en ${city} o muy cerca. No inventes: si no hay fecha clara, no la incluyas. Devuelve SOLO un array JSON: [{"titulo":"","inicio":"AAAA-MM-DDTHH:MM (o AAAA-MM-DD si no hay hora)","lugar":"","pagina":N}] donde pagina es el índice "i" del documento. Máximo 20.` }] },
+      systemInstruction: { parts: [{ text: `Hoy es ${hoy} (hora de Madrid). Del texto de cada página extrae SOLO actividades infantiles o familiares que el propio texto describa con fecha concreta entre hoy y los próximos 14 días, en ${city} o muy cerca. No inventes. Devuelve SOLO un array JSON: [{"titulo":"","inicio":"AAAA-MM-DDTHH:MM (o AAAA-MM-DD)","lugar":"","pagina":N}] con "pagina" = índice "i". Máximo 20.` }] },
       contents: [{ role: 'user', parts: [{ text: JSON.stringify(docs) }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' }
     });
     if (x.err) { why.push(x.err); if (/429|quota|RESOURCE_EXHAUSTED/i.test(x.err)) quota = true; }
     const arr = x.j && jparse(gtext(x.j), /\[[\s\S]*\]/);
-    (Array.isArray(arr) ? arr : []).forEach(e => { const ts = madridTs(e.inicio), d = docs[+e.pagina]; if (e.titulo && d && isFinite(ts)) ev.push({ titulo: T(e.titulo, 140), ts, fin: NaN, lugar: T(e.lugar, 100), la: null, lo: null, url: d.url, ver: true, src: 'web' }); });
+    (Array.isArray(arr) ? arr : []).forEach(e => { const ts = madridTs(e.inicio), d = docs[+e.pagina]; if (e.titulo && d && isFinite(ts)) ev.push({ titulo: T(e.titulo, 140), ts, fin: NaN, lugar: T(e.lugar, 100), la: null, lo: null, url: d.url, ver: true, src: 'web', cat: classify(e.titulo), gratis: null }); });
   }
   ev = ev.concat(await openData(cc[0], cc[1]));
   const done = new Set();
-  ev = ev.filter(e => isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 15 * 864e5 && pubUrl(String(e.url || ''))).filter(e => { const k = e.titulo.toLowerCase().replace(/\W+/g, '').slice(0, 30) + new Date(e.ts).toISOString().slice(0, 10); if (done.has(k)) return false; done.add(k); return true; })
-    .sort((a, b) => a.ts - b.ts).slice(0, 30).map(e => ({ titulo: e.titulo, fecha: '', ts: e.ts, fin: isFinite(e.fin) ? e.fin : null, lugar: e.lugar || '', la: e.la || null, lo: e.lo || null, url: e.url, ver: true, src: e.src || 'web' }));
+  ev = ev.filter(e => isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 9 * 864e5 && pubUrl(String(e.url || ''))).filter(e => { const k = e.titulo.toLowerCase().replace(/\W+/g, '').slice(0, 30) + new Date(e.ts).toISOString().slice(0, 10); if (done.has(k)) return false; done.add(k); return true; })
+    .sort((a, b) => a.ts - b.ts).slice(0, 120).map(e => ({ titulo: e.titulo, fecha: '', ts: e.ts, fin: isFinite(e.fin) ? e.fin : null, lugar: e.lugar || '', la: e.la || null, lo: e.lo || null, url: e.url, ver: true, src: e.src || 'web', fam: e.fam !== false, cat: e.cat || classify(e.titulo), gratis: e.gratis == null ? null : e.gratis }));
   const out = ev.length ? ev : stale; // si hoy no hemos podido, servimos lo último bueno
   const motivo = out.length ? '' : (why[0] || (pg.length ? 'las páginas encontradas no traen actividades con fecha' : 'sin páginas con agenda'));
   if (sbU() && sbK()) {
@@ -313,5 +371,5 @@ async function agenda(req, res, q, T) {
     await sb('POST', 'kids_agenda?on_conflict=cell', rec, 'resolution=merge-duplicates,return=minimal');
   }
   res.setHeader('Cache-Control', out.length ? 's-maxage=900, stale-while-revalidate=3600' : 'no-store');
-  return res.status(200).json({ ok: true, events: out, paginas: pg.length, cache: !ev.length && !!out.length, why: motivo });
+  return res.status(200).json({ ok: true, events: out, paginas: pg.length, motor: dsc.motor || (gnd && !gnd.err ? 'gemini' : 'ninguno'), cache: !ev.length && !!out.length, why: motivo });
 }
