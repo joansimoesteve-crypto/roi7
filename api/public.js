@@ -234,6 +234,22 @@ async function plan(req, res) {
     res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=120');
     return res.status(200).json({ ok: true, retos: Object.fromEntries(ids.map(i => [i, { vecinos: C[i].v.size, sellos: C[i].n }])) });
   }
+  if (q.plan === 'sites') { // sitios de OpenStreetMap desde el servidor y guardados 7 días (el navegador a veces no llega a Overpass)
+    const la = +q.lat, lo = +q.lng, r = Math.min(Math.max(+q.r || 6, 1), 8); if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 85 || Math.abs(lo) > 180) return res.status(400).json({ ok: false });
+    const gl = Math.round(la * 50) / 50, go = Math.round(lo * 50) / 50, cell = 'sites:' + r + ':' + gl.toFixed(2) + ':' + go.toFixed(2); let row = null;
+    if (sbU() && sbK()) { const x = await sb('GET', 'kids_agenda?select=data,updated_at&cell=eq.' + encodeURIComponent(cell) + '&limit=1'); row = Array.isArray(x.j) && x.j[0] || null; }
+    const have = row && Array.isArray(row.data) && row.data.length;
+    if (have && Date.now() - Date.parse(row.updated_at) < 7 * 864e5) { res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400'); return res.status(200).json({ ok: true, els: row.data, cache: true }); }
+    const SQ = ['["leisure"="playground"]', '["leisure"~"^(park|nature_reserve|garden)$"]["name"]', '["amenity"="library"]', '["tourism"~"^(museum|gallery)$"]', '["leisure"="swimming_pool"]["access"!~"private|customers"]["name"]', '["tourism"~"^(zoo|aquarium|theme_park)$"]', '["amenity"~"^(cinema|theatre)$"]', '["leisure"~"^(amusement_arcade|trampoline_park|bowling_alley|miniature_golf|water_park|escape_game|indoor_play)$"]', '["amenity"="ice_cream"]', '["tourism"~"^(attraction|viewpoint)$"]'];
+    const ar = '(around:' + (r + 1) * 1000 + ',' + gl + ',' + go + ')', body = '[out:json][timeout:25];(' + SQ.map(z => 'node' + z + ar + ';way' + z + ar + ';').join('') + ');out center meta 700;';
+    const one = async u => { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 22000); try { const rs = await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(body), signal: ac.signal, headers: { 'User-Agent': 'CitizenVoiceBot/1.0 (+https://www.citizenvoice.es)' } }); if (!rs.ok) throw new Error('http ' + rs.status); const j = await rs.json(); if (!j.elements) throw new Error('vacío'); return j.elements; } finally { clearTimeout(tm); } };
+    let els = null; try { els = await Promise.any(['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'].map(one)); } catch (e) { els = null; }
+    if (!els) { if (have) return res.status(200).json({ ok: true, els: row.data, cache: true, viejo: true }); return res.status(502).json({ ok: false, error: 'overpass' }); }
+    const K = ['name', 'leisure', 'amenity', 'tourism', 'access', 'website', 'contact:website', 'opening_hours', 'fee', 'min_age', 'max_age'];
+    const out = els.map(x => { const tg = x.tags || {}, o = {}; K.forEach(k => { if (tg[k] != null) o[k] = String(tg[k]).slice(0, 120); }); return { la: x.lat != null ? x.lat : x.center && x.center.lat, lo: x.lon != null ? x.lon : x.center && x.center.lon, t: o, ts: x.timestamp || '' }; }).filter(x => x.la != null && x.lo != null);
+    if (sbU() && sbK() && out.length) await sb('POST', 'kids_agenda?on_conflict=cell', { cell, data: out, updated_at: new Date().toISOString(), fail_at: null, why: null }, 'resolution=merge-duplicates,return=minimal');
+    res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400'); return res.status(200).json({ ok: true, els: out });
+  }
   if (q.plan === 'agenda') return agenda(req, res, q, T);
   if (q.plan === 'warm') { // cron diario: deja la agenda de las ciudades principales ya cargada (sin gastar IA)
     if (process.env.CRON_SECRET && req.headers.authorization !== 'Bearer ' + process.env.CRON_SECRET) return res.status(401).json({ ok: false });
@@ -343,7 +359,9 @@ function domEvents(html, url) {
     const inner = b[2] || b[4] || ''; if (inner.length > 4000 || inner.length < 20) continue;
     const text = htmlText(inner); const tm = inner.match(/<time[^>]*datetime="([^"]+)"/i);
     let ts = tm ? (/^\d{4}-\d\d-\d\dT[\d:.]+$/.test(tm[1]) ? madridTs(tm[1]) : Date.parse(tm[1])) : NaN; if (!isFinite(ts)) ts = parseEs(text);
-    const h = inner.match(/<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/i) || inner.match(/<a\b[^>]*>([\s\S]*?)<\/a>/i); const titulo = h ? htmlText(h[1]).slice(0, 140) : '';
+    const JUNK = /^(leer m[aá]s|ver m[aá]s|m[aá]s info(rmaci[oó]n)?|\+ ?info|details?|read more|saber m[aá]s|comprar|entradas?|reservar|ver (evento|detalles?|todo)|compartir|share|inicio|agenda|eventos?|siguiente|anterior)\.?$/i;
+    const cand = [...inner.matchAll(/<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/gi), ...inner.matchAll(/<(?:a|strong|b)\b[^>]*>([\s\S]*?)<\/(?:a|strong|b)>/gi)].map(m => htmlText(m[1]).trim()).filter(x => x.length >= 8 && !JUNK.test(x) && /[a-záéíóúñ]{3}/i.test(x) && !/^\d+([\/.:-]\d+)*$/.test(x));
+    const titulo = (cand[0] || '').slice(0, 140);
     if (!isFinite(ts) || titulo.length < 5) continue;
     const hr = inner.match(/<a\b[^>]*href="([^"#][^"]*)"/i); let link = url; try { if (hr) link = new URL(hr[1], url).href; } catch (e) { /* enlace roto */ }
     const k = titulo.toLowerCase() + ts; if (seen.has(k)) continue; seen.add(k);
