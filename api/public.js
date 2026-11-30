@@ -185,6 +185,11 @@ async function plan(req, res) {
     const t2 = await gemx({ contents: [{ role: 'user', parts: [{ text: 'Agenda infantil en Valencia este mes' }] }], tools: [{ google_search: {} }] });
     out.busqueda = t2.err ? t2.err : 'ok, fuentes: ' + gsources(t2.j).length;
     out.buscador = process.env.SERPER_API_KEY ? 'serper' : process.env.BRAVE_API_KEY ? 'brave' : (process.env.GOOGLE_CSE_KEY && process.env.GOOGLE_CSE_CX) ? 'google-cse' : 'ninguno (se usa Gemini como respaldo)';
+    if (sbU() && sbK()) {
+      const s1 = await sb('GET', 'kids_sources?select=url,lat,lng&active=eq.true&limit=500'), S1 = Array.isArray(s1.j) ? s1.j : [];
+      out.fuentes_total = s1.ok ? S1.length : 'error leyendo kids_sources (¿SQL v21 ejecutado?)'; out.fuentes_cerca_de_valencia = S1.filter(x => kmd(39.47, -0.38, +x.lat, +x.lng) <= 40).length;
+      const s2 = await sb('GET', 'kids_agenda?select=cell,updated_at,fail_at,why,data&cell=not.like.sites*&order=updated_at.desc&limit=15'); out.agenda_guardada = Array.isArray(s2.j) ? s2.j.map(x => ({ zona: x.cell, eventos: Array.isArray(x.data) ? x.data.length : 0, actualizada: x.updated_at, fallo: x.why || null })) : 'error leyendo kids_agenda (¿SQL v21 ejecutado?)';
+    }
     return res.status(200).json(out);
   }
   if (q.plan === 'reto') { // retos del vecindario: sellos verificados por cercanía + contador colectivo (solo se guarda un id anónimo, el reto y la parada; nunca la ubicación)
