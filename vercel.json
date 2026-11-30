@@ -90,6 +90,10 @@
     {
       "path": "/api/cron",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/public?plan=warm",
+      "schedule": "30 4 * * *"
     }
   ]
 }
