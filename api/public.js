@@ -187,7 +187,31 @@ async function plan(req, res) {
     out.buscador = process.env.SERPER_API_KEY ? 'serper' : process.env.BRAVE_API_KEY ? 'brave' : (process.env.GOOGLE_CSE_KEY && process.env.GOOGLE_CSE_CX) ? 'google-cse' : 'ninguno (se usa Gemini como respaldo)';
     return res.status(200).json(out);
   }
+  if (q.plan === 'reto') { // retos del vecindario: sellos verificados por cercanía + contador colectivo (solo se guarda un id anónimo, el reto y la parada; nunca la ubicación)
+    const idOk = s => /^[a-z0-9:_.-]{3,90}$/i.test(String(s || ''));
+    if (req.method === 'POST') {
+      if (db.limited(req, 20)) return res.status(429).json({ ok: false });
+      let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
+      const la = +b.lat, lo = +b.lng, sa = +b.slat, so = +b.slng;
+      if (!idOk(b.reto) || !idOk(b.stop) || !/^[a-z0-9-]{8,64}$/i.test(String(b.anon || '')) || ![la, lo, sa, so].every(isFinite)) return res.status(400).json({ ok: false });
+      if (kmd(la, lo, sa, so) * 1000 > 300) return res.status(400).json({ ok: false, error: 'lejos' });
+      const x = await sb('POST', 'reto_checks?on_conflict=anon,reto,stop', { anon: String(b.anon), reto: String(b.reto), stop: String(b.stop) }, 'resolution=ignore-duplicates,return=minimal');
+      return res.status(x.ok ? 200 : 500).json({ ok: x.ok });
+    }
+    const ids = String(q.ids || '').split(',').filter(idOk).slice(0, 6); if (!ids.length) return res.status(400).json({ ok: false });
+    const x = await sb('GET', 'reto_checks?select=anon,reto&reto=in.(' + encodeURIComponent(ids.map(i => '"' + i + '"').join(',')) + ')&limit=5000');
+    const C = {}; ids.forEach(i => { C[i] = { v: new Set(), n: 0 }; });
+    (Array.isArray(x.j) ? x.j : []).forEach(r => { if (C[r.reto]) { C[r.reto].v.add(r.anon); C[r.reto].n++; } });
+    res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=120');
+    return res.status(200).json({ ok: true, retos: Object.fromEntries(ids.map(i => [i, { vecinos: C[i].v.size, sellos: C[i].n }])) });
+  }
   if (q.plan === 'agenda') return agenda(req, res, q, T);
+  if (q.plan === 'warm') { // cron diario: deja la agenda de las ciudades principales ya cargada (sin gastar IA)
+    if (process.env.CRON_SECRET && req.headers.authorization !== 'Bearer ' + process.env.CRON_SECRET) return res.status(401).json({ ok: false });
+    const H = (process.env.WARM_HUBS || 'Valencia,39.47,-0.38;Castellón de la Plana,39.99,-0.05;Alicante,38.35,-0.48;Elche,38.27,-0.70;Gandía,38.97,-0.18').split(';').map(x => x.split(','));
+    const out = await Promise.all(H.map(async h => { let r = null; const fake = { setHeader() {}, status() { return this; }, json(j) { r = j; return this; } }; try { await agenda(req, fake, { city: h[0], prov: '', cell: (+h[1]).toFixed(3) + ',' + (+h[2]).toFixed(3), warm: '1' }, T); } catch (e) { r = { error: String(e && e.message || e).slice(0, 80) }; } return { zona: h[0], eventos: r && r.events ? r.events.length : 0, cache: !!(r && r.cache), why: (r && (r.why || r.error)) || '' }; }));
+    return res.status(200).json({ ok: true, zonas: out });
+  }
   if (q.plan === 'chat' && req.method === 'POST') {
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } }
     const msg = T(b && b.msg, 400), c = (b && b.ctx) || {};
@@ -335,7 +359,7 @@ async function agenda(req, res, q, T) {
   const dsc = await discover(city, prov); dsc.urls.forEach(u => urls.push(u));
   // 3) respaldo con IA (búsqueda de Gemini) solo si no hay buscador configurado
   let gnd = null;
-  if (!dsc.motor && !(process.env.AGENDA_SIN_IA === '1')) {
+  if (!dsc.motor && !q.warm && !(process.env.AGENDA_SIN_IA === '1')) {
     gnd = await gemx({ contents: [{ role: 'user', parts: [{ text: `Agenda de actividades infantiles y familiares en ${city} (${prov}) en ${new Date().toLocaleString('es-ES', { month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' })}. Lista actividades concretas con fecha y fuente.` }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.1 } });
     if (gnd.err) { why.push(gnd.err); if (/429|quota|RESOURCE_EXHAUSTED/i.test(gnd.err)) quota = true; } else gsources(gnd.j).forEach(u => urls.push(u));
   }
@@ -350,7 +374,7 @@ async function agenda(req, res, q, T) {
     L.forEach(e => { const t = (e.titulo + ' ' + (e._t || '')), fam = famUrl || FAM.test(t); if (!fam && ev.length > 120) return; ev.push({ titulo: e.titulo, ts: e.ts, fin: e.fin, lugar: e.lugar, la: e.la, lo: e.lo, url: e.url, ver: true, src: 'web', fam, cat: classify(t), gratis: /gratis|gratuit|entrada libre/i.test(t) ? true : null }); });
   });
   // Último recurso con IA: solo si no hemos sacado nada sin ella y hay cuota.
-  if (!ev.length && pg.length && !quota && process.env.AGENDA_SIN_IA !== '1') {
+  if (!ev.length && pg.length && !quota && !q.warm && process.env.AGENDA_SIN_IA !== '1') {
     const docs = pg.slice(0, 6).map((p, i) => ({ i, url: p.url, texto: htmlText(p.html).slice(0, 4500) }));
     const x = await gemx({
       systemInstruction: { parts: [{ text: `Hoy es ${hoy} (hora de Madrid). Del texto de cada página extrae SOLO actividades infantiles o familiares que el propio texto describa con fecha concreta entre hoy y los próximos 14 días, en ${city} o muy cerca. No inventes. Devuelve SOLO un array JSON: [{"titulo":"","inicio":"AAAA-MM-DDTHH:MM (o AAAA-MM-DD)","lugar":"","pagina":N}] con "pagina" = índice "i". Máximo 20.` }] },
