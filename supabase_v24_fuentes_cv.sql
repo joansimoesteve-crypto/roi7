@@ -1,0 +1,49 @@
+-- v24 · más fuentes de agenda por ciudad (lista aportada por ti; NO las he comprobado una a una: si alguna no existe, simplemente no aporta planes).
+-- Se leen directamente, sin gastar búsquedas. Cada zona usa las 8 más cercanas.
+insert into kids_sources(org_id,url,lat,lng)
+select v.* from (values
+ ('citizenvoice','https://comunitatvalenciana.com/',39.4699,-0.3763), -- Valencia
+ ('citizenvoice','https://turisme.dival.es/',39.4699,-0.3763), -- Valencia
+ ('citizenvoice','https://valenciasecreta.com/',39.4699,-0.3763), -- Valencia
+ ('citizenvoice','https://lovevalencia.com/',39.4699,-0.3763), -- Valencia
+ ('citizenvoice','https://au-agenda.com/',39.4699,-0.3763), -- Valencia
+ ('citizenvoice','https://clickandplan.es/',39.4699,-0.3763), -- Valencia
+ ('citizenvoice','https://comunitatvalenciana.com/',38.3452,-0.481), -- Alicante
+ ('citizenvoice','https://costablanca.org/',38.3452,-0.481), -- Alicante
+ ('citizenvoice','https://alicanteout.com/',38.3452,-0.481), -- Alicante
+ ('citizenvoice','https://visitelche.com/',38.2669,-0.6983), -- Elche
+ ('citizenvoice','https://elche.es/',38.2669,-0.6983), -- Elche
+ ('citizenvoice','https://alicanteout.com/',38.2669,-0.6983), -- Elche
+ ('citizenvoice','https://comunitatvalenciana.com/',39.9864,-0.0513), -- Castellón
+ ('citizenvoice','https://castellonturismo.com/',39.9864,-0.0513), -- Castellón
+ ('citizenvoice','https://vivecastellon.com/',39.9864,-0.0513), -- Castellón
+ ('citizenvoice','https://castello.es/',39.9864,-0.0513), -- Castellón
+ ('citizenvoice','https://castellonmediterraneo.com/',39.9864,-0.0513), -- Castellón
+ ('citizenvoice','https://culturatorrevieja.com/',37.9787,-0.6822), -- Torrevieja
+ ('citizenvoice','https://torrevieja.es/',37.9787,-0.6822), -- Torrevieja
+ ('citizenvoice','https://cultura.orihuela.es/',38.0847,-0.944), -- Orihuela
+ ('citizenvoice','https://orihuela.es/',38.0847,-0.944), -- Orihuela
+ ('citizenvoice','https://todoculturavegabaja.es/',38.0847,-0.944), -- Orihuela
+ ('citizenvoice','https://torrent.es/',39.437,-0.465), -- Torrent
+ ('citizenvoice','https://auditoritorrent.com/',39.437,-0.465), -- Torrent
+ ('citizenvoice','https://cultura.gandia.org/',38.968,-0.185), -- Gandia
+ ('citizenvoice','https://gandia.es/',38.968,-0.185), -- Gandia
+ ('citizenvoice','https://somgandia.com/',38.968,-0.185), -- Gandia
+ ('citizenvoice','https://paterna.es/',39.503,-0.44), -- Paterna
+ ('citizenvoice','https://visitbenidorm.es/',38.5411,-0.1225), -- Benidorm
+ ('citizenvoice','https://benidorm.org/',38.5411,-0.1225), -- Benidorm
+ ('citizenvoice','https://saguntoturismo.com/',39.68,-0.278), -- Sagunto
+ ('citizenvoice','https://aytosagunto.es/',39.68,-0.278), -- Sagunto
+ ('citizenvoice','https://alcoi.org/',38.7054,-0.4743), -- Alcoy
+ ('citizenvoice','https://ticketalcoi.com/',38.7054,-0.4743), -- Alcoy
+ ('citizenvoice','https://agendaalcoy.com/',38.7054,-0.4743), -- Alcoy
+ ('citizenvoice','https://vila-real.es/',39.939,-0.101), -- Vila-real
+ ('citizenvoice','https://vivecastellon.com/',39.939,-0.101), -- Vila-real
+ ('citizenvoice','https://agendaculturalelda.es/',38.478,-0.791), -- Elda
+ ('citizenvoice','https://elda.es/',38.478,-0.791), -- Elda
+ ('citizenvoice','https://denia.net/',38.8408,0.1057), -- Dénia
+ ('citizenvoice','https://denia.es/',38.8408,0.1057), -- Dénia
+ ('citizenvoice','https://xativaturismo.com/',38.9904,-0.52), -- Xàtiva
+ ('citizenvoice','https://xativa.es/',38.9904,-0.52)  -- Xàtiva
+) as v(org_id,url,lat,lng)
+where not exists (select 1 from kids_sources k where k.url=v.url and k.org_id=v.org_id);
