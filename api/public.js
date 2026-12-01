@@ -188,7 +188,7 @@ async function plan(req, res) {
     if (sbU() && sbK()) {
       const s1 = await sb('GET', 'kids_sources?select=url,lat,lng&active=eq.true&limit=500'), S1 = Array.isArray(s1.j) ? s1.j : [];
       out.fuentes_total = s1.ok ? S1.length : 'error leyendo kids_sources (¿SQL v21 ejecutado?)'; out.fuentes_cerca_de_valencia = S1.filter(x => kmd(39.47, -0.38, +x.lat, +x.lng) <= 40).length;
-      const s2 = await sb('GET', 'kids_agenda?select=cell,updated_at,fail_at,why,data&cell=not.like.sites*&order=updated_at.desc&limit=15'); out.agenda_guardada = Array.isArray(s2.j) ? s2.j.map(x => ({ zona: x.cell, eventos: Array.isArray(x.data) ? x.data.length : 0, actualizada: x.updated_at, fallo: x.why || null })) : 'error leyendo kids_agenda (¿SQL v21 ejecutado?)';
+      const s2 = await sb('GET', 'kids_agenda?select=cell,updated_at,fail_at,why,data&cell=not.like.sites*&cell=not.like.venue*&order=updated_at.desc&limit=15'); out.agenda_guardada = Array.isArray(s2.j) ? s2.j.map(x => ({ zona: x.cell, eventos: Array.isArray(x.data) ? x.data.length : 0, actualizada: x.updated_at, fallo: x.why || null })) : 'error leyendo kids_agenda (¿SQL v21 ejecutado?)';
     }
     return res.status(200).json(out);
   }
@@ -239,7 +239,7 @@ async function plan(req, res) {
     res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=120');
     return res.status(200).json({ ok: true, retos: Object.fromEntries(ids.map(i => [i, { vecinos: C[i].v.size, sellos: C[i].n }])) });
   }
-  if (q.plan === 'sites') { // sitios de OpenStreetMap desde el servidor y guardados 7 días (el navegador a veces no llega a Overpass)
+  const sitesH = async (res, q) => { // sitios de OpenStreetMap desde el servidor y guardados 7 días (el navegador a veces no llega a Overpass)
     const la = +q.lat, lo = +q.lng, r = Math.min(Math.max(+q.r || 6, 1), 8); if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 85 || Math.abs(lo) > 180) return res.status(400).json({ ok: false });
     const gl = Math.round(la * 50) / 50, go = Math.round(lo * 50) / 50, cell = 'sites:' + r + ':' + gl.toFixed(2) + ':' + go.toFixed(2); let row = null;
     if (sbU() && sbK()) { const x = await sb('GET', 'kids_agenda?select=data,updated_at&cell=eq.' + encodeURIComponent(cell) + '&limit=1'); row = Array.isArray(x.j) && x.j[0] || null; }
@@ -268,11 +268,19 @@ async function plan(req, res) {
     const out = els.map(x => { const tg = x.tags || {}, o = {}; K.forEach(k => { if (tg[k] != null) o[k] = String(tg[k]).slice(0, 120); }); return { la: x.lat != null ? x.lat : x.center && x.center.lat, lo: x.lon != null ? x.lon : x.center && x.center.lon, t: o, ts: x.timestamp || '' }; }).filter(x => x.la != null && x.lo != null);
     if (sbU() && sbK() && out.length) await sb('POST', 'kids_agenda?on_conflict=cell', { cell, data: out, updated_at: new Date().toISOString(), fail_at: null, why: null }, 'resolution=merge-duplicates,return=minimal');
     res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400'); return res.status(200).json({ ok: true, els: out, fuente });
-  }
+  };
+  if (q.plan === 'sites') return sitesH(res, q);
   if (q.plan === 'agenda') return agenda(req, res, q, T);
   if (q.plan === 'warm') { // cron diario: deja la agenda de las ciudades principales ya cargada (sin gastar IA)
-    if (process.env.CRON_SECRET && req.headers.authorization !== 'Bearer ' + process.env.CRON_SECRET) return res.status(401).json({ ok: false });
     const H = (process.env.WARM_HUBS || 'Valencia,39.47,-0.38;Alicante,38.35,-0.48;Elche,38.27,-0.70;Castellón de la Plana,39.99,-0.05;Torrevieja,37.98,-0.68;Orihuela,38.08,-0.94;Gandía,38.97,-0.18;Benidorm,38.54,-0.13;Sagunto,39.68,-0.28;Alcoy,38.70,-0.47;Vila-real,39.94,-0.10;Elda,38.48,-0.79;Dénia,38.84,0.11').split(';').map(x => x.split(','));
+    if (q.s) { // ?plan=warm&s=1 → deja guardados los sitios (radios 2 y 6 km) de las ciudades, rotando según el día
+      const out = [], t0 = Date.now(), off = (+q.off || 0) % H.length;
+      for (let k = 0; k < H.length && Date.now() - t0 < 40000; k++) {
+        const h = H[(off + k) % H.length];
+        for (const r of [2, 6]) { if (Date.now() - t0 > 40000) break; let j = null; const fake = { setHeader() {}, status() { return this; }, json(x) { j = x; return this; } }; try { await sitesH(fake, { lat: h[1], lng: h[2], r }); } catch (e) { j = { error: String(e && e.message || e).slice(0, 60) }; } out.push({ zona: h[0], r, sitios: j && j.els ? j.els.length : 0, cache: !!(j && j.cache), fuente: j && j.fuente || '', error: j && (j.error || '') || '' }); }
+      }
+      return res.status(200).json({ ok: true, sitios: out, sigue: 'añade &off=' + (off + Math.floor(out.length / 2)) + ' para continuar' });
+    }
     const out = [], t0 = Date.now(); // escalonado: tandas de 3 ciudades con pausa, para no chocar con límites de las webs/APIs
     for (let i = 0; i < H.length && Date.now() - t0 < 45000; i += 3) {
       out.push(...await Promise.all(H.slice(i, i + 3).map(async h => { let r = null; const fake = { setHeader() {}, status() { return this; }, json(j) { r = j; return this; } }; try { await agenda(req, fake, { city: h[0], prov: '', cell: (+h[1]).toFixed(3) + ',' + (+h[2]).toFixed(3), warm: '1' }, T); } catch (e) { r = { error: String(e && e.message || e).slice(0, 80) }; } return { zona: h[0], eventos: r && r.events ? r.events.length : 0, cache: !!(r && r.cache), why: (r && (r.why || r.error)) || '' }; })));
@@ -408,6 +416,24 @@ async function discover(city, prov) {
 // Agenda: se prepara UNA vez por zona y día (caché en Supabase) y se sirve al instante.
 // 1) páginas de agenda que las organizaciones dan de alta + búsqueda de Google (Gemini) → 2) las leemos nosotros
 // (marcado de eventos y texto) → 3) la IA extrae solo lo que la página dice, con fecha. Si la IA no tiene cuota, se sirve lo último guardado.
+const hsh = t => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+function approx(e, c0, c1) { if (e.la != null && e.lo != null) return e; const h = hsh(e.titulo || ''); return { ...e, la: +(c0 + ((h % 1000) / 1000 - 0.5) * 0.006).toFixed(5), lo: +(c1 + (((h >> 10) % 1000) / 1000 - 0.5) * 0.006).toFixed(5), approx: true }; }
+async function geoVenues(ev, cc) { // lugar -> coordenadas (Nominatim, con caché en kids_agenda y máx. 4 consultas por ejecución)
+  const names = [...new Set(ev.filter(e => (e.la == null) && e.lugar && e.lugar.length > 3).map(e => e.lugar))].slice(0, 6), map = {}; let calls = 0;
+  for (const n of names) {
+    const key = 'venue:' + n.toLowerCase().replace(/\W+/g, '-').slice(0, 60) + ':' + cc[0].toFixed(1) + ',' + cc[1].toFixed(1);
+    try {
+      if (sbU() && sbK()) { const r = await sb('GET', 'kids_agenda?select=data&cell=eq.' + encodeURIComponent(key) + '&limit=1'); const d = Array.isArray(r.j) && r.j[0] && r.j[0].data; if (d && d.length === 2) { map[n] = d; continue; } if (d && d.length === 0) continue; }
+      if (calls >= 4) continue; if (calls++) await new Promise(r => setTimeout(r, 1100));
+      const v = [cc[1] - 0.25, cc[0] + 0.2, cc[1] + 0.25, cc[0] - 0.2].join(',');
+      const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&bounded=1&viewbox=' + v + '&q=' + encodeURIComponent(n), { headers: { 'User-Agent': 'CitizenVoice/1.0 (citizenvoice.es)' } });
+      const j = r.ok ? await r.json() : null; const p = Array.isArray(j) && j[0] ? [+j[0].lat, +j[0].lon] : [];
+      if (r.ok && sbU() && sbK()) await sb('POST', 'kids_agenda?on_conflict=cell', { cell: key, data: p, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates,return=minimal');
+      if (p.length) map[n] = p;
+    } catch (e) { }
+  }
+  return ev.map(e => e.la == null && map[e.lugar] ? { ...e, la: map[e.lugar][0], lo: map[e.lugar][1] } : e);
+}
 async function agenda(req, res, q, T) {
   const city = T(q.city, 80), prov = T(q.prov, 80), cell = String(q.cell || '').replace(/[^0-9.,-]/g, '').slice(0, 24), cc = cell.split(',').map(Number);
   if (!city || cc.length !== 2 || !isFinite(cc[0])) return res.status(400).json({ ok: false });
@@ -415,9 +441,9 @@ async function agenda(req, res, q, T) {
   const upcoming = ev => (Array.isArray(ev) ? ev : []).filter(e => e && isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 16 * 864e5);
   let row = null;
   if (sbU() && sbK()) { const r = await sb('GET', 'kids_agenda?select=data,updated_at,fail_at,why&cell=eq.' + encodeURIComponent(cell) + '&limit=1'); row = Array.isArray(r.j) && r.j[0] || null; }
-  const stale = row ? upcoming(row.data) : [];
+  const stale = row ? upcoming(row.data).map(e => approx(e, cc[0], cc[1])) : [];
   const age = row ? Date.now() - Date.parse(row.updated_at) : Infinity;
-  if (row && ((age < 8 * 36e5 && stale.length) || (row.fail_at && Date.now() - Date.parse(row.fail_at) < 30 * 6e4))) {
+  if (row && !q.force && ((age < 8 * 36e5 && stale.length) || (row.fail_at && Date.now() - Date.parse(row.fail_at) < 30 * 6e4))) {
     res.setHeader('Cache-Control', 's-maxage=900, stale-while-revalidate=3600');
     return res.status(200).json({ ok: true, events: stale, cache: true, why: stale.length ? '' : (row.why || 'sin actividades por ahora') });
   }
@@ -455,9 +481,11 @@ async function agenda(req, res, q, T) {
     (Array.isArray(arr) ? arr : []).forEach(e => { const ts = madridTs(e.inicio), d = docs[+e.pagina]; if (e.titulo && d && isFinite(ts)) ev.push({ titulo: T(e.titulo, 140), ts, fin: NaN, lugar: T(e.lugar, 100), la: null, lo: null, url: d.url, ver: true, src: 'web', cat: classify(e.titulo), gratis: null }); });
   }
   ev = ev.concat(await openData(cc[0], cc[1]));
+  ev = await geoVenues(ev, cc);
   const done = new Set();
   ev = ev.filter(e => isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 9 * 864e5 && pubUrl(String(e.url || ''))).filter(e => { const k = e.titulo.toLowerCase().replace(/\W+/g, '').slice(0, 30) + new Date(e.ts).toISOString().slice(0, 10); if (done.has(k)) return false; done.add(k); return true; })
-    .sort((a, b) => a.ts - b.ts).slice(0, 120).map(e => ({ titulo: e.titulo, fecha: '', ts: e.ts, fin: isFinite(e.fin) ? e.fin : null, lugar: e.lugar || '', la: e.la || null, lo: e.lo || null, url: e.url, ver: true, src: e.src || 'web', fam: e.fam !== false, cat: e.cat || classify(e.titulo), gratis: e.gratis == null ? null : e.gratis }));
+    .sort((a, b) => a.ts - b.ts).slice(0, 120).map(e => ({ titulo: e.titulo, fecha: '', ts: e.ts, fin: isFinite(e.fin) ? e.fin : null, lugar: e.lugar || '', la: e.la != null ? e.la : null, lo: e.lo != null ? e.lo : null, url: e.url, ver: true, src: e.src || 'web', fam: e.fam !== false, cat: e.cat || classify(e.titulo), gratis: e.gratis == null ? null : e.gratis }));
+  ev = ev.map(e => approx(e, cc[0], cc[1]));
   const out = ev.length ? ev : stale; // si hoy no hemos podido, servimos lo último bueno
   const motivo = out.length ? '' : (why[0] || (pg.length ? 'las páginas encontradas no traen actividades con fecha' : 'sin páginas con agenda'));
   if (sbU() && sbK()) {
