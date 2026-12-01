@@ -226,8 +226,17 @@ async function plan(req, res) {
       const la = +b.lat, lo = +b.lng, sa = +b.slat, so = +b.slng;
       if (!idOk(b.reto) || !idOk(b.stop) || !/^[a-z0-9-]{8,64}$/i.test(String(b.anon || '')) || ![la, lo, sa, so].every(isFinite)) return res.status(400).json({ ok: false });
       if (kmd(la, lo, sa, so) * 1000 > 300) return res.status(400).json({ ok: false, error: 'lejos' });
-      const x = await sb('POST', 'reto_checks?on_conflict=anon,reto,stop', { anon: String(b.anon), reto: String(b.reto), stop: String(b.stop) }, 'resolution=ignore-duplicates,return=minimal');
+      const nick = String(b.nick || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14);
+      let x = await sb('POST', 'reto_checks?on_conflict=anon,reto,stop', { anon: String(b.anon), reto: String(b.reto), stop: String(b.stop), ...(nick ? { nick } : {}) }, 'resolution=ignore-duplicates,return=minimal');
+      if (!x.ok && nick) x = await sb('POST', 'reto_checks?on_conflict=anon,reto,stop', { anon: String(b.anon), reto: String(b.reto), stop: String(b.stop) }, 'resolution=ignore-duplicates,return=minimal'); // sin la columna nick (SQL v26 pendiente)
       return res.status(x.ok ? 200 : 500).json({ ok: x.ok });
+    }
+    if (q.a === 'room') { // sala de amigos: cuántas paradas lleva cada persona en un reto compartido (solo apodo y recuento)
+      if (!idOk(q.reto)) return res.status(400).json({ ok: false });
+      let x = await sb('GET', 'reto_checks?select=anon,stop,nick&reto=eq.' + encodeURIComponent(q.reto) + '&limit=400'); if (!x.ok) x = await sb('GET', 'reto_checks?select=anon,stop&reto=eq.' + encodeURIComponent(q.reto) + '&limit=400');
+      const g = {}; (Array.isArray(x.j) ? x.j : []).forEach(r => { const o = g[r.anon] = g[r.anon] || { n: 0, nick: '' }; o.n++; if (r.nick) o.nick = r.nick; });
+      const me = String(q.anon || ''), L = Object.entries(g).map(([a, o]) => ({ nick: o.nick || 'Amig@', n: Math.min(3, o.n), yo: a === me })).sort((p, r) => r.n - p.n).slice(0, 12);
+      res.setHeader('Cache-Control', 's-maxage=10'); return res.status(200).json({ ok: true, sala: L });
     }
     const ids = String(q.ids || '').split(',').filter(idOk).slice(0, 6); if (!ids.length) return res.status(400).json({ ok: false });
     const x = await sb('GET', 'reto_checks?select=anon,reto&reto=in.(' + encodeURIComponent(ids.map(i => '"' + i + '"').join(',')) + ')&limit=5000');
@@ -389,7 +398,9 @@ function domEvents(html, url) {
     if (!isFinite(ts) || titulo.length < 5) continue;
     const hr = inner.match(/<a\b[^>]*href="([^"#][^"]*)"/i); let link = url; try { if (hr) link = new URL(hr[1], url).href; } catch (e) { /* enlace roto */ }
     const k = titulo.toLowerCase() + ts; if (seen.has(k)) continue; seen.add(k);
-    out.push({ titulo, ts, fin: NaN, lugar: '', la: null, lo: null, url: pubUrl(link) ? link : url, _t: text.slice(0, 600) });
+    let fin = NaN; const dts = [...text.slice(0, 400).matchAll(/(\d{1,2})\s*(?:de\s+)?(?:ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)[a-z]*\.?(?:\s*(?:de\s+|del\s+)?(?:20\d\d))?/gi)];
+    if (dts.length > 1) { const f = parseEs(dts[dts.length - 1][0]); if (isFinite(f) && f >= ts - 864e5) fin = f + 864e5 - 2; } // «del 28 nov al 6 ene»: sigue activo hasta el final
+    out.push({ titulo, ts, fin, lugar: '', la: null, lo: null, url: pubUrl(link) ? link : url, _t: text.slice(0, 600) });
   }
   return out.slice(0, 60);
 }
@@ -503,7 +514,8 @@ async function agenda(req, res, q, T) {
   ev = ev.concat(await openData(cc[0], cc[1]));
   ev = await geoVenues(ev, cc);
   const done = new Set();
-  ev = ev.filter(e => isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 21 * 864e5 && pubUrl(String(e.url || ''))).filter(e => { const t = e.titulo.toLowerCase().replace(/\W+/g, ''); let h = ''; try { h = new URL(e.url).hostname.replace(/^www\./, '').replace(/\W+/g, ''); } catch (x) { } return t.length >= 6 && !(h && h.includes(t)); }).filter(e => { const k = e.titulo.toLowerCase().replace(/\W+/g, '').slice(0, 30) + new Date(e.ts).toISOString().slice(0, 10); if (done.has(k)) return false; done.add(k); return true; })
+  ev = ev.filter(e => isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 21 * 864e5 && pubUrl(String(e.url || '')))  .map(e => ({ ...e, titulo: String(e.titulo || '').replace(/\b(leer m[aá]s|read more|ver m[aá]s|m[aá]s informaci[oó]n|details?|saber m[aá]s)\b/gi, ' ').replace(/\s+/g, ' ').trim() }))
+  .filter(e => { const t = e.titulo.toLowerCase().replace(/\W+/g, ''); let h = ''; try { h = new URL(e.url).hostname.replace(/^www\./, '').replace(/\W+/g, ''); } catch (x) { } return t.length >= 6 && !(h && h.includes(t)); }).filter(e => { const k = e.titulo.toLowerCase().replace(/\W+/g, '').slice(0, 30) + new Date(e.ts).toISOString().slice(0, 10); if (done.has(k)) return false; done.add(k); return true; })
     .sort((a, b) => a.ts - b.ts).slice(0, 160).map(e => ({ titulo: e.titulo, fecha: '', ts: e.ts, fin: isFinite(e.fin) ? e.fin : null, lugar: e.lugar || '', la: e.la != null ? e.la : null, lo: e.lo != null ? e.lo : null, url: e.url, ver: true, src: e.src || 'web', fam: e.fam !== false, cat: e.cat || classify(e.titulo), gratis: e.gratis == null ? null : e.gratis }));
   ev = ev.map(e => approx(e, cc[0], cc[1]));
   const out = ev.length ? ev : stale; // si hoy no hemos podido, servimos lo último bueno
@@ -513,5 +525,6 @@ async function agenda(req, res, q, T) {
     await sb('POST', 'kids_agenda?on_conflict=cell', rec, 'resolution=merge-duplicates,return=minimal');
   }
   res.setHeader('Cache-Control', out.length ? 's-maxage=900, stale-while-revalidate=3600' : 'no-store');
+  if (out.length && !q.force && !q.dbg) res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=3600');
   return res.status(200).json({ ok: true, events: out, paginas: pg.length, motor: dsc.motor || (gnd && !gnd.err ? 'gemini' : 'ninguno'), cache: !ev.length && !!out.length, why: motivo, ...(q.dbg ? { fuentes: dbg, pedidas: urls.length } : {}) });
 }
