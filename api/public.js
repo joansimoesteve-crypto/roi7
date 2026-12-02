@@ -400,9 +400,33 @@ function domEvents(html, url) {
     const k = titulo.toLowerCase() + ts; if (seen.has(k)) continue; seen.add(k);
     let fin = NaN; const dts = [...text.slice(0, 400).matchAll(/(\d{1,2})\s*(?:de\s+)?(?:ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)[a-z]*\.?(?:\s*(?:de\s+|del\s+)?(?:20\d\d))?/gi)];
     if (dts.length > 1) { const f = parseEs(dts[dts.length - 1][0]); if (isFinite(f) && f >= ts - 864e5) fin = f + 864e5 - 2; } // «del 28 nov al 6 ene»: sigue activo hasta el final
+    if (!isFinite(fin)) { const nf = numFin(text.slice(0, 400)); if (isFinite(nf) && nf >= ts) fin = nf; } // «02/10/2026 - 07/02/2027»
     out.push({ titulo, ts, fin, lugar: '', la: null, lo: null, url: pubUrl(link) ? link : url, _t: text.slice(0, 600) });
   }
   return out.slice(0, 60);
+}
+// Artículos recopilatorios («Planes de diciembre»): cada h2/h3 es un plan; la fecha, el lugar y un resumen salen del texto que le sigue.
+function sectionEvents(html, url) {
+  const body = (html.match(/<article[\s\S]*?<\/article>/i) || [html])[0].replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<nav[\s\S]*?<\/nav>|<footer[\s\S]*?<\/footer>|<aside[\s\S]*?<\/aside>|<form[\s\S]*?<\/form>|<!--[\s\S]*?-->/gi, ' ');
+  const parts = body.split(/(?=<h[23][\s>])/i); if (parts.length < 4) return [];
+  const GEN = /^(qu[eé] hacer|d[oó]nde|c[oó]mo|por qu[eé]|te puede interesar|art[ií]culos? relacionados?|comparte|compartir|newsletter|suscr|comentarios?|m[aá]s planes|ver tambi[eé]n|sobre |contacto|aviso|pol[ií]tica|etiquetas|categor)/i, out = [], seen = new Set();
+  parts.slice(1).forEach(p => {
+    const hm = p.match(/^<h[23]([^>]*)>([\s\S]*?)<\/h[23]>/i); if (!hm) return;
+    const title = htmlText(hm[2]).replace(/^\d+[.)]\s*/, '').trim(); if (title.length < 6 || title.length > 140 || GEN.test(title)) return;
+    const rest = p.slice(hm[0].length), txt = htmlText(rest).slice(0, 800), head = txt.slice(0, 400);
+    const ts = parseEs(head); if (!isFinite(ts)) return;
+    let fin = NaN; const dts = [...head.matchAll(/(\d{1,2})\s*(?:de\s+)?(?:ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)[a-z]*\.?(?:\s*(?:de\s+|del\s+)?(?:20\d\d))?/gi)];
+    if (dts.length > 1) { const f = parseEs(dts[dts.length - 1][0]); if (isFinite(f) && f >= ts - 864e5) fin = f + 864e5 - 2; }
+    if (!isFinite(fin)) { const nf = numFin(head); if (isFinite(nf) && nf >= ts) fin = nf; }
+    if (isFinite(fin) ? fin < Date.now() : ts < Date.now() - 864e5) return;
+    const lm = txt.match(/(?:d[oó]nde|lugar|ubicaci[oó]n|📍)\s*[:：-]?\s*([^.|\n]{4,70}?)(?=\s{2,}|\.|\||$| Cu[aá]ndo| Precio| Horario)/i);
+    let desc = txt.replace(/^(cu[aá]ndo|fecha|d[oó]nde|lugar)\s*[:：-]?[^.]{0,80}\.?\s*/i, '').replace(/\s+/g, ' ').trim();
+    const dot = desc.indexOf('. ', 60); desc = (dot > 0 && dot < 190 ? desc.slice(0, dot + 1) : desc.slice(0, 170)).trim();
+    const idm = (hm[1] || '').match(/\bid="([^"]+)"/i) || p.slice(0, 300).match(/\bid="([^"]+)"/i);
+    const k = title.toLowerCase().slice(0, 40) + ts; if (seen.has(k)) return; seen.add(k);
+    out.push({ titulo: title, ts, fin, lugar: lm ? lm[1].trim() : '', la: null, lo: null, url: pubUrl(url + (idm ? '#' + idm[1] : '')) ? url + (idm ? '#' + idm[1] : '') : url, desc, _t: title + ' ' + txt.slice(0, 300) });
+  });
+  return out.slice(0, 40);
 }
 // Respaldo para webs sin marcado reconocible: lee el texto por líneas; una línea con fecha toma como título la línea anterior (o la siguiente).
 function textEvents(html, url) {
@@ -412,10 +436,11 @@ function textEvents(html, url) {
   const okT = x => x && x.length >= 8 && x.length <= 120 && !JUNK.test(x) && /[a-záéíóúñ]{3}/i.test(x) && !isFinite(parseEs(x));
   const out = [], seen = new Set();
   lines.forEach((l, i) => {
-    if (l.length > 90) return; const ds = [...l.matchAll(DT)]; if (!ds.length) return;
+    if (l.length > 90) return; const ds = [...l.matchAll(DT)], nd = /\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]20\d\d\b/.test(l); if (!ds.length && !nd) return;
     let ts = parseEs(l); if (!isFinite(ts)) return; let fin = NaN;
     if (ds.length > 1) { const f = parseEs(ds[1][0]); if (isFinite(f)) fin = f + 864e5 - 1; }
-    if (isFinite(fin)) { if (fin < Date.now()) return; if (ts < Date.now()) ts = Math.floor(Date.now() / 864e5) * 864e5; }
+    if (!isFinite(fin)) { const nf = numFin(l); if (isFinite(nf) && nf >= ts) fin = nf; }
+    if (isFinite(fin) && fin < Date.now()) return;
     let t = ''; for (const k of [i - 1, i - 2, i + 1]) { const c = lines[k]; if (c && okT(c) && !DT.test(c)) { t = c; break; } DT.lastIndex = 0; }
     DT.lastIndex = 0; if (!t) return;
     const key = t.toLowerCase() + ts; if (seen.has(key)) return; seen.add(key);
@@ -444,6 +469,10 @@ async function discover(city, prov) {
 // Agenda: se prepara UNA vez por zona y día (caché en Supabase) y se sirve al instante.
 // 1) páginas de agenda que las organizaciones dan de alta + búsqueda de Google (Gemini) → 2) las leemos nosotros
 // (marcado de eventos y texto) → 3) la IA extrae solo lo que la página dice, con fecha. Si la IA no tiene cuota, se sirve lo último guardado.
+const cleanT = e => { let t = String(e.titulo || '').replace(/\b(leer m[aá]s|read more|ver m[aá]s|m[aá]s informaci[oó]n|details?|saber m[aá]s)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  if (t.length < 6) { try { const seg = new URL(e.url).pathname.split('/').filter(x => x && !/^\d+$/.test(x)).pop() || ''; const w = seg.replace(/\.\w+$/, '').split('-').filter(Boolean); if (w.length >= 2) t = w.join(' ').replace(/^./, c => c.toUpperCase()); } catch (x) { } }
+  return { ...e, titulo: t.slice(0, 140) }; };
+const numFin = text => { const m = [...String(text).matchAll(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](20\d\d)\b/g)]; if (m.length < 2) return NaN; const a = m[m.length - 1], f = madridTs(a[3] + '-' + a[2].padStart(2, '0') + '-' + a[1].padStart(2, '0')); return isFinite(f) ? f + 864e5 - 2 : NaN; };
 const hsh = t => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 function approx(e, c0, c1) { if (e.la != null && e.lo != null) return e; const h = hsh(e.titulo || ''); return { ...e, la: +(c0 + ((h % 1000) / 1000 - 0.5) * 0.006).toFixed(5), lo: +(c1 + (((h >> 10) % 1000) / 1000 - 0.5) * 0.006).toFixed(5), approx: true }; }
 async function geoVenues(ev, cc) { // lugar -> coordenadas (Nominatim, con caché en kids_agenda y máx. 4 consultas por ejecución)
@@ -469,7 +498,7 @@ async function agenda(req, res, q, T) {
   const upcoming = ev => (Array.isArray(ev) ? ev : []).filter(e => e && isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 24 * 864e5);
   let row = null;
   if (sbU() && sbK()) { const r = await sb('GET', 'kids_agenda?select=data,updated_at,fail_at,why&cell=eq.' + encodeURIComponent(cell) + '&limit=1'); row = Array.isArray(r.j) && r.j[0] || null; }
-  const stale = row ? upcoming(row.data).map(e => approx(e, cc[0], cc[1])) : [];
+  const stale = row ? upcoming(row.data).map(e => approx(cleanT(e), cc[0], cc[1])).filter(e => e.titulo.length >= 6) : [];
   const age = row ? Date.now() - Date.parse(row.updated_at) : Infinity;
   if (row && !q.force && ((age < 8 * 36e5 && stale.length) || (row.fail_at && Date.now() - Date.parse(row.fail_at) < 30 * 6e4))) {
     res.setHeader('Cache-Control', 's-maxage=900, stale-while-revalidate=3600');
@@ -495,9 +524,10 @@ async function agenda(req, res, q, T) {
     const n0 = ev.length;
     const famUrl = fromSrc.has(p.url) || /infantil|famil|ni(n|ñ)os|peques/i.test(p.url);
     let L = ldEvents(p.html, p.url).map(e => ({ ...e, _t: e.titulo })); // JSON-LD
+    L = L.concat(sectionEvents(p.html, p.url)); // artículos recopilatorios: un h2/h3 = un plan
     if (L.length < 3) L = L.concat(domEvents(p.html, p.url)); // si no hay marcado, lectura del HTML
     if (L.length < 2) L = L.concat(textEvents(p.html, p.url)); // y, si tampoco, lectura por líneas de texto
-    L.forEach(e => { const t = (e.titulo + ' ' + (e._t || '')), fam = famUrl || FAM.test(t); if (!fam && ev.length > 120) return; ev.push({ titulo: e.titulo, ts: e.ts, fin: e.fin, lugar: e.lugar, la: e.la, lo: e.lo, url: e.url, ver: true, src: 'web', fam, cat: classify(t), gratis: /gratis|gratuit|entrada libre/i.test(t) ? true : null }); });
+    L.forEach(e => { const t = (e.titulo + ' ' + (e._t || '')), fam = famUrl || FAM.test(t); if (!fam && ev.length > 120) return; ev.push({ titulo: e.titulo, ts: e.ts, fin: e.fin, lugar: e.lugar, la: e.la, lo: e.lo, url: e.url, ver: true, src: 'web', fam, cat: classify(t), desc: e.desc || '', gratis: /gratis|gratuit|entrada libre/i.test(t) ? true : null }); });
     dbg.push({ url: p.url.slice(0, 90), eventos: ev.length - n0 });
   });
   // Último recurso con IA: solo si no hemos sacado nada sin ella y hay cuota.
@@ -514,9 +544,9 @@ async function agenda(req, res, q, T) {
   ev = ev.concat(await openData(cc[0], cc[1]));
   ev = await geoVenues(ev, cc);
   const done = new Set();
-  ev = ev.filter(e => isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 21 * 864e5 && pubUrl(String(e.url || '')))  .map(e => ({ ...e, titulo: String(e.titulo || '').replace(/\b(leer m[aá]s|read more|ver m[aá]s|m[aá]s informaci[oó]n|details?|saber m[aá]s)\b/gi, ' ').replace(/\s+/g, ' ').trim() }))
+  ev = ev.filter(e => isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 21 * 864e5 && pubUrl(String(e.url || '')))  .map(cleanT)
   .filter(e => { const t = e.titulo.toLowerCase().replace(/\W+/g, ''); let h = ''; try { h = new URL(e.url).hostname.replace(/^www\./, '').replace(/\W+/g, ''); } catch (x) { } return t.length >= 6 && !(h && h.includes(t)); }).filter(e => { const k = e.titulo.toLowerCase().replace(/\W+/g, '').slice(0, 30) + new Date(e.ts).toISOString().slice(0, 10); if (done.has(k)) return false; done.add(k); return true; })
-    .sort((a, b) => a.ts - b.ts).slice(0, 160).map(e => ({ titulo: e.titulo, fecha: '', ts: e.ts, fin: isFinite(e.fin) ? e.fin : null, lugar: e.lugar || '', la: e.la != null ? e.la : null, lo: e.lo != null ? e.lo : null, url: e.url, ver: true, src: e.src || 'web', fam: e.fam !== false, cat: e.cat || classify(e.titulo), gratis: e.gratis == null ? null : e.gratis }));
+    .sort((a, b) => a.ts - b.ts).slice(0, 160).map(e => ({ titulo: e.titulo, fecha: '', ts: e.ts, fin: isFinite(e.fin) ? e.fin : null, lugar: e.lugar || '', la: e.la != null ? e.la : null, lo: e.lo != null ? e.lo : null, url: e.url, ver: true, src: e.src || 'web', fam: e.fam !== false, cat: e.cat || classify(e.titulo), desc: String(e.desc || '').slice(0, 200), gratis: e.gratis == null ? null : e.gratis }));
   ev = ev.map(e => approx(e, cc[0], cc[1]));
   const out = ev.length ? ev : stale; // si hoy no hemos podido, servimos lo último bueno
   const motivo = out.length ? '' : (why[0] || (pg.length ? 'las páginas encontradas no traen actividades con fecha' : 'sin páginas con agenda'));
