@@ -189,6 +189,58 @@ async function plan(req, res) {
     }
     return res.status(200).json(out);
   }
+  if (q.plan === 'cofre' || q.plan === 'sala') { // cofres del tesoro (con QR o por cercanía) y chat de sala de reto; todo opt-in y sin guardar ubicaciones
+    const uuid = x => /^[0-9a-f-]{32,40}$/i.test(String(x || '')), anonOk = x => /^[a-z0-9-]{8,64}$/i.test(String(x || ''));
+    const bad = t => /https?:|www\.|\.(com|es|net|org|io)\b|@|\b\d[\d ().-]{7,}\d\b|t\.me|whats/i.test(t);
+    const clean = (t, n) => String(t || '').replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+    let b = {}; if (req.method === 'POST') { if (db.limited(req, 20)) return res.status(429).json({ ok: false }); b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {}; }
+    if (q.plan === 'sala') {
+      const sala = String(req.method === 'POST' ? b.sala : q.sala || ''), an = String(req.method === 'POST' ? b.anon : q.anon || '');
+      if (!/^[a-z0-9:_.-]{3,90}$/i.test(sala) || !anonOk(an)) return res.status(400).json({ ok: false });
+      const m = await sb('GET', 'reto_checks?select=anon&reto=eq.' + encodeURIComponent(sala) + '&anon=eq.' + encodeURIComponent(an) + '&limit=1');
+      if (!(Array.isArray(m.j) && m.j.length)) return res.status(403).json({ ok: false, error: 'sella una parada del reto para unirte al chat' });
+      if (req.method === 'POST') {
+        const texto = clean(b.texto, 140), nick = clean(b.nick, 14).replace(/[^\p{L}\p{N} ._-]/gu, '');
+        if (texto.length < 2 || bad(texto)) return res.status(400).json({ ok: false, error: 'sin enlaces, teléfonos ni correos' });
+        const x = await sb('POST', 'chat_msgs', { sala, anon: an, nick: nick || 'Vecino', texto }, 'return=minimal'); return res.status(x.ok ? 200 : 500).json({ ok: x.ok });
+      }
+      const x = await sb('GET', 'chat_msgs?select=nick,texto,anon,created_at&sala=eq.' + encodeURIComponent(sala) + '&order=created_at.desc&limit=30');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).json({ ok: true, msgs: (Array.isArray(x.j) ? x.j : []).reverse().map(r => ({ n: r.nick, t: r.texto, yo: r.anon === an, ts: Date.parse(r.created_at) })) });
+    }
+    if (['pub', 'list', 'del'].includes(b.a)) { // ayuntamiento: crear cofres físicos (con QR) y retirarlos
+      const au = await require('./_org').auth(req); if (!au.org) return res.status(au.status || 401).json({ ok: false, error: au.error });
+      const oid = String(au.org.id);
+      if (b.a === 'list') { const x = await sb('GET', 'cofres?select=id,titulo,pista,premio,lat,lng,code&org_id=eq.' + encodeURIComponent(oid) + '&active=eq.true&order=created_at.desc&limit=50'); const R = Array.isArray(x.j) ? x.j : []; const ids = R.map(r => r.id); let ab = []; if (ids.length) { const a = await sb('GET', 'cofre_abiertos?select=cofre&cofre=in.(' + ids.join(',') + ')&limit=5000'); ab = Array.isArray(a.j) ? a.j : []; } return res.status(200).json({ ok: true, cofres: R.map(r => ({ ...r, abiertos: ab.filter(z => z.cofre === r.id).length })) }); }
+      if (b.a === 'del') { if (!uuid(b.id)) return res.status(400).json({ ok: false }); const x = await sb('PATCH', 'cofres?id=eq.' + b.id + '&org_id=eq.' + encodeURIComponent(oid), { active: false }, 'return=minimal'); return res.status(x.ok ? 200 : 500).json({ ok: x.ok }); }
+      const titulo = clean(b.titulo, 80), pista = clean(b.pista, 140), premio = clean(b.premio, 140), la = +b.lat, lo = +b.lng;
+      if (!titulo || !isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false, error: 'faltan título y ubicación' });
+      const code = Math.random().toString(36).slice(2, 8).toUpperCase();
+      const x = await sb('POST', 'cofres', { org_id: oid, titulo, pista, premio, lat: la, lng: lo, code }, 'return=representation'); const row = Array.isArray(x.j) && x.j[0];
+      return res.status(x.ok ? 200 : 500).json({ ok: x.ok, id: row && row.id, code });
+    }
+    if (req.method === 'POST') {
+      if (!uuid(b.id) || !anonOk(b.anon)) return res.status(400).json({ ok: false });
+      const c = await sb('GET', 'cofres?select=id,titulo,premio,lat,lng,code&active=eq.true&id=eq.' + b.id + '&limit=1'), row = Array.isArray(c.j) && c.j[0]; if (!row) return res.status(404).json({ ok: false });
+      if (b.a === 'open') {
+        const qr = b.code && String(b.code).toUpperCase() === String(row.code).toUpperCase(), la = +b.lat, lo = +b.lng;
+        if (!qr && !(isFinite(la) && isFinite(lo) && kmd(la, lo, +row.lat, +row.lng) * 1000 <= 120)) return res.status(400).json({ ok: false, error: 'lejos' });
+        await sb('POST', 'cofre_abiertos?on_conflict=cofre,anon', { cofre: row.id, anon: String(b.anon) }, 'resolution=ignore-duplicates,return=minimal');
+        const n = await sb('GET', 'cofre_notas?select=nick,texto&cofre=eq.' + row.id + '&order=created_at.desc&limit=20');
+        return res.status(200).json({ ok: true, titulo: row.titulo, premio: row.premio || '', notas: Array.isArray(n.j) ? n.j.map(z => ({ n: z.nick, t: z.texto })) : [] });
+      }
+      if (b.a === 'nota') {
+        const o = await sb('GET', 'cofre_abiertos?select=cofre&cofre=eq.' + row.id + '&anon=eq.' + encodeURIComponent(b.anon) + '&limit=1'); if (!(Array.isArray(o.j) && o.j.length)) return res.status(403).json({ ok: false });
+        const texto = clean(b.texto, 140), nick = clean(b.nick, 14).replace(/[^\p{L}\p{N} ._-]/gu, ''); if (texto.length < 3 || bad(texto)) return res.status(400).json({ ok: false, error: 'sin enlaces, teléfonos ni correos' });
+        const x = await sb('POST', 'cofre_notas?on_conflict=cofre,anon', { cofre: row.id, anon: String(b.anon), nick: nick || 'Vecino', texto }, 'resolution=merge-duplicates,return=minimal'); return res.status(x.ok ? 200 : 500).json({ ok: x.ok });
+      }
+      return res.status(400).json({ ok: false });
+    }
+    const la = +q.lat, lo = +q.lng; if (!isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false });
+    const x = await sb('GET', 'cofres?select=id,titulo,pista,lat,lng&active=eq.true&limit=300');
+    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
+    return res.status(200).json({ ok: true, cofres: (Array.isArray(x.j) ? x.j : []).filter(r => kmd(la, lo, +r.lat, +r.lng) <= 25).slice(0, 30).map(r => ({ id: r.id, t: r.titulo, p: r.pista || '', la: +r.lat, lo: +r.lng })) });
+  }
   if (q.plan === 'reto') { // retos del vecindario: sellos verificados por cercanía + contador colectivo (solo se guarda un id anónimo, el reto y la parada; nunca la ubicación)
     const idOk = s => /^[a-z0-9:_.-]{3,90}$/i.test(String(s || ''));
     const slugs = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
@@ -372,9 +424,9 @@ function ldEvents(html, url) {
 const htmlText = h => h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<nav[\s\S]*?<\/nav>|<footer[\s\S]*?<\/footer>|<!--[\s\S]*?-->/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
 // ---- Extracción SIN IA: clasificación por palabras clave, fechas en español y lectura del HTML ----
-const CATK = [['cuentos', /cuentacuentos|cuenta cuentos|cuentos|narraci[oó]n|lectura/i], ['teatro', /teatro|t[ií]teres|marionet|circo|magia|espect[aá]culo|clown|payas/i], ['taller', /taller|manualid|obrador|workshop|ludoteca|creativ|robot|scratch|cer[aá]mica|pintura/i], ['cine', /\bcine\b|pel[ií]cula|proyecci[oó]n/i], ['musica', /m[uú]sica|concierto|\bcoro\b|baile|danza|canci[oó]n/i], ['aire', /excursi[oó]n|senderis|naturaleza|granja|huerto|playa|bici|\bruta\b|paseo|campo|geocaching|gincana/i], ['deporte', /deport|torneo|nataci[oó]n|f[uú]tbol|baloncesto|gimnasia|\byoga\b|carrera|patinaje|ping/i], ['fiesta', /fiesta|feria|mercad|navidad|bel[eé]n|reyes|carnaval|halloween|fallas|verbena|cabalgata|castillo hinchable/i]];
+const CATK = [['musica', /concierto|candlelight|tributo|\bjazz\b|flamenco|orquesta|sinf[oó]nic|\brock\b|\bpop\b|festival de m[uú]sica|\bdj\b|en directo|live music|m[uú]sica en vivo/i], ['expo', /exposici[oó]n|museo|inmersiv|galer[ií]a|muestra de|instalaci[oó]n/i], ['cuentos', /cuentacuentos|cuenta cuentos|cuentos|narraci[oó]n|lectura/i], ['teatro', /teatro|comedia|mon[oó]logo|ballet|[oó]pera|\bmusical\b|stand ?up|t[ií]teres|marionet|circo|magia|espect[aá]culo|clown|payas/i], ['taller', /taller|manualid|obrador|workshop|ludoteca|creativ|robot|scratch|cer[aá]mica|pintura/i], ['cine', /\bcine\b|pel[ií]cula|proyecci[oó]n/i], ['musica', /m[uú]sica|concierto|\bcoro\b|baile|danza|canci[oó]n/i], ['aire', /excursi[oó]n|senderis|naturaleza|granja|huerto|playa|bici|\bruta\b|paseo|campo|geocaching|gincana/i], ['deporte', /deport|torneo|nataci[oó]n|f[uú]tbol|baloncesto|gimnasia|\byoga\b|carrera|patinaje|ping/i], ['fiesta', /fiesta|feria|mercad|navidad|bel[eé]n|reyes|carnaval|halloween|fallas|verbena|cabalgata|castillo hinchable/i]];
 const classify = t => { for (const [k, re] of CATK) if (re.test(t)) return k; return 'otros'; };
-const FAM = /ni[ñn]o|ni[ñn]a|infantil|familia|peque|beb[eé]|juvenil|ludoteca|cuentacuentos|t[ií]teres|escolar|junior|dinos|castillo/i;
+const FAM = /oceanogr|hemisf|bioparc|granja|cabalgata|ni[ñn]o|ni[ñn]a|infantil|familia|peque|beb[eé]|juvenil|ludoteca|cuentacuentos|t[ií]teres|escolar|junior|dinos|castillo/i;
 const MES = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12 };
 function parseEs(text, ref) { // «sábado 6 de diciembre · 11:30», «06/12/2026», «6 dic»
   const y0 = new Date(ref || Date.now()).getFullYear(); let d = null, m = null, y = null;
@@ -386,6 +438,18 @@ function parseEs(text, ref) { // «sábado 6 de diciembre · 11:30», «06/12/20
   const t = text.match(/(?<!\d)([01]?\d|2[0-3])\s*[:h.]\s*([0-5]\d)(?!\d)/);
   return madridTs(y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0') + (t ? 'T' + String(t[1]).padStart(2, '0') + ':' + t[2] : ''));
 }
+function telegramEvents(html, url) { // canales públicos t.me/s/NOMBRE: cada mensaje con fecha = un plan
+  const out = [];
+  for (const m of [...html.matchAll(/data-post="([^"]+)"[\s\S]*?<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/gi)].slice(-40)) {
+    const txt = htmlText(m[2].replace(/<br\s*\/?>/gi, ' \n ')); if (txt.length < 25) continue;
+    const ts = parseEs(txt.slice(0, 500)); if (!isFinite(ts) || ts < Date.now() - 36e5) continue;
+    const first = ent(m[2].replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').split('\n').map(x => x.trim()).find(x => x.length >= 8) || '').replace(/[#*_]+/g, '').slice(0, 110);
+    const lm = txt.match(/(?:📍|d[oó]nde|lugar)\s*[:：-]?\s*([^.|\n]{4,60})/i);
+    out.push({ titulo: first, ts, fin: NaN, lugar: lm ? lm[1].trim() : '', la: null, lo: null, url: 'https://t.me/' + m[1], desc: txt.slice(0, 200), _t: txt });
+  }
+  return out;
+}
+const TICKET = /enterticket|feverup|ticketmaster|entradas\.com|ticketea|eventbrite|atrapalo|vivalaentrada/i;
 function domEvents(html, url) {
   const out = [], seen = new Set();
   for (const b of [...html.matchAll(/<(article|li|div)\b[^>]*(?:class|id)="[^"]*(?:event|evento|agenda|actividad|programa|item|card|post)[^"]*"[^>]*>([\s\S]*?)<\/\1>|<(article)\b[^>]*>([\s\S]*?)<\/article>/gi)].slice(0, 400)) {
@@ -469,9 +533,10 @@ async function discover(city, prov) {
 // Agenda: se prepara UNA vez por zona y día (caché en Supabase) y se sirve al instante.
 // 1) páginas de agenda que las organizaciones dan de alta + búsqueda de Google (Gemini) → 2) las leemos nosotros
 // (marcado de eventos y texto) → 3) la IA extrae solo lo que la página dice, con fecha. Si la IA no tiene cuota, se sirve lo último guardado.
-const cleanT = e => { let t = String(e.titulo || '').replace(/\b(leer m[aá]s|read more|ver m[aá]s|m[aá]s informaci[oó]n|details?|saber m[aá]s)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+const ent = x => String(x == null ? '' : x).replace(/&(quot|#34);/g, '"').replace(/&(apos|#39|#x27);/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&[a-z]{2,8};/gi, ' ');
+const cleanT = e => { let t = ent(e.titulo).replace(/\b(leer m[aá]s|read more|ver m[aá]s|m[aá]s informaci[oó]n|details?|saber m[aá]s)\b/gi, ' ').replace(/\s+/g, ' ').trim();
   if (t.length < 6) { try { const seg = new URL(e.url).pathname.split('/').filter(x => x && !/^\d+$/.test(x)).pop() || ''; const w = seg.replace(/\.\w+$/, '').split('-').filter(Boolean); if (w.length >= 2) t = w.join(' ').replace(/^./, c => c.toUpperCase()); } catch (x) { } }
-  return { ...e, titulo: t.slice(0, 140) }; };
+  let d = ent(e.desc).replace(/\b\d{1,2}[\/.]\d{1,2}[\/.]20\d\d\s*[-–a]\s*\d{1,2}[\/.]\d{1,2}[\/.]20\d\d/g, ' ').replace(/\s+/g, ' ').trim(); const t0 = t.toLowerCase(); if (d.toLowerCase().startsWith(t0)) d = d.slice(t0.length).replace(/^[\s:.\-–]+/, ''); return { ...e, titulo: t.slice(0, 140), desc: d.slice(0, 220), lugar: ent(e.lugar) }; };
 const numFin = text => { const m = [...String(text).matchAll(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](20\d\d)\b/g)]; if (m.length < 2) return NaN; const a = m[m.length - 1], f = madridTs(a[3] + '-' + a[2].padStart(2, '0') + '-' + a[1].padStart(2, '0')); return isFinite(f) ? f + 864e5 - 2 : NaN; };
 const hsh = t => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 function approx(e, c0, c1) { if (e.la != null && e.lo != null) return e; const h = hsh(e.titulo || ''); return { ...e, la: +(c0 + ((h % 1000) / 1000 - 0.5) * 0.006).toFixed(5), lo: +(c1 + (((h >> 10) % 1000) / 1000 - 0.5) * 0.006).toFixed(5), approx: true }; }
@@ -495,7 +560,7 @@ async function agenda(req, res, q, T) {
   const city = T(q.city, 80), prov = T(q.prov, 80), cell = String(q.cell || '').replace(/[^0-9.,-]/g, '').slice(0, 24), cc = cell.split(',').map(Number);
   if (!city || cc.length !== 2 || !isFinite(cc[0])) return res.status(400).json({ ok: false });
   const hoy = new Date().toISOString().slice(0, 10), mes = new Date().toLocaleString('es-ES', { month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
-  const upcoming = ev => (Array.isArray(ev) ? ev : []).filter(e => e && isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 24 * 864e5);
+  const upcoming = ev => (Array.isArray(ev) ? ev : []).filter(e => e && isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 38 * 864e5);
   let row = null;
   if (sbU() && sbK()) { const r = await sb('GET', 'kids_agenda?select=data,updated_at,fail_at,why&cell=eq.' + encodeURIComponent(cell) + '&limit=1'); row = Array.isArray(r.j) && r.j[0] || null; }
   const stale = row ? upcoming(row.data).map(e => approx(cleanT(e), cc[0], cc[1])).filter(e => e.titulo.length >= 6) : [];
@@ -522,12 +587,15 @@ async function agenda(req, res, q, T) {
   let ev = []; const dbg = [];
   pg.forEach(p => {
     const n0 = ev.length;
-    const famUrl = fromSrc.has(p.url) || /infantil|famil|ni(n|ñ)os|peques/i.test(p.url);
-    let L = ldEvents(p.html, p.url).map(e => ({ ...e, _t: e.titulo })); // JSON-LD
+    const famUrl = /infantil|famil|ni(n|ñ)os|peques/i.test(p.url);
+    const isTg = /^https?:\/\/t\.me\/s\//i.test(p.url), isTk = TICKET.test(p.url);
+    let L = isTg ? telegramEvents(p.html, p.url) : ldEvents(p.html, p.url).map(e => ({ ...e, _t: e.titulo })); // JSON-LD
+    if (isTg) { /* solo mensajes */ } else {
     L = L.concat(sectionEvents(p.html, p.url)); // artículos recopilatorios: un h2/h3 = un plan
     if (L.length < 3) L = L.concat(domEvents(p.html, p.url)); // si no hay marcado, lectura del HTML
     if (L.length < 2) L = L.concat(textEvents(p.html, p.url)); // y, si tampoco, lectura por líneas de texto
-    L.forEach(e => { const t = (e.titulo + ' ' + (e._t || '')), fam = famUrl || FAM.test(t); if (!fam && ev.length > 120) return; ev.push({ titulo: e.titulo, ts: e.ts, fin: e.fin, lugar: e.lugar, la: e.la, lo: e.lo, url: e.url, ver: true, src: 'web', fam, cat: classify(t), desc: e.desc || '', gratis: /gratis|gratuit|entrada libre/i.test(t) ? true : null }); });
+    }
+    L.forEach(e => { const t = (e.titulo + ' ' + (e.desc || '') + ' ' + (e._t || '')), fam = famUrl || FAM.test(t), gr = /gratis|gratuit|entrada libre|entrada gratuita/i.test(t); ev.push({ titulo: e.titulo, ts: e.ts, fin: e.fin, lugar: e.lugar, la: e.la, lo: e.lo, url: e.url, ver: true, src: isTg ? 'telegram' : 'web', fam, cat: classify(e.titulo + ' ' + (e.desc || '')), desc: e.desc || '', gratis: gr ? true : (isTk || /\d+(?:[.,]\d+)?\s*(€|euros?)/i.test(t) ? false : null) }); });
     dbg.push({ url: p.url.slice(0, 90), eventos: ev.length - n0 });
   });
   // Último recurso con IA: solo si no hemos sacado nada sin ella y hay cuota.
@@ -544,9 +612,11 @@ async function agenda(req, res, q, T) {
   ev = ev.concat(await openData(cc[0], cc[1]));
   ev = await geoVenues(ev, cc);
   const done = new Set();
-  ev = ev.filter(e => isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 21 * 864e5 && pubUrl(String(e.url || '')))  .map(cleanT)
-  .filter(e => { const t = e.titulo.toLowerCase().replace(/\W+/g, ''); let h = ''; try { h = new URL(e.url).hostname.replace(/^www\./, '').replace(/\W+/g, ''); } catch (x) { } return t.length >= 6 && !(h && h.includes(t)); }).filter(e => { const k = e.titulo.toLowerCase().replace(/\W+/g, '').slice(0, 30) + new Date(e.ts).toISOString().slice(0, 10); if (done.has(k)) return false; done.add(k); return true; })
-    .sort((a, b) => a.ts - b.ts).slice(0, 160).map(e => ({ titulo: e.titulo, fecha: '', ts: e.ts, fin: isFinite(e.fin) ? e.fin : null, lugar: e.lugar || '', la: e.la != null ? e.la : null, lo: e.lo != null ? e.lo : null, url: e.url, ver: true, src: e.src || 'web', fam: e.fam !== false, cat: e.cat || classify(e.titulo), desc: String(e.desc || '').slice(0, 200), gratis: e.gratis == null ? null : e.gratis }));
+  ev = ev.filter(e => isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 36 * 864e5 && pubUrl(String(e.url || '')))  .map(cleanT)
+  .filter(e => { const t = e.titulo.toLowerCase().replace(/\W+/g, ''); let h = ''; try { h = new URL(e.url).hostname.replace(/^www\./, '').replace(/\W+/g, ''); } catch (x) { } return t.length >= 6 && !(h && h.includes(t)); }).filter(e => { const k = e.titulo.toLowerCase().replace(/\W+/g, '').slice(0, 30) ; if (done.has(k)) return false; done.add(k); return true; })
+    .sort((a, b) => a.ts - b.ts).map(e => ({ titulo: e.titulo, fecha: '', ts: e.ts, fin: isFinite(e.fin) ? e.fin : null, lugar: e.lugar || '', la: e.la != null ? e.la : null, lo: e.lo != null ? e.lo : null, url: e.url, ver: true, src: e.src || 'web', fam: e.fam !== false, cat: e.cat || classify(e.titulo), desc: String(e.desc || '').slice(0, 200), gratis: e.gratis == null ? null : e.gratis, ...((isFinite(e.fin) && e.fin - e.ts > 45 * 864e5) ? { perm: true } : {}) }));
+  { const nm = ev.filter(e => !e.perm).slice(0, 175), pm = ev.filter(e => e.perm).slice(0, 25); ev = nm.concat(pm); }
+
   ev = ev.map(e => approx(e, cc[0], cc[1]));
   const out = ev.length ? ev : stale; // si hoy no hemos podido, servimos lo último bueno
   const motivo = out.length ? '' : (why[0] || (pg.length ? 'las páginas encontradas no traen actividades con fecha' : 'sin páginas con agenda'));
