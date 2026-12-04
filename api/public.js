@@ -197,7 +197,8 @@ async function plan(req, res) {
     if (q.plan === 'sala') {
       const sala = String(req.method === 'POST' ? b.sala : q.sala || ''), an = String(req.method === 'POST' ? b.anon : q.anon || '');
       if (!/^[a-z0-9:_.-]{3,90}$/i.test(sala) || !anonOk(an)) return res.status(400).json({ ok: false });
-      const m = await sb('GET', 'reto_checks?select=anon&reto=eq.' + encodeURIComponent(sala) + '&anon=eq.' + encodeURIComponent(an) + '&limit=1');
+      const zona = /^zona:[0-9a-f-]{8,40}$/i.test(sala); // zona activa de un cofre: el cliente comprueba los 50 m; aquí solo límite de ritmo y filtro de texto
+      const m = zona ? { j: [1] } : await sb('GET', 'reto_checks?select=anon&reto=eq.' + encodeURIComponent(sala) + '&anon=eq.' + encodeURIComponent(an) + '&limit=1');
       if (!(Array.isArray(m.j) && m.j.length)) return res.status(403).json({ ok: false, error: 'sella una parada del reto para unirte al chat' });
       if (req.method === 'POST') {
         const texto = clean(b.texto, 140), nick = clean(b.nick, 14).replace(/[^\p{L}\p{N} ._-]/gu, '');
