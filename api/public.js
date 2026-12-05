@@ -450,6 +450,26 @@ function telegramEvents(html, url) { // canales públicos t.me/s/NOMBRE: cada me
   }
   return out;
 }
+// agenda365.es (La Safor, Gandia, Oliva…): el listado son enlaces /ciudad/evento/ID (o /experiencia/ID) con título, fecha, lugar y categorías en líneas.
+function a365Events(html, url) {
+  const out = [], seen = new Set(); let base = 'https://agenda365.es'; try { base = new URL(url).origin; } catch (e) { /* url rota */ }
+  const DT = /(\d{1,2}\s*(?:de\s+)?(?:ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)|\d{1,2}:\d\d|varios d[ií]as|en curso|hasta el|hoy|ma[nñ]ana)/i;
+  for (const m of [...html.matchAll(/<a\b[^>]*href="((?:https?:\/\/agenda365\.es)?\/[a-z0-9-]+\/(?:evento|experiencia)\/[0-9a-f]{16,40})"[^>]*>([\s\S]*?)<\/a>/gi)].slice(0, 150)) {
+    const lines = ent(m[2].replace(/<\/(div|p|h\d|span|li|small|time)>/gi, '\n').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')).split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (lines.length < 2) continue;
+    const titulo = lines[0].slice(0, 140); if (titulo.length < 4) continue;
+    const dl = lines.slice(1).find(x => DT.test(x)) || '';
+    if (!dl) continue;
+    const rest = lines.slice(1).filter(x => x !== dl);
+    let ts = parseEs(dl), fin = NaN;
+    if (!isFinite(ts)) { if (!/varios d[ií]as|en curso/i.test(dl)) continue; ts = Math.floor(Date.now() / 864e5) * 864e5; fin = ts + 14 * 864e5; }
+    const cats = rest.find(x => x.includes('·')) || rest[1] || '', lugar = (rest.find(x => x !== cats && !x.includes('·')) || '').slice(0, 80);
+    let link = m[1]; if (!/^https?:/i.test(link)) link = base + link;
+    const k = titulo.toLowerCase() + '|' + (isFinite(ts) ? Math.floor(ts / 864e5) : ''); if (seen.has(k)) continue; seen.add(k);
+    out.push({ titulo, ts, fin, lugar, la: null, lo: null, url: link, desc: cats.slice(0, 120), _t: titulo + ' ' + dl + ' ' + rest.join(' ') });
+  }
+  return out;
+}
 const TICKET = /enterticket|feverup|ticketmaster|entradas\.com|ticketea|eventbrite|atrapalo|vivalaentrada/i;
 function domEvents(html, url) {
   const out = [], seen = new Set();
@@ -589,9 +609,9 @@ async function agenda(req, res, q, T) {
   pg.forEach(p => {
     const n0 = ev.length;
     const famUrl = /infantil|famil|ni(n|ñ)os|peques/i.test(p.url);
-    const isTg = /^https?:\/\/t\.me\/s\//i.test(p.url), isTk = TICKET.test(p.url);
-    let L = isTg ? telegramEvents(p.html, p.url) : ldEvents(p.html, p.url).map(e => ({ ...e, _t: e.titulo })); // JSON-LD
-    if (isTg) { /* solo mensajes */ } else {
+    const isTg = /^https?:\/\/t\.me\/s\//i.test(p.url), isTk = TICKET.test(p.url), isA = /agenda365\.es\/[a-z0-9-]+\/eventos/i.test(p.url);
+    let L = isA ? a365Events(p.html, p.url) : isTg ? telegramEvents(p.html, p.url) : ldEvents(p.html, p.url).map(e => ({ ...e, _t: e.titulo })); // JSON-LD
+    if (isTg || (isA && L.length >= 3)) { /* solo mensajes / agenda365 ya leída */ } else {
     L = L.concat(sectionEvents(p.html, p.url)); // artículos recopilatorios: un h2/h3 = un plan
     if (L.length < 3) L = L.concat(domEvents(p.html, p.url)); // si no hay marcado, lectura del HTML
     if (L.length < 2) L = L.concat(textEvents(p.html, p.url)); // y, si tampoco, lectura por líneas de texto
