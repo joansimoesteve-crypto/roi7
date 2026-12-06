@@ -292,7 +292,7 @@ body{overflow-x:hidden}.hd{position:sticky;top:0;z-index:1200;background:var(--p
 <div class="reto" id="reto" hidden></div><div class="ios" id="ios" hidden><span class="ia" aria-hidden="true">⬆</span><span>Añade Roi a tu pantalla de inicio: <b>Compartir</b> → <i>Añadir a pantalla de inicio</i></span><button type="button" id="iosx" aria-label="Cerrar">✕</button></div>
 
 <div class="pick" id="pick" hidden></div>
-<div id="lside"><div class="tabs" id="tabs" role="tablist" aria-label="Qué ver"><button role="tab" class="t1 on" data-t="secP" aria-selected="true">Cerca</button><button role="tab" class="t2" data-t="secR" aria-selected="false">Rutas</button><button role="tab" class="t3" data-t="secZ" aria-selected="false">Zonas Roi</button><button role="tab" class="t5" data-t="secO">Webs</button><button role="tab" class="t4" data-t="secJ" aria-selected="false">Proyectos</button></div>
+<div id="lside"><div class="tabs" id="tabs" role="tablist" aria-label="Qué ver"><button role="tab" class="t1 on" data-t="secP" aria-selected="true">Cerca</button><button role="tab" class="t2" data-t="secR" aria-selected="false">Rutas</button><button role="tab" class="t3" data-t="secZ" aria-selected="false">Zonas activas</button><button role="tab" class="t5" data-t="secO">Webs</button><button role="tab" class="t4" data-t="secJ" aria-selected="false">Proyectos</button></div>
 <div id="secP" class="tabp on t1">
  <h2 class="sech" id="oh"></h2><ul class="list s3v" id="osm"></ul><p class="ld" id="ol"></p>
 </div>
@@ -364,8 +364,8 @@ function buildInfo(inf,o){const r=rkOf(o.name),p=document.createElement('div');p
 function drawZones(){
   const ul=$('list');ul.textContent='';
   const L=PL.filter(p=>K==='place'||false).map(p=>({p,d:oc()&&hasG(p)?km(oc()[0],oc()[1],p.lat,p.lng):null})).sort((a,b)=>(a.d==null)-(b.d==null)||(a.d!=null&&b.d!=null?a.d-b.d:a.p.name.localeCompare(b.p.name,'es')));
-  if(!L.length){const e=document.createElement('li');e.className='empty';e.textContent='Aún no hay zonas Roi aquí. Las organizaciones las añaden desde su panel.';ul.append(e)}
-  L.forEach(({p,d})=>{const ins=inside(p,me),li=itemEl({la:p.lat,lo:p.lng,org:orgL(p.org),desc:p.description,tipo:'Zona Roi',href:href(p,ins),ic:'zone',name:p.name,sub:[orgL(p.org),p.description].filter(Boolean).join(' · ')||'Zona Roi',d:ins?'Estás aquí':d!=null?fmt(d):'Opinar'});
+  if(!L.length){const e=document.createElement('li');e.className='empty';e.textContent='Aún no hay zonas activas aquí. Las organizaciones las añaden desde su panel.';ul.append(e)}
+  L.forEach(({p,d})=>{const ins=inside(p,me),li=itemEl({la:p.lat,lo:p.lng,org:orgL(p.org),desc:p.description,tipo:'Zona activa',href:href(p,ins),ic:'zone',name:p.name,sub:[orgL(p.org),p.description].filter(Boolean).join(' · ')||'Zona activa',d:ins?'Estás aquí':d!=null?fmt(d):'Opinar'});
     if(p.cta_url&&/^https:\/\//.test(p.cta_url)){const c=document.createElement('a');c.className='cta';c.href=p.cta_url;c.target='_blank';c.rel='noopener';c.textContent=(p.cta_label||'Abrir')+' ↗';li.append(c)}ul.append(li)});
   const near=L.find(x=>inside(x.p,me));const np=near?near.p:null;
   if(np)cpSet(np.id);routes();
@@ -399,7 +399,7 @@ function mapDraw(){
   if(!(L2&&map))return;layer.clearLayers();const pts=[];
   PL.filter(hasG).map(p=>[p,'#1f9d6b']).concat(PJ.filter(hasG).map(p=>[p,'#ef7d1a'])).forEach(([p,col])=>{const sh=Array.isArray(p.shape)&&p.shape.length>=3;
     const m=(sh?L2.polygon(p.shape,{color:col,fillOpacity:.2}):L2.circle([p.lat,p.lng],{radius:p.radius_m,color:col,fillOpacity:.15})).addTo(layer);
-    if(p.kind==='place'){m.on('click',()=>openVote({type:'place',name:p.name,la:p.lat,lo:p.lng,tipo:'Zona Roi',org:orgL(p.org),desc:p.description}))}else{const a=Object.assign(document.createElement('a'),{href:href(p,false),textContent:p.name+' · valorar'});m.bindPopup(a)}(sh?p.shape:[[p.lat,p.lng]]).forEach(x=>pts.push(x))});
+    if(p.kind==='place'){m.on('click',()=>openVote({type:'place',name:p.name,la:p.lat,lo:p.lng,tipo:'Zona activa',org:orgL(p.org),desc:p.description}))}else{const a=Object.assign(document.createElement('a'),{href:href(p,false),textContent:p.name+' · valorar'});m.bindPopup(a)}(sh?p.shape:[[p.lat,p.lng]]).forEach(x=>pts.push(x))});
   if(me){let mm=3;try{mm=parseInt(localStorage.getItem('roi_mood'),10);if(isNaN(mm))mm=3}catch(e){}L2.marker(me,{icon:L2.divIcon({className:'',html:'<div class="pf" style="border-color:var(--ac)">'+ROI_FACE(mm,34)+'</div>',iconSize:[34,34]})}).addTo(layer)}
   if(sp&&pickMk===null){}
   if(!window.__fit&&pts.length){window.__fit=1;map.fitBounds(pts,{padding:[30,30],maxZoom:17})}}
@@ -508,7 +508,7 @@ function locate(){$('gps').classList.add('on');if(!navigator.geolocation){$('asm
 $('nav').innerHTML='';document.documentElement.style.setProperty('--ac','#1f9d6b');($('rhero_off')||{}).innerHTML='<div style="text-align:center;margin:6px 0 14px"><h1 style="font-size:clamp(28px,6vw,40px);line-height:1.05;letter-spacing:-.03em;margin:0 0 6px">Tu ciudad en un mapa</h1><p style="margin:0;color:var(--mut)">Valora donde estás, descubre proyectos, participa y charla con quien está cerca.</p></div>';$('sico').innerHTML=IC('search',22);$('jico').innerHTML=IC('search',22);
 const ST3={place:[['locate','Cerca de mí o toca el mapa'],['heart','Valora o apoya un proyecto'],['users','Habla, participa y juega']],project:[['locate','Encuentra uno cerca o de tu institución'],['heart','Opina y cuenta tu bienestar'],['chat','Sigue novedades y chatea']]};
 $('stp').innerHTML=ST3[K].map(x=>'<li>'+IC(x[0],30)+'<span>'+x[1]+'</span></li>').join('');
-$('oh').innerHTML=IC('pin',22)+'Cerca de ti o de esta zona <small></small>';$('zh').innerHTML=IC('zone',22)+'Zonas Roi <small>aviso al llegar</small>';$('zh').insertAdjacentHTML('afterend','<p class="hint" id="zx">Si estás físicamente en una zona, te salta solo el aviso para valorar o chatear con otras personas que están allí. Desliza para ver más.</p>');$('rh').innerHTML=IC('route',22)+'Rutas experienciales <small>puntos de control y premio</small>';$('jh').innerHTML=IC('spark',22)+'Proyectos <small>cerca de ti</small>';
+$('oh').innerHTML=IC('pin',22)+'Cerca de ti o de esta zona <small></small>';$('zh').innerHTML=IC('zone',22)+'Zonas activas <small>aviso al llegar</small>';$('zh').insertAdjacentHTML('afterend','<p class="hint" id="zx">Si estás físicamente en una zona, te salta solo el aviso para valorar o chatear con otras personas que están allí. Desliza para ver más.</p>');$('rh').innerHTML=IC('route',22)+'Rutas experienciales <small>puntos de control y premio</small>';$('jh').innerHTML=IC('spark',22)+'Proyectos <small>cerca de ti</small>';
 $('ol').textContent='Busca tu municipio, toca el mapa o usa «Cerca de mí» y verás aquí lo que hay cerca.';
 {$('secJ').hidden=false;
   [['muni','build','Municipales'],['emp','users','Empresas'],['uni','cap','Universidades']].forEach(([k,ic,t])=>{const b=document.createElement('button');b.type='button';b.innerHTML=IC(ic,18)+'<span></span>';b.lastChild.textContent=t;b.onclick=()=>{SEG.has(k)?SEG.delete(k):SEG.add(k);b.classList.toggle('on',SEG.has(k));draw()};$('flt').append(b)});
@@ -535,7 +535,7 @@ if(K==='place'){
  $('fwc').onchange=()=>{$('fwb').hidden=!$('fwc').checked;if(!$('fwc').checked&&ls('roi_follow')){ls('roi_follow',null);fm.textContent='';fetch('/api/near',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({anon_id:anonId(),follow:{off:true}})}).catch(()=>{})}else $('fwe').focus()};
  $('fws').onclick=async()=>{const v=$('fwe').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){fm.textContent='Escribe un correo válido.';return}fm.textContent='Guardando…';try{const r=await fetch('/api/near',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({anon_id:anonId(),follow:{email:v}})});if(r.ok){ls('roi_follow',v);fm.textContent='Listo. Te escribiremos solo si responden a algo que has valorado. Puedes quitarlo aquí.'}else fm.textContent='No se pudo guardar ahora. Inténtalo más tarde.'}catch(e){fm.textContent='No se pudo guardar ahora.'}}})();
 
-/* Aviso flash tipo Waze: al entrar en una zona Roi, una carita y listo (una vez cada 12 h por zona) */
+/* Aviso flash tipo Waze: al entrar en una zona activa, una carita y listo (una vez cada 12 h por zona) */
 function flash(p){try{const k='roi_fl_'+p.id,t=parseInt(localStorage.getItem(k),10)||0;if(Date.now()-t<432e5)return;localStorage.setItem(k,String(Date.now()))}catch(e){}
   let f=$('fl');if(f)f.remove();f=document.createElement('div');f.id='fl';f.setAttribute('role','dialog');f.setAttribute('aria-label','Valoración rápida');
   const h=document.createElement('div');h.className='flh';const b=document.createElement('b');b.textContent='📍 Estás en «'+p.name+'»';const x=document.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','Cerrar');x.onclick=()=>f.remove();h.append(b,x);
@@ -598,7 +598,7 @@ function openWeb(v){let u,host;try{u=new URL(/^https?:\/\//i.test(v)?v:'https://
   $('onl').onclick=()=>{if(window.__chips)window.__chips();const h=$('onp').hidden;$('onp').hidden=!h;$('onl').setAttribute('aria-expanded',h);$('onl').classList.toggle('on',h);if(h)$('onu').focus()};
   $('onf').onsubmit=e=>{e.preventDefault();const v=$('onu').value.trim();if(v&&openWeb(v)){$('onp').hidden=true;$('onu').value='';$('onl').setAttribute('aria-expanded','false');$('onl').classList.remove('on')}else $('onu').setCustomValidity&&0};
   $('vthis').onclick=()=>{if(SEL){openVote(SEL);return}
-    if(cur){openVote({type:'place',name:cur.name,la:cur.lat,lo:cur.lng,tipo:'Zona Roi'});return}
+    if(cur){openVote({type:'place',name:cur.name,la:cur.lat,lo:cur.lng,tipo:'Zona activa'});return}
     if(me){const n=OSMO.filter(z=>km(me[0],me[1],z.la,z.lo)<=60).sort((a,b)=>km(me[0],me[1],a.la,a.lo)-km(me[0],me[1],b.la,b.lo))[0];if(n){openVote(n);return}pickPoint(me,'');return}
     const t=$('tapH');t.hidden=false;t.textContent='Toca un sitio del mapa o de la lista para valorarlo';if(map)map.getContainer().scrollIntoView({behavior:'smooth',block:'center'})}})();
 /* pestañas */
