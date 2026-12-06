@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CitizenVoice para ayuntamientos y comercios</title>
+<meta name="description" content="Pide una demo de CitizenVoice para tu ayuntamiento o comercio: publica planes, sitios a valorar y zonas activas desde un panel sencillo.">
+<meta name="theme-color" content="#10B981">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#111827;--ink2:#4B5563;--g:#10B981;--gd:#059669;--gl:#ECFDF5;--line:#E5E7EB;--soft:#F9FAFB}
+*{box-sizing:border-box;margin:0}body{font:400 16px/1.55 Inter,system-ui,sans-serif;color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased}
+h1,h2{font-family:'Plus Jakarta Sans',Inter,sans-serif;letter-spacing:-.02em;line-height:1.15}
+.w{max-width:980px;margin:0 auto;padding:28px 20px 60px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:34px;font-weight:600}.top a{text-decoration:none;color:var(--ink2)}.top .l{font:800 18px 'Plus Jakarta Sans',sans-serif;color:var(--ink)}
+.g{color:var(--g)}h1{font-size:clamp(32px,5vw,48px);font-weight:800}.sub{font-size:18px;color:var(--ink2);margin:14px 0 24px;max-width:560px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+ul{list-style:none;padding:0;display:grid;gap:12px}li{display:flex;gap:10px;font-weight:600}li svg{flex:none;width:20px;height:20px;stroke:var(--gd);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-top:2px}li span small{display:block;font-weight:400;color:var(--ink2);font-size:14px}
+.acc{margin-top:26px;background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:grid;gap:8px}.acc b{font-size:14px}.acc a{display:flex;justify-content:space-between;align-items:center;gap:8px;text-decoration:none;font-weight:600;color:var(--gd);padding:6px 0}
+form{background:#fff;border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:0 18px 50px -20px rgba(16,185,129,.35)}form h2{font-size:22px;margin-bottom:14px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}input,select,textarea{width:100%;font:inherit;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;color:var(--ink)}input:focus,select:focus,textarea:focus{outline:0;border-color:var(--g)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:480px){.two{grid-template-columns:1fr}}
+button{margin-top:18px;width:100%;border:0;border-radius:99px;background:var(--g);color:#fff;font:600 16px Inter,sans-serif;padding:14px;cursor:pointer}button:disabled{opacity:.6}
+.hp{position:absolute;left:-9999px}.msg{margin-top:12px;font-weight:600;font-size:14px}.msg.ok{color:#065F46}.msg.er{color:#B91C1C}small.n{display:block;margin-top:10px;color:var(--ink2);font-size:12.5px}
+</style></head><body><div class="w">
+<div class="top"><a class="l" href="/land">CitizenVoice</a><a href="/planes">Ver la app →</a></div>
+<div class="grid"><div>
+<h1>Participación ciudadana <span class="g">sin complicaciones.</span></h1>
+<p class="sub">Publica planes y agenda, añade sitios para valorar y activa zonas en el mapa desde un único panel. Cuéntanos tu caso y te enseñamos cómo quedaría en tu municipio.</p>
+<ul><li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span>Planes y agenda del municipio<small>Se publican en la app para tus vecinos.</small></span></li>
+<li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span>Sitios, rutas y zonas activas<small>Activa con interruptores lo que quieras en cada zona.</small></span></li>
+<li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span>Resumen semanal<small>Qué piden los vecinos y qué es urgente.</small></span></li></ul>
+<div class="acc"><b>¿Ya tienes cuenta?</b><a href="/panel">Entrar a mi panel <span>→</span></a><a href="/panel?go=kidscard">Publicar un plan ahora <span>→</span></a><a href="/panel?go=placecard">Añadir un sitio o zona <span>→</span></a></div></div>
+<form id="f"><h2>Hablemos</h2><div class="two"><div><label for="n">Nombre</label><input id="n" required maxlength="80" autocomplete="name"></div><div><label for="o">Municipio o comercio</label><input id="o" required maxlength="100"></div></div>
+<div class="two"><div><label for="e">Email</label><input id="e" type="email" required maxlength="120" autocomplete="email"></div><div><label for="t">Teléfono (opcional)</label><input id="t" type="tel" maxlength="20" autocomplete="tel"></div></div>
+<label for="r">Soy…</label><select id="r"><option>Ayuntamiento</option><option>Comercio o asociación</option><option>Universidad u organización</option><option>Otro</option></select>
+<label for="m">¿Qué te gustaría conseguir?</label><textarea id="m" rows="4" maxlength="800" placeholder="Publicar la agenda, saber qué piensan los vecinos…"></textarea>
+<input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true"><button id="b" type="submit">Quiero una demo</button><div class="msg" id="s" role="status"></div><small class="n">Solo usamos tus datos para responderte. Sin registro ni compromiso.</small></form></div></div>
+<script>
+const $=i=>document.getElementById(i);$('f').onsubmit=async e=>{e.preventDefault();if($('hp').value)return;const b=$('b'),s=$('s');b.disabled=true;s.className='msg';s.textContent='Enviando…';
+try{const r=await fetch('/api/public?plan=contacto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nombre:$('n').value,org:$('o').value,email:$('e').value,tel:$('t').value,rol:$('r').value,msg:$('m').value})});const j=await r.json().catch(()=>({}));if(j.ok){s.className='msg ok';s.textContent='¡Recibido! Te respondemos en breve.';$('f').reset()}else{s.className='msg er';s.textContent=j.why||'No se pudo enviar. Inténtalo de nuevo.';b.disabled=false}}catch(x){s.className='msg er';s.textContent='Sin conexión. Inténtalo de nuevo.';b.disabled=false}};
+</script></body></html>

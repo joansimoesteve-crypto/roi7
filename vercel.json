@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/ayuntamientos",
+      "destination": "/ayuntamientos.html"
+    },
+    {
+      "source": "/land",
+      "destination": "/land.html"
+    },
+    {
       "source": "/planes",
       "destination": "/planes.html"
     },
