@@ -5,7 +5,7 @@
   "lang": "es",
   "start_url": "/planes?near=1",
   "scope": "/",
-  "display": "fullscreen",
+  "display": "standalone",
   "orientation": "portrait",
   "background_color": "#fbf7ec",
   "theme_color": "#3f5a3a",
