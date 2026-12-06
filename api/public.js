@@ -347,6 +347,18 @@ async function plan(req, res) {
     }
     return res.status(200).json({ ok: true, zonas: out });
   }
+  if (q.plan === 'contacto' && req.method === 'POST') { // formulario de ayuntamientos y comercios → correo (Resend)
+    let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
+    const nombre = T(b.nombre, 80), org = T(b.org, 100), email = T(b.email, 120), tel = T(b.tel, 20), rol = T(b.rol, 40), msg = T(b.msg, 800);
+    if (!nombre || !org || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, why: 'Revisa nombre, municipio y email.' });
+    const key = process.env.RESEND_API_KEY, to = process.env.CONTACT_TO;
+    if (!key || !to) return res.status(200).json({ ok: false, why: 'El envío aún no está configurado. Escríbenos por email.' });
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    try {
+      const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM || 'CitizenVoice <onboarding@resend.dev>', to: [to], reply_to: email, subject: 'Demo CitizenVoice · ' + org, html: `<p><b>${esc(nombre)}</b> (${esc(rol)}) · ${esc(org)}</p><p>${esc(email)} ${esc(tel)}</p><p>${esc(msg).replace(/\n/g, '<br>')}</p>` }) });
+      return res.status(200).json(r.ok ? { ok: true } : { ok: false, why: 'No se pudo enviar. Inténtalo más tarde.' });
+    } catch (e) { return res.status(200).json({ ok: false, why: 'No se pudo enviar. Inténtalo más tarde.' }); }
+  }
   if (q.plan === 'chat' && req.method === 'POST') {
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } }
     const msg = T(b && b.msg, 400), c = (b && b.ctx) || {};
