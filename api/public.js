@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
       for (const cols of [`${base},shape,info,cta_label,cta_url,hitos,starts_on,ends_on,organizations(name)`, `${base},shape,info,cta_label,cta_url,hitos,organizations(name)`, `${base},shape,info,cta_label,cta_url,hitos`, `${base},shape,info,cta_label,cta_url`, `${base},shape,info`, base]) {
         pl = await db.select(`places?select=${cols}&active=eq.true&limit=500`); if (Array.isArray(pl)) break;
       }
-      pl = (Array.isArray(pl) ? pl : []).map(p => { const o = p.organizations; delete p.organizations; delete p.org_id; if (o && o.name) p.org = o.name; return p });
+      pl = (Array.isArray(pl) ? pl : []).map(p => { const o = p.organizations; delete p.organizations; delete p.org_id; if (o && o.name) p.org = o.name; if (p.info) { const m = String(p.info).match(/\[\[zv:(\{[\s\S]*?\})\]\]/); if (m) { try { p.zv = JSON.parse(m[1]); } catch (e) { } p.info = String(p.info).replace(m[0], '').trim(); } } return p });
       let rt = await db.select('routes?select=id,name,description,reward,place_ids&active=eq.true&limit=100');
       res.setHeader('Cache-Control', 's-maxage=60'); return res.status(200).json({ ok: true, places: pl, routes: Array.isArray(rt) ? rt : [] });
     }
@@ -28,7 +28,7 @@ module.exports = async (req, res) => {
     const name = db.clip(n, 160); if (!name) return res.status(400).json({ ok: false });
     const qn = '"' + name.replace(/[\\"]/g, '\\$&') + '"';
     const updQ = cols => db.select(`org_updates?select=${cols}&published=eq.true&target=eq.` + encodeURIComponent(name) + '&order=created_at.desc&limit=3');
-    const placeQ = async () => { const q = c => db.select(`places?select=${c}&active=eq.true&name=eq.${encodeURIComponent(name)}&limit=1`); let r = await q('info,cta_label,cta_url,hitos'); if (!Array.isArray(r)) r = await q('info,cta_label,cta_url'); if (!Array.isArray(r)) r = await q('info'); return Array.isArray(r) && r[0] ? r[0] : null };
+    const placeQ = async () => { const q = c => db.select(`places?select=${c}&active=eq.true&name=eq.${encodeURIComponent(name)}&limit=1`); let r = await q('info,cta_label,cta_url,hitos'); if (!Array.isArray(r)) r = await q('info,cta_label,cta_url'); if (!Array.isArray(r)) r = await q('info'); const z = Array.isArray(r) && r[0] ? r[0] : null; if (z && z.info) { const m = String(z.info).match(/\[\[zv:(\{[\s\S]*?\})\]\]/); if (m) { try { z.zv = JSON.parse(m[1]); } catch (e) { } z.info = String(z.info).replace(m[0], '').trim(); } } return z };
     const [u0, rs, pls, plc] = await Promise.all([
       updQ('title,body,created_at,status'),
       db.select('ratings?select=rating&type=neq.person&or=' + encodeURIComponent(`(subject.eq.${qn},site.eq.${qn})`) + '&created_at=gte.' + new Date(Date.now() - 864e5).toISOString() + '&limit=2000'),
@@ -360,9 +360,9 @@ Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"10:30","titulo":
       systemInstruction: { parts: [{ text: sys }] },
       contents: [{ role: 'user', parts: [{ text: 'Petición: ' + msg + '\n\nlugares: ' + JSON.stringify(lugares) + '\neventos: ' + JSON.stringify(eventos) }] }],
       generationConfig: { temperature: 0.5, responseMimeType: 'application/json' }
-    });
+    }, null, { t: 9000, max: 2 });
     const j = gr.j || null;
-    if (gr.err) { const why = /sin clave/i.test(gr.err) ? 'falta la clave de IA' : /429|quota|RESOURCE_EXHAUSTED/i.test(gr.err) ? 'sin saldo o cuota de IA agotada' : /403|API key|PERMISSION/i.test(gr.err) ? 'clave de IA no válida' : /404|not found/i.test(gr.err) ? 'modelo de IA no disponible' : 'error de IA'; return res.status(200).json({ ok: false, why }); }
+    if (gr.err) { const why = /sin clave/i.test(gr.err) ? 'falta la clave de IA' : /tiempo agotado|abort/i.test(gr.err) ? 'la IA tardó demasiado' : /429|quota|RESOURCE_EXHAUSTED/i.test(gr.err) ? 'sin saldo o cuota de IA agotada' : /403|API key|PERMISSION/i.test(gr.err) ? 'clave de IA no válida' : /404|not found/i.test(gr.err) ? 'modelo de IA no disponible' : 'error de IA'; return res.status(200).json({ ok: false, why }); }
     const p = j && jparse(gtext(j), /\{[\s\S]*\}/);
     if (!p || !Array.isArray(p.pasos)) return res.status(200).json({ ok: false, why: 'respuesta no válida' });
     const names = new Set(lugares.map(x => x.nombre));
@@ -387,12 +387,15 @@ async function pickModels(key) {
   } catch (e) { /* usa la lista de respaldo */ }
   return [...new Set(pref.concat(['gemini-3.8-flash', 'gemini-3-flash', 'gemini-2.5-flash']))];
 }
-async function gemx(body, models) {
+async function gemx(body, models, opt) {
+  const t0 = Date.now(), lim = (opt && opt.t) || 0;
   const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY; if (!key) return { err: 'sin clave GEMINI_API_KEY en Vercel' };
   const errs = [];
-  for (const m of models || await pickModels(key)) {
+  for (const m of (models || await pickModels(key)).slice(0, (opt && opt.max) || 99)) {
+    if (lim && Date.now() - t0 > lim - 1500) { errs.push('tiempo agotado'); break; }
     try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const ac = new AbortController(), tm = lim ? setTimeout(() => ac.abort(), Math.max(1500, lim - (Date.now() - t0))) : null;
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + key, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (tm) clearTimeout(tm);
       const t = await r.text();
       if (r.ok) { if (MODELS && MODELS[0] !== m) { MODELS = [m].concat(MODELS.filter(x => x !== m)); } return { j: JSON.parse(t), model: m }; }
       errs.push(m + ' → ' + r.status + ' ' + t.replace(/\s+/g, ' ').replace(key, '***').slice(0, 140));
