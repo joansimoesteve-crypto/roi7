@@ -356,13 +356,15 @@ async function plan(req, res) {
     const sys = `Eres Roi, la guía de planes familiares de CitizenVoice. Tuteas, eres cercano y concreto. Armas un plan para ${T(c.cuando, 20) || 'hoy'} (${T(c.dia, 12)} ${T(c.fecha, 12)}) en ${T(c.ciudad, 60)} ${T(c.provincia, 60)}. Tiempo: ${T(c.tiempo, 40)}${c.lluvia ? ' (llueve: prioriza sitios interiores)' : ''}. Edad de los peques por defecto: ${T(c.edad, 10)}.
 REGLAS: usa SOLO sitios de la lista "lugares" (campo "lugar" = nombre exacto) o actividades de "eventos"; no inventes sitios, precios ni horarios; si no hay horario, di que lo confirmen. Respeta lo que pida la persona (presupuesto, edades, duración, sin coche). Máximo 6 pasos, cada uno con hora aproximada. Si pide algo que no puedes cubrir con la lista, dilo en "resumen" y ofrece lo más parecido.
 Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"10:30","titulo":"","lugar":"","motivo":""}],"consejos":[""]}`;
-    const j = await gem({
+    const gr = await gemx({
       systemInstruction: { parts: [{ text: sys }] },
       contents: [{ role: 'user', parts: [{ text: 'Petición: ' + msg + '\n\nlugares: ' + JSON.stringify(lugares) + '\neventos: ' + JSON.stringify(eventos) }] }],
       generationConfig: { temperature: 0.5, responseMimeType: 'application/json' }
     });
+    const j = gr.j || null;
+    if (gr.err) { const why = /sin clave/i.test(gr.err) ? 'falta la clave de IA' : /429|quota|RESOURCE_EXHAUSTED/i.test(gr.err) ? 'sin saldo o cuota de IA agotada' : /403|API key|PERMISSION/i.test(gr.err) ? 'clave de IA no válida' : /404|not found/i.test(gr.err) ? 'modelo de IA no disponible' : 'error de IA'; return res.status(200).json({ ok: false, why }); }
     const p = j && jparse(gtext(j), /\{[\s\S]*\}/);
-    if (!p || !Array.isArray(p.pasos)) return res.status(200).json({ ok: false });
+    if (!p || !Array.isArray(p.pasos)) return res.status(200).json({ ok: false, why: 'respuesta no válida' });
     const names = new Set(lugares.map(x => x.nombre));
     p.pasos = p.pasos.slice(0, 6).map(s => ({ hora: T(s.hora, 8), titulo: T(s.titulo, 90), lugar: names.has(s.lugar) ? s.lugar : T(s.lugar, 80), motivo: T(s.motivo, 220) }));
     return res.status(200).json({ ok: true, plan: { titulo: T(p.titulo, 90), resumen: T(p.resumen, 300), pasos: p.pasos, consejos: (Array.isArray(p.consejos) ? p.consejos : []).slice(0, 4).map(x => T(x, 160)) } });
@@ -602,14 +604,16 @@ async function agenda(req, res, q, T) {
     gnd = await gemx({ contents: [{ role: 'user', parts: [{ text: `Agenda de actividades infantiles y familiares en ${city} (${prov}) en ${new Date().toLocaleString('es-ES', { month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' })}. Lista actividades concretas con fecha y fuente.` }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.1 } });
     if (gnd.err) { why.push(gnd.err); if (/429|quota|RESOURCE_EXHAUSTED/i.test(gnd.err)) quota = true; } else gsources(gnd.j).forEach(u => urls.push(u));
   }
-  const pages = (await Promise.all([...new Set(urls)].slice(0, 18).map(fetchPage))).filter(Boolean);
+  { const a3 = slug(city); if (a3 && a3.length > 2) urls.unshift('https://agenda365.es/' + a3 + '/eventos', 'https://agenda365.es/' + a3 + '/kids'); } // agenda365 del propio municipio (si existe; si no, 404 y se ignora)
+  { let AG = {}; try { AG = require('./agendas.json'); } catch (e) { } const mine = AG[slug(city)] || []; if (mine.length) urls.unshift(...mine); } // listado oficial de agendas por municipio (api/agendas.json)
+  const pages = (await Promise.all([...new Set(urls)].slice(0, 24).map(fetchPage))).filter(Boolean);
   const seen = new Set(), pg = [];
   pages.forEach(p => { if (!seen.has(p.url)) { seen.add(p.url); pg.push(p); } });
   let ev = []; const dbg = [];
   pg.forEach(p => {
     const n0 = ev.length;
-    const famUrl = /infantil|famil|ni(n|ñ)os|peques/i.test(p.url);
-    const isTg = /^https?:\/\/t\.me\/s\//i.test(p.url), isTk = TICKET.test(p.url), isA = /agenda365\.es\/[a-z0-9-]+\/eventos/i.test(p.url);
+    const famUrl = /infantil|famil|ni(n|ñ)os|peques|\/kids/i.test(p.url);
+    const isTg = /^https?:\/\/t\.me\/s\//i.test(p.url), isTk = TICKET.test(p.url), isA = /agenda365\.es\/[a-z0-9-]+\/(eventos|kids)/i.test(p.url);
     let L = isA ? a365Events(p.html, p.url) : isTg ? telegramEvents(p.html, p.url) : ldEvents(p.html, p.url).map(e => ({ ...e, _t: e.titulo })); // JSON-LD
     if (isTg || (isA && L.length >= 3)) { /* solo mensajes / agenda365 ya leída */ } else {
     L = L.concat(sectionEvents(p.html, p.url)); // artículos recopilatorios: un h2/h3 = un plan
