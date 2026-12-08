@@ -35,5 +35,20 @@
   "display_override": [
     "fullscreen",
     "standalone"
-  ]
+  ],
+  "id": "/mapa?near=1",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://www.citizenvoice.es/manifest.webmanifest"
+    }
+  ],
+  "prefer_related_applications": false,
+  "handle_links": "preferred",
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  }
 }
