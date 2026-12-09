@@ -295,7 +295,7 @@ nav .links a.ct{display:grid!important;place-items:center;width:42px;height:42px
 <ol class="q3"><li><b>1</b><div><h3>Define tu punto</h3><p>Indica el nombre del local, plaza o proyecto y el mensaje que verá quien escanee.</p></div></li><li><b>2</b><div><h3>Descarga tu tarjeta QR</h3><p>Genera al instante tu QR con el logotipo de CitizenVoice, listo para imprimir o compartir.</p></div></li><li><b>3</b><div><h3>Pendiente de activación</h3><p>Validamos el punto en el mapa y te enviamos tu clave para editar promociones o consultas.</p></div></li></ol>
 <p class="qa2"><button class="btn" id="qtog" type="button" aria-expanded="false">¿Tienes un local, plaza o iniciativa? Crea tu tarjeta</button></p>
 <form id="qf" hidden autocomplete="off"><div class="qg">
-<label>Tipo de espacio<select id="ty"><option value="place">Comercio, local o plaza</option><option value="project">Proyecto o consulta municipal</option><option value="org">Empresa, campus o institución</option><option value="web">Web o servicio digital</option></select></label>
+<label>Tipo de espacio<select id="ty"><option value="project">Municipio o consulta municipal</option><option value="place">Comercio, local o plaza</option><option value="org">Empresa, campus o institución</option><option value="web">Web o servicio digital</option></select></label>
 <label>Nombre del sitio o iniciativa *<input id="nm" maxlength="80" required></label>
 <label>Municipio o dirección<input id="loc" maxlength="120"></label>
 <label>Web o enlace (opcional)<input id="ur" inputmode="url"></label>
@@ -304,7 +304,7 @@ nav .links a.ct{display:grid!important;place-items:center;width:42px;height:42px
 <p class="meta" id="det">Detectamos el nombre y el tipo solos si pegas un enlace.</p>
 <label class="ck"><input type="checkbox" id="gl"> Anclar a mi ubicación GPS actual (recomendado si estás en el sitio)</label><p class="meta" id="glm" aria-live="polite"></p>
 <button class="btn" id="gen" type="button">Generar tarjeta QR</button></form>
-<div id="out" hidden><div class="qo"><div id="qr"></div><div class="qi"><p class="qs" id="qst" aria-live="polite"></p><div class="qb"><button class="btn" id="dl" type="button">Descargar QR</button><button class="btn g" id="dc" type="button">Descargar tarjeta</button><button class="btn g" id="cp" type="button">Copiar enlace</button><button class="btn g" id="sh" type="button">Compartir</button></div><input id="lk" readonly aria-label="Enlace"><a id="tryit" href="#" target="_blank" rel="noopener" class="meta">Probar el enlace</a><div id="soc" class="soc"></div></div></div></div></div></section>
+<div id="out" hidden><div class="qo"><div id="qr"></div><div class="qi"><p class="qs" id="qst" aria-live="polite"></p><div id="pv"></div><div class="qb"><button class="btn" id="dc" type="button">Descargar cartel</button><button class="btn g" id="dl" type="button">Solo el QR</button><button class="btn g" id="cp" type="button">Copiar enlace</button><button class="btn g" id="sh" type="button">Compartir</button></div><input id="lk" readonly aria-label="Enlace"><a id="tryit" href="#" target="_blank" rel="noopener" class="meta">Probar el enlace</a><div id="soc" class="soc"></div></div></div></div></div></section>
 
 <section class="rv" id="instalar"><h2>Roi, donde tú estés</h2><p class="sub">Sin tiendas de aplicaciones: se instala desde el navegador.</p>
 <div class="how">
@@ -461,14 +461,35 @@ $('gen').onclick=async()=>{const n=$('nm').value.trim();if(!n){$('nm').focus();r
  const txt='Cuéntame cómo te sientes con '+n+' (20 segundos):',e=encodeURIComponent;
  $('soc').innerHTML=[['WhatsApp','https://wa.me/?text='+e(txt+' '+link)],['Email','mailto:?subject='+e('Valora '+n)+'&body='+e(txt+'\n'+link)]].map(a=>`<a href="${a[1]}" target="_blank" rel="noopener">${a[0]}</a>`).join('');
  $('qr').innerHTML='';if(typeof QRCodeStyling==='undefined'){$('qr').textContent='No se pudo cargar el generador de QR.';return}
- qr=new QRCodeStyling({width:240,height:240,type:'canvas',data:qlink,image:'logo.png',margin:4,qrOptions:{errorCorrectionLevel:'H'},imageOptions:{crossOrigin:'anonymous',margin:4,imageSize:.34},dotsOptions:{color:'#234E36',type:'dots'},cornersSquareOptions:{type:'extra-rounded',color:'#234E36'},cornersDotOptions:{type:'dot',color:'#16A34A'},backgroundOptions:{color:'#ffffff'}});qr.append($('qr'));
+ qr=new QRCodeStyling({width:240,height:240,type:'canvas',data:qlink,image:'logo.png',margin:4,qrOptions:{errorCorrectionLevel:'H'},imageOptions:{crossOrigin:'anonymous',margin:4,imageSize:.34},dotsOptions:{color:'#234E36',type:'dots'},cornersSquareOptions:{type:'extra-rounded',color:'#234E36'},cornersDotOptions:{type:'dot',color:'#16A34A'},backgroundOptions:{color:'#ffffff'}});qr.append($('qr'));setTimeout(cartelShow,500);
  $('out').scrollIntoView({behavior:'smooth',block:'center'})};
 $('dl').onclick=()=>qr&&qr.download({name:'qr-citizenvoice-'+($('nm').value.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24)||'punto'),extension:'png'});
+
+/* ===== Cartel QR (lienzo) ===== */
+async function cartel(){const n=$('nm').value.trim()||'Tu sitio',id=(($('qst').textContent.match(/CV-[A-Z0-9]{6}/)||[''])[0]);
+ const W=1080,H=1440,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const img=src=>new Promise(r=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+ x.fillStyle='#FBF7EC';x.fillRect(0,0,W,H);
+ const lg=await img('logo.png');if(lg)x.drawImage(lg,W/2-110,50,220,220);
+ x.textAlign='center';x.textBaseline='alphabetic';x.font='800 62px "Plus Jakarta Sans",Inter,Arial,sans-serif';const a='Citizen',b='Voice',wa=x.measureText(a).width,wb=x.measureText(b).width,x0=W/2-(wa+wb)/2;x.textAlign='left';x.fillStyle='#234E36';x.fillText(a,x0,350);x.fillStyle='#16A34A';x.fillText(b,x0+wa,350);
+ const line=(parts,y,fs)=>{x.font='800 '+fs+'px "Plus Jakarta Sans",Inter,Arial,sans-serif';const w=parts.reduce((t,p)=>t+x.measureText(p[0]).width,0);let cx=W/2-w/2;x.textAlign='left';parts.forEach(p=>{x.fillStyle=p[1];x.fillText(p[0],cx,y);cx+=x.measureText(p[0]).width})};
+ line([['¿Qué cara le pones','#234E36']],470,84);line([['a ','#234E36'],['este sitio','#16A34A'],[' hoy?','#234E36']],570,84);
+ let fs=64;x.font='700 '+fs+'px "Plus Jakarta Sans",Inter,Arial,sans-serif';while(x.measureText(n).width>W-160&&fs>30){fs-=2;x.font='700 '+fs+'px "Plus Jakarta Sans",Inter,Arial,sans-serif'}
+ const nw=x.measureText(n).width;x.fillStyle='#1A2E22';x.textAlign='center';x.fillText(n,W/2,670);x.strokeStyle='#F5C518';x.lineWidth=9;x.lineCap='round';x.beginPath();x.moveTo(W/2-nw/2-8,692);x.quadraticCurveTo(W/2,682,W/2+nw/2+8,690);x.stroke();
+ const FC=['#e8605a','#f0913a','#f2d05c','#8cc35e','#34c76a'],FM=['M33 68Q50 56 67 68','M33 66Q50 58 67 66','M34 64H66','M32 60Q50 76 68 60','M30 58Q50 82 70 58'];
+ for(let i=0;i<5;i++){const cx=W/2-4*57+i*114*0.99-0,r=48,ox=cx-r,oy=745,k=r*2/100;x.save();x.translate(cx-50*k,oy);x.scale(k,k);x.fillStyle=FC[i];x.beginPath();x.arc(50,50,46,0,7);x.fill();x.fillStyle='#3a2a1a';x.beginPath();x.arc(36,40,5,0,7);x.arc(64,40,5,0,7);x.fill();x.strokeStyle='#3a2a1a';x.lineWidth=6;x.lineCap='round';if(i==0){x.beginPath();x.moveTo(26,28);x.lineTo(44,34);x.moveTo(74,28);x.lineTo(56,34);x.stroke()}x.stroke(new Path2D(FM[i]));x.restore()}
+ let qi=null;try{const bl=await qr.getRawData('png');qi=await img(URL.createObjectURL(bl))}catch(e){}
+ const qx=W/2-160,qy=885,Q=320;x.fillStyle='#fff';x.fillRect(qx-14,qy-14,Q+28,Q+28);if(qi)x.drawImage(qi,qx,qy,Q,Q);
+ x.strokeStyle='#2f8f5b';x.lineWidth=8;x.lineCap='round';[[qx-30,qy-30,1,1],[qx+Q+30,qy-30,-1,1],[qx-30,qy+Q+30,1,-1],[qx+Q+30,qy+Q+30,-1,-1]].forEach(q=>{x.beginPath();x.moveTo(q[0],q[1]+q[3]*50);x.lineTo(q[0],q[1]);x.lineTo(q[0]+q[2]*50,q[1]);x.stroke()});
+ x.fillStyle='#45564a';x.font='500 26px "Courier New",monospace';x.textAlign='center';x.fillText(id?'ID: '+id:'ID: pendiente',W/2,qy+Q+62);
+ ['Planes','Lugares','Experiencias'].forEach((t,i)=>{const w=270,cx=W/2+(i-1)*290-w/2,y=1290;x.fillStyle='#234E36';x.beginPath();x.roundRect(cx,y,w,64,32);x.fill();x.fillStyle='#fff';x.font='700 28px Inter,Arial,sans-serif';x.fillText(t,cx+w/2,y+42)});
+ x.fillStyle='#16A34A';x.font='800 40px "Plus Jakarta Sans",Inter,Arial,sans-serif';x.fillText('¿Te lo vas a perder?',W/2,1410);
+ return c}
+async function cartelShow(){try{const c=await cartel();c.style.cssText='width:100%;max-width:300px;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.15)';$('pv').innerHTML='';$('pv').append(c)}catch(e){}}
+$('dc').onclick=async()=>{const b=$('dc'),o=b.textContent;b.textContent='Preparando…';try{const c=await cartel(),a=document.createElement('a');a.download='cartel-citizenvoice-'+($('nm').value.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24)||'punto')+'.png';a.href=c.toDataURL('image/png');a.click()}catch(e){}b.textContent=o};
 const flash=(b,t)=>{const o=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=o,1500)};
 $('cp').onclick=()=>{navigator.clipboard.writeText($('lk').value);flash($('cp'),'Copiado')};$('cp2').onclick=()=>{navigator.clipboard.writeText($('em').value);flash($('cp2'),'Copiado')};
 $('sh').onclick=()=>{const l=$('lk').value,n=$('nm').value.trim();navigator.share?navigator.share({title:'Valora '+n,url:l}).catch(()=>{}):window.open('https://wa.me/?text='+encodeURIComponent('Valora '+n+': '+l))};
-$('dl').onclick=()=>qr&&qr.download({name:'qr-avatar-roi',extension:'png'});
-$('dc').onclick=async()=>{const n=$('nm').value.trim(),b=$('dc'),o=b.textContent;b.textContent='Preparando…';try{await RoiCard.download({name:n,kind:$('ty').value,theme:$('av')?$('av').value:'',link:$('lk').value.replace(/&s=link$/,'&s=qr'),filename:'tarjeta-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,30)})}catch(e){b.textContent='No se pudo';setTimeout(()=>b.textContent=o,1500);return}b.textContent=o};
 
 /* ===== Instalar: móvil, enlace, extensión ===== */
 let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('pwa').hidden=false});$('pwa').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('pwa').hidden=true};
