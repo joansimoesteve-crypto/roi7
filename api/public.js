@@ -197,7 +197,7 @@ async function plan(req, res) {
     if (q.plan === 'sala') {
       const sala = String(req.method === 'POST' ? b.sala : q.sala || ''), an = String(req.method === 'POST' ? b.anon : q.anon || '');
       if (!/^[a-z0-9:_.-]{3,90}$/i.test(sala) || !anonOk(an)) return res.status(400).json({ ok: false });
-      const zona = /^zona:[0-9a-f-]{8,40}$/i.test(sala); // zona activa de un cofre: el cliente comprueba los 50 m; aquí solo límite de ritmo y filtro de texto
+      const zona = /^zona:[a-z0-9:_.-]{4,84}$/i.test(sala); // zona activa de un cofre: el cliente comprueba los 50 m; aquí solo límite de ritmo y filtro de texto
       const m = zona ? { j: [1] } : await sb('GET', 'reto_checks?select=anon&reto=eq.' + encodeURIComponent(sala) + '&anon=eq.' + encodeURIComponent(an) + '&limit=1');
       if (!(Array.isArray(m.j) && m.j.length)) return res.status(403).json({ ok: false, error: 'sella una parada del reto para unirte al chat' });
       if (req.method === 'POST') {
@@ -208,6 +208,15 @@ async function plan(req, res) {
       const x = await sb('GET', 'chat_msgs?select=nick,texto,anon,created_at&sala=eq.' + encodeURIComponent(sala) + '&order=created_at.desc&limit=30');
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json({ ok: true, msgs: (Array.isArray(x.j) ? x.j : []).reverse().map(r => ({ n: r.nick, t: r.texto, yo: r.anon === an, ts: Date.parse(r.created_at) })) });
+    }
+    { // áreas activas (cofres de la semana, sin fila propia): notas abiertas, guardadas como mensajes de la sala «nota:<id>»
+      const aid = String(req.method === 'POST' ? b.id : q.id || ''), isA = /^sd:[a-z0-9:_.-]{4,90}$/i.test(aid);
+      if (isA && req.method === 'GET' && q.a === 'slist') { const x = await sb('GET', 'chat_msgs?select=nick,texto,created_at&sala=eq.' + encodeURIComponent('nota:' + aid) + '&order=created_at.desc&limit=20'); res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ ok: true, notas: (Array.isArray(x.j) ? x.j : []).map(r => ({ n: r.nick, t: r.texto })) }); }
+      if (isA && req.method === 'POST' && b.a === 'snota') {
+        if (!anonOk(b.anon)) return res.status(400).json({ ok: false });
+        const texto = clean(b.texto, 140), nick = clean(b.nick, 14).replace(/[^\p{L}\p{N} ._-]/gu, ''); if (texto.length < 3 || bad(texto)) return res.status(400).json({ ok: false, error: 'sin enlaces, teléfonos ni correos' });
+        const x = await sb('POST', 'chat_msgs', { sala: 'nota:' + aid, anon: String(b.anon), nick: nick || 'Vecino', texto }, 'return=minimal'); return res.status(x.ok ? 200 : 500).json({ ok: x.ok });
+      }
     }
     if (['pub', 'list', 'del'].includes(b.a)) { // ayuntamiento: crear cofres físicos (con QR) y retirarlos
       const au = await require('./_org').auth(req); if (!au.org) return res.status(au.status || 401).json({ ok: false, error: au.error });
