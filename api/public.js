@@ -368,6 +368,25 @@ async function plan(req, res) {
       return res.status(200).json(r.ok ? { ok: true } : { ok: false, why: 'No se pudo enviar. Inténtalo más tarde.' });
     } catch (e) { return res.status(200).json({ ok: false, why: 'No se pudo enviar. Inténtalo más tarde.' }); }
   }
+  if (q.plan === 'qr') { // registro de QR: «Activa tu zona con QR en 3 pasos». Estado pendiente hasta que lo validamos
+    if (req.method === 'GET') {
+      const c = String(q.code || '').toUpperCase(); if (!/^CV-[A-Z0-9]{6}$/.test(c)) return res.status(400).json({ ok: false });
+      const x = await sb('GET', 'qr_puntos?select=num,tipo,nombre,estado&codigo=eq.' + c + '&limit=1'); const r = Array.isArray(x.j) && x.j[0];
+      res.setHeader('Cache-Control', 'no-store'); return res.status(200).json(r ? { ok: true, num: r.num, tipo: r.tipo, nombre: r.nombre, estado: r.estado } : { ok: false });
+    }
+    if (req.method !== 'POST') return res.status(405).json({ ok: false });
+    if (db.limited(req, 6)) return res.status(429).json({ ok: false, why: 'Demasiados intentos. Prueba en unos minutos.' });
+    let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
+    const nombre = T(b.nombre, 80), tipo = ['place', 'project', 'org', 'web'].includes(b.tipo) ? b.tipo : 'place', lugar = T(b.lugar, 120), url = /^https?:\/\//i.test(String(b.url || '')) ? String(b.url).slice(0, 300) : '', email = T(b.email, 120), tel = T(b.tel, 20), la = +b.lat, lo = +b.lng;
+    if (!nombre) return res.status(400).json({ ok: false, why: 'Falta el nombre.' });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, why: 'Revisa el email.' });
+    const AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let codigo = 'CV-'; for (let i = 0; i < 6; i++) codigo += AL[Math.floor(Math.random() * AL.length)];
+    const x = await sb('POST', 'qr_puntos', { codigo, tipo, nombre, lugar, url, email, tel, lat: isFinite(la) && b.lat != null ? la : null, lng: isFinite(lo) && b.lng != null ? lo : null }, 'return=representation');
+    const row = Array.isArray(x.j) && x.j[0];
+    const key = process.env.RESEND_API_KEY, to = process.env.CONTACT_TO;
+    if (x.ok && key && to) { const e2 = s0 => String(s0 || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); try { await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM || 'CitizenVoice <onboarding@resend.dev>', to: [to], reply_to: email || undefined, subject: 'Nuevo QR pendiente · ' + nombre + ' · ' + codigo, html: `<p><b>${e2(nombre)}</b> (${e2(tipo)}) · ${e2(lugar)}</p><p>${e2(email)} ${e2(tel)} ${e2(url)}</p><p>Código <b>${codigo}</b> · estado pendiente. Actívalo en Supabase (tabla qr_puntos).</p>` }) }) } catch (e) { } }
+    return res.status(200).json({ ok: true, codigo, num: row ? row.num : null, estado: 'pendiente', reg: !!x.ok });
+  }
   if (q.plan === 'pulso' && req.method === 'POST') { // traductor de pulso ciudadano: resume opiniones en prioridades para el ayuntamiento
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
     const tx = (Array.isArray(b.textos) ? b.textos : []).map(x => T(x, 240)).filter(Boolean).slice(0, 80), zona = T(b.zona, 80);
@@ -706,7 +725,7 @@ async function agenda(req, res, q, T) {
   const done = new Set();
   ev = ev.filter(e => isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 36 * 864e5 && pubUrl(String(e.url || '')))  .map(cleanT)
   .filter(e => { const t = e.titulo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(entradas?|tickets?|comprar|oficial)\b/g, '').replace(/\W+/g, ''); let h = ''; try { h = new URL(e.url).hostname.replace(/^www\./, '').replace(/\W+/g, ''); } catch (x) { } return t.length >= 6 && !(h && h.includes(t)); }).filter(e => { const k = e.titulo.toLowerCase().replace(/\W+/g, '').slice(0, 30) ; if (done.has(k)) return false; done.add(k); return true; })
-    .sort((a, b) => a.ts - b.ts).map(e => ({ titulo: e.titulo, fecha: '', ts: e.ts, fin: isFinite(e.fin) ? e.fin : null, lugar: e.lugar || '', la: e.la != null ? e.la : null, lo: e.lo != null ? e.lo : null, url: e.url, ver: true, src: e.src || 'web', fam: e.fam !== false, cat: e.cat || classify(e.titulo), desc: String(e.desc || '').slice(0, 200), gratis: e.gratis == null ? null : e.gratis, ...((isFinite(e.fin) && e.fin - e.ts > 45 * 864e5) ? { perm: true } : {}) }));
+    .sort((a, b) => a.ts - b.ts).map(e => ({ titulo: e.titulo, fecha: '', ts: e.ts, fin: isFinite(e.fin) ? e.fin : null, lugar: e.lugar || '', la: e.la != null ? e.la : null, lo: e.lo != null ? e.lo : null, url: e.url, ver: true, src: e.src || 'web', fam: e.fam !== false, cat: e.cat || classify(e.titulo), desc: String(e.desc || '').slice(0, 200), ia: e.ia ? 1 : 0, gratis: e.gratis == null ? null : e.gratis, ...((isFinite(e.fin) && e.fin - e.ts > 45 * 864e5) ? { perm: true } : {}) }));
   { const nm = ev.filter(e => !e.perm).slice(0, 175), pm = ev.filter(e => e.perm).slice(0, 25); ev = nm.concat(pm); }
 
   let iaMotor = ''; if (ev.length && !q.noai) { try { const rd = await redactor(ev, city, hoy); iaMotor = rd.ia; if (rd.ev.length || rd.ia) ev = rd.ev; } catch (e) { } }
