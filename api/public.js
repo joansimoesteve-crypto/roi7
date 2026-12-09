@@ -359,6 +359,15 @@ async function plan(req, res) {
       return res.status(200).json(r.ok ? { ok: true } : { ok: false, why: 'No se pudo enviar. Inténtalo más tarde.' });
     } catch (e) { return res.status(200).json({ ok: false, why: 'No se pudo enviar. Inténtalo más tarde.' }); }
   }
+  if (q.plan === 'pulso' && req.method === 'POST') { // traductor de pulso ciudadano: resume opiniones en prioridades para el ayuntamiento
+    let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
+    const tx = (Array.isArray(b.textos) ? b.textos : []).map(x => T(x, 240)).filter(Boolean).slice(0, 80), zona = T(b.zona, 80);
+    if (tx.length < 3) return res.status(200).json({ ok: false, why: 'Hacen falta al menos 3 opiniones.' });
+    const sys = `Eres el traductor de pulso ciudadano de CitizenVoice para el ayuntamiento de ${zona || 'un municipio'}. Recibes opiniones anónimas de vecinos (texto libre, a veces con faltas o enfado). Devuelve SOLO JSON: {"resumen":"2 frases neutrales","prioridades":[{"tema":"","por_que":"","accion":"acción concreta y barata","urgencia":"alta|media|baja"}],"tono":"positivo|mixto|negativo","positivo":"lo que funciona"}. Máximo 4 prioridades. No cites datos personales ni inventes cifras.`;
+    const a = await aiJson(sys, JSON.stringify(tx), { t: 12000, max: 1500, temp: 0.2 });
+    if (!a.o || Array.isArray(a.o)) return res.status(200).json({ ok: false, why: 'La IA no ha podido resumirlo ahora.' });
+    const o = a.o; return res.status(200).json({ ok: true, motor: a.motor, pulso: { resumen: T(o.resumen, 400), tono: T(o.tono, 12), positivo: T(o.positivo, 200), prioridades: (Array.isArray(o.prioridades) ? o.prioridades : []).slice(0, 4).map(x => ({ tema: T(x.tema, 80), por_que: T(x.por_que, 200), accion: T(x.accion, 200), urgencia: T(x.urgencia, 8) })) } });
+  }
   if (q.plan === 'chat' && req.method === 'POST') {
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } }
     const msg = T(b && b.msg, 400), c = (b && b.ctx) || {};
@@ -382,6 +391,40 @@ Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"10:30","titulo":
     return res.status(200).json({ ok: true, plan: { titulo: T(p.titulo, 90), resumen: T(p.resumen, 300), pasos: p.pasos, consejos: (Array.isArray(p.consejos) ? p.consejos : []).slice(0, 4).map(x => T(x, 160)) } });
   }
   return res.status(400).json({ ok: false });
+}
+
+// ───── IA: Groq (rápido, principal) con Gemini de respaldo ─────
+async function groqx(messages, opt) {
+  const key = process.env.GROQ_API_KEY; if (!key) return { err: 'sin clave GROQ_API_KEY' };
+  opt = opt || {}; const ac = new AbortController(), tm = setTimeout(() => ac.abort(), opt.t || 9000);
+  try {
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', signal: ac.signal, headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', messages, temperature: opt.temp == null ? 0.1 : opt.temp, max_tokens: opt.max || 2500, response_format: { type: 'json_object' } }) });
+    if (!r.ok) return { err: 'groq ' + r.status };
+    const j = await r.json(); return { text: (((j.choices || [])[0] || {}).message || {}).content || '' };
+  } catch (e) { return { err: /abort/i.test(String(e)) ? 'groq: tiempo agotado' : 'groq: ' + String(e.message || e).slice(0, 80) }; } finally { clearTimeout(tm); }
+}
+// Pide JSON a Groq y, si falla, a Gemini. Devuelve el objeto o null.
+async function aiJson(system, user, opt) {
+  opt = opt || {};
+  const g = await groqx([{ role: 'system', content: system }, { role: 'user', content: user }], opt);
+  if (g.text) { const o = jparse(g.text, /[\[{][\s\S]*[\]}]/); if (o) return { o, motor: 'groq' }; }
+  const m = await gemx({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: opt.temp == null ? 0.1 : opt.temp, responseMimeType: 'application/json' } }, null, { t: opt.t || 9000, max: 1 });
+  if (m.j) { const o = jparse(gtext(m.j), /[\[{][\s\S]*[\]}]/); if (o) return { o, motor: 'gemini' }; }
+  return { o: null, err: g.err || m.err || 'sin respuesta' };
+}
+// «Redactor jefe»: deja solo planes reales (con sitio y hora), titula en ≤6 palabras y descarta artículos/listicles.
+async function redactor(ev, city, hoy) {
+  if (!ev.length || !(process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)) return { ev, ia: '' };
+  const src = ev.slice(0, 70).map((e, i) => ({ i, t: String(e.titulo).slice(0, 140), l: String(e.lugar || '').slice(0, 80), d: String(e.desc || '').slice(0, 140), f: new Date(e.ts).toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16), c: e.la != null })); 
+  const sys = `Eres el redactor jefe de la agenda de planes de ${city} (hoy es ${hoy}). Recibes candidatos extraídos de webs. Para cada uno decide si es un PLAN REAL: una actividad concreta con una fecha y un sitio físico identificable. DESCARTA (ok:false): titulares de artículos o listas ("10 planes para…", "qué hacer en…"), páginas de categorías, noticias, ofertas, cursos sin fecha concreta, eventos online, cosas ya pasadas. Para los válidos reescribe "t" en como máximo 6 palabras, sin mayúsculas gritadas, sin emojis ni nombre de la web, y "l" con el nombre del sitio (lugar o dirección) tal cual aparezca, sin inventarlo. Si no hay sitio físico claro, ok:false. Devuelve SOLO JSON: {"r":[{"i":0,"ok":true,"t":"Taller de cerámica","l":"Mercado de Colón"}]}`;
+  const a = await aiJson(sys, JSON.stringify(src), { t: 11000, max: 3500 });
+  const arr = a.o && (Array.isArray(a.o) ? a.o : a.o.r);
+  if (!Array.isArray(arr) || !arr.length) return { ev, ia: a.err || '' };
+  const keep = new Map(); arr.forEach(x => { if (x && Number.isInteger(x.i) && x.ok === true && x.t) keep.set(x.i, x); });
+  const out = [];
+  ev.forEach((e, i) => { if (i >= 70) { out.push(e); return; } const k = keep.get(i); if (!k) return; const t = String(k.t).replace(/\s+/g, ' ').trim().split(' ').slice(0, 6).join(' '); if (t.length < 4) return; const l = String(k.l || e.lugar || '').trim().slice(0, 80); if (!l && e.la == null) return; out.push({ ...e, titulo: t, lugar: l || e.lugar || '', ia: 1 }); });
+  return { ev: out, ia: a.motor };
 }
 
 let MODELS = null, MODELS_AT = 0;
@@ -657,6 +700,7 @@ async function agenda(req, res, q, T) {
     .sort((a, b) => a.ts - b.ts).map(e => ({ titulo: e.titulo, fecha: '', ts: e.ts, fin: isFinite(e.fin) ? e.fin : null, lugar: e.lugar || '', la: e.la != null ? e.la : null, lo: e.lo != null ? e.lo : null, url: e.url, ver: true, src: e.src || 'web', fam: e.fam !== false, cat: e.cat || classify(e.titulo), desc: String(e.desc || '').slice(0, 200), gratis: e.gratis == null ? null : e.gratis, ...((isFinite(e.fin) && e.fin - e.ts > 45 * 864e5) ? { perm: true } : {}) }));
   { const nm = ev.filter(e => !e.perm).slice(0, 175), pm = ev.filter(e => e.perm).slice(0, 25); ev = nm.concat(pm); }
 
+  let iaMotor = ''; if (ev.length && !q.noai) { try { const rd = await redactor(ev, city, hoy); iaMotor = rd.ia; if (rd.ev.length || rd.ia) ev = rd.ev; } catch (e) { } }
   ev = ev.map(e => approx(e, cc[0], cc[1]));
   const out = ev.length ? ev : stale; // si hoy no hemos podido, servimos lo último bueno
   const motivo = out.length ? '' : (why[0] || (pg.length ? 'las páginas encontradas no traen actividades con fecha' : 'sin páginas con agenda'));
@@ -666,5 +710,5 @@ async function agenda(req, res, q, T) {
   }
   res.setHeader('Cache-Control', out.length ? 's-maxage=900, stale-while-revalidate=3600' : 'no-store');
   if (out.length && !q.force && !q.dbg) res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=3600');
-  return res.status(200).json({ ok: true, events: out, paginas: pg.length, motor: dsc.motor || (gnd && !gnd.err ? 'gemini' : 'ninguno'), cache: !ev.length && !!out.length, why: motivo, ...(q.dbg ? { fuentes: dbg, pedidas: urls.length } : {}) });
+  return res.status(200).json({ ok: true, events: out, paginas: pg.length, motor: dsc.motor || (gnd && !gnd.err ? 'gemini' : 'ninguno'), ia: iaMotor, cache: !ev.length && !!out.length, why: motivo, ...(q.dbg ? { fuentes: dbg, pedidas: urls.length } : {}) });
 }
