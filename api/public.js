@@ -473,7 +473,7 @@ async function redactorLote(ev, city, hoy) {
   if (!Array.isArray(arr) || !arr.length) return { ev, ia: a.err || '' };
   const keep = new Map(); arr.forEach(x => { if (x && Number.isInteger(x.i) && x.ok === true && x.t) keep.set(x.i, x); });
   const out = [];
-  ev.forEach((e, i) => { if (i >= 70) { out.push(e); return; } const k = keep.get(i); if (!k) return; const t = String(k.t).replace(/\s+/g, ' ').trim().split(' ').slice(0, 6).join(' '); if (t.length < 4) return; const l = String(k.l || e.lugar || '').trim().slice(0, 80); if (!l && e.la == null) return; out.push({ ...e, titulo: t, lugar: l || e.lugar || '', ia: 1 }); });
+  ev.forEach((e, i) => { if (i >= 70) { out.push(e); return; } const k = keep.get(i); if (!k) { out.push(e); return; } const t = String(k.t).replace(/\s+/g, ' ').trim().split(' ').slice(0, 6).join(' '); if (t.length < 4) { out.push(e); return; } const l = String(k.l || e.lugar || '').trim().slice(0, 80); out.push({ ...e, titulo: t, lugar: l || e.lugar || '', ia: 1 }); });
   return { ev: out, ia: a.motor };
 }
 
@@ -753,6 +753,7 @@ async function agenda(req, res, q, T) {
 
   let iaMotor = ''; if (ev.length && !q.noai) { try { const rd = await redactor(ev, city, hoy); iaMotor = rd.ia; if (rd.ev.length || rd.ia) ev = rd.ev; } catch (e) { } }
   ev = ev.map(e => approx(e, cc[0], cc[1]));
+  if (ev.length && ev.length < stale.length) { const id = e => e.url + '|' + e.ts, ya = new Set(ev.map(id)); ev = ev.concat(stale.filter(e => !ya.has(id(e)))).sort((a, b) => a.ts - b.ts).slice(0, 200); }
   const out = ev.length ? ev : stale; // si hoy no hemos podido, servimos lo último bueno
   const motivo = out.length ? '' : (why[0] || (pg.length ? 'las páginas encontradas no traen actividades con fecha' : 'sin páginas con agenda'));
   if (sbU() && sbK()) {
