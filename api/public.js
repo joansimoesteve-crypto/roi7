@@ -349,9 +349,10 @@ async function plan(req, res) {
       }
       return res.status(200).json({ ok: true, sitios: out, sigue: 'añade &off=' + (off + Math.floor(out.length / 2)) + ' para continuar' });
     }
+    if (q.only) { const o = String(q.only).toLowerCase(); const f = H.filter(h => String(h[0]).toLowerCase().includes(o)); H.length = 0; H.push(...f); }
     const out = [], t0 = Date.now(); // escalonado: tandas de 3 ciudades con pausa, para no chocar con límites de las webs/APIs
     for (let i = 0; i < H.length && Date.now() - t0 < 45000; i += 3) {
-      out.push(...await Promise.all(H.slice(i, i + 3).map(async h => { let r = null; const fake = { setHeader() {}, status() { return this; }, json(j) { r = j; return this; } }; try { await agenda(req, fake, { city: h[0], prov: '', cell: (+h[1]).toFixed(3) + ',' + (+h[2]).toFixed(3), warm: '1' }, T); } catch (e) { r = { error: String(e && e.message || e).slice(0, 80) }; } return { zona: h[0], eventos: r && r.events ? r.events.length : 0, cache: !!(r && r.cache), why: (r && (r.why || r.error)) || '' }; })));
+      out.push(...await Promise.all(H.slice(i, i + 3).map(async h => { let r = null; const fake = { setHeader() {}, status() { return this; }, json(j) { r = j; return this; } }; try { await agenda(req, fake, { city: h[0], prov: '', cell: (+h[1]).toFixed(3) + ',' + (+h[2]).toFixed(3), warm: '1', force: q.force }, T); } catch (e) { r = { error: String(e && e.message || e).slice(0, 80) }; } return { zona: h[0], eventos: r && r.events ? r.events.length : 0, cache: !!(r && r.cache), ia: (r && r.ia) || '', why: (r && (r.why || r.error)) || '' }; })));
       await new Promise(r => setTimeout(r, 1500));
     }
     return res.status(200).json({ ok: true, zonas: out });
@@ -367,6 +368,22 @@ async function plan(req, res) {
       const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM || 'CitizenVoice <onboarding@resend.dev>', to: [to], reply_to: email, subject: 'Demo CitizenVoice · ' + org, html: `<p><b>${esc(nombre)}</b> (${esc(rol)}) · ${esc(org)}</p><p>${esc(email)} ${esc(tel)}</p><p>${esc(msg).replace(/\n/g, '<br>')}</p>` }) });
       return res.status(200).json(r.ok ? { ok: true } : { ok: false, why: 'No se pudo enviar. Inténtalo más tarde.' });
     } catch (e) { return res.status(200).json({ ok: false, why: 'No se pudo enviar. Inténtalo más tarde.' }); }
+  }
+  if (q.plan === 'go') { // enlaces cortos /s/<código>: guardan la URL larga y sirven una vista previa atractiva (Open Graph) para WhatsApp
+    const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    if (req.method === 'POST') {
+      if (db.limited(req, 30)) return res.status(429).json({ ok: false });
+      let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
+      const u = String(b.u || ''); if (!/^\/planes\?(mr|sala|rt)=[A-Za-z0-9_%=.~,;+:-]+$/.test(u) || u.length > 3800) return res.status(400).json({ ok: false });
+      const code = require('crypto').createHash('sha1').update(u).digest('base64url').replace(/[-_]/g, 'x').slice(0, 7);
+      const x = await sb('POST', 'enlaces?on_conflict=code', { code, u, t: T(b.t, 90), d: T(b.d, 200) }, 'resolution=ignore-duplicates,return=minimal');
+      return res.status(200).json({ ok: !!x.ok, code, url: 'https://www.citizenvoice.es/s/' + code });
+    }
+    const c = String(q.c || ''); let r = null;
+    if (/^[A-Za-z0-9]{7}$/.test(c)) { const x = await sb('GET', 'enlaces?select=u,t,d&code=eq.' + c + '&limit=1'); r = Array.isArray(x.j) && x.j[0]; }
+    const dest = r ? r.u : '/planes', t = (r && r.t) || 'Una ruta para hacer juntos', d = (r && r.d) || 'Ábrela y sella cada parada al llegar.', img = 'https://www.citizenvoice.es/og-ruta.png';
+    res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    return res.status(200).send(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(t)}</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${esc(d)}"><meta property="og:type" content="website"><meta property="og:site_name" content="CitizenVoice"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:image" content="${img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://www.citizenvoice.es/s/${esc(c)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${img}"><meta http-equiv="refresh" content="0;url=${esc(dest)}"></head><body style="font-family:system-ui;background:#F7F6F0;color:#234E36;text-align:center;padding:40px"><p>Abriendo tu ruta…</p><p><a href="${esc(dest)}">Si no se abre, pulsa aquí</a></p><script>location.replace(${JSON.stringify(dest).replace(/</g, '\\u003c')})</script></body></html>`);
   }
   if (q.plan === 'qr') { // registro de QR: «Activa tu zona con QR en 3 pasos». Estado pendiente hasta que lo validamos
     if (req.method === 'GET') {
@@ -405,15 +422,9 @@ async function plan(req, res) {
     const sys = `Eres Roi, la guía de planes familiares de CitizenVoice. Tuteas, eres cercano y concreto. Armas un plan para ${T(c.cuando, 20) || 'hoy'} (${T(c.dia, 12)} ${T(c.fecha, 12)}) en ${T(c.ciudad, 60)} ${T(c.provincia, 60)}. Tiempo: ${T(c.tiempo, 40)}${c.lluvia ? ' (llueve: prioriza sitios interiores)' : ''}. Edad de los peques por defecto: ${T(c.edad, 10)}.
 REGLAS: usa SOLO sitios de la lista "lugares" (campo "lugar" = nombre exacto) o actividades de "eventos"; no inventes sitios, precios ni horarios; si no hay horario, di que lo confirmen. Respeta lo que pida la persona (presupuesto, edades, duración, sin coche). Máximo 6 pasos, cada uno con hora aproximada. Si pide algo que no puedes cubrir con la lista, dilo en "resumen" y ofrece lo más parecido.
 Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"10:30","titulo":"","lugar":"","motivo":""}],"consejos":[""]}`;
-    const gr = await gemx({
-      systemInstruction: { parts: [{ text: sys }] },
-      contents: [{ role: 'user', parts: [{ text: 'Petición: ' + msg + '\n\nlugares: ' + JSON.stringify(lugares) + '\neventos: ' + JSON.stringify(eventos) }] }],
-      generationConfig: { temperature: 0.5, responseMimeType: 'application/json' }
-    }, null, { t: 9000, max: 2 });
-    const j = gr.j || null;
-    if (gr.err) { const why = /sin clave/i.test(gr.err) ? 'falta la clave de IA' : /tiempo agotado|abort/i.test(gr.err) ? 'la IA tardó demasiado' : /429|quota|RESOURCE_EXHAUSTED/i.test(gr.err) ? 'sin saldo o cuota de IA agotada' : /403|API key|PERMISSION/i.test(gr.err) ? 'clave de IA no válida' : /404|not found/i.test(gr.err) ? 'modelo de IA no disponible' : 'error de IA'; return res.status(200).json({ ok: false, why }); }
-    const p = j && jparse(gtext(j), /\{[\s\S]*\}/);
-    if (!p || !Array.isArray(p.pasos)) return res.status(200).json({ ok: false, why: 'respuesta no válida' });
+    const ai = await aiJson(sys, 'Petición: ' + msg + '\n\nlugares: ' + JSON.stringify(lugares) + '\neventos: ' + JSON.stringify(eventos), { t: 9000, max: 1200, temp: 0.5 });
+    const p = ai.o;
+    if (!p || !Array.isArray(p.pasos)) { const e = ai.err || ''; const why = /sin clave/i.test(e) ? 'falta la clave de IA' : /tiempo agotado|abort/i.test(e) ? 'la IA tardó demasiado' : /429|quota/i.test(e) ? 'cuota de IA agotada' : /401|403|API key/i.test(e) ? 'clave de IA no válida' : 'respuesta no válida'; return res.status(200).json({ ok: false, why }); }
     const names = new Set(lugares.map(x => x.nombre));
     p.pasos = p.pasos.slice(0, 6).map(s => ({ hora: T(s.hora, 8), titulo: T(s.titulo, 90), lugar: names.has(s.lugar) ? s.lugar : T(s.lugar, 80), motivo: T(s.motivo, 220) }));
     return res.status(200).json({ ok: true, plan: { titulo: T(p.titulo, 90), resumen: T(p.resumen, 300), pasos: p.pasos, consejos: (Array.isArray(p.consejos) ? p.consejos : []).slice(0, 4).map(x => T(x, 160)) } });
