@@ -181,6 +181,7 @@ async function plan(req, res) {
   if (q.plan === 'diag') { // diagnóstico sin secretos: ¿hay clave?, ¿responde Gemini?, ¿funciona la búsqueda de Google?
     const out = { clave: !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY), supabase: !!(sbU() && sbK()) };
     if (q.ia) { const t1 = await gemx({ contents: [{ role: 'user', parts: [{ text: 'Responde solo: ok' }] }] }); out.gemini = t1.err ? t1.err : 'ok (' + t1.model + ')'; } else out.gemini = 'no se consulta (añade &ia=1 para probarlo; solo se usa en el chat con Roi)';
+    if (q.ia) { const g = await groqx([{ role: 'user', content: 'Devuelve este JSON: {"ok":true}' }], { max: 30, t: 6000 }); out.groq = g.err || 'ok'; }
     out.buscador = process.env.SERPER_API_KEY ? 'serper' : process.env.BRAVE_API_KEY ? 'brave' : (process.env.GOOGLE_CSE_KEY && process.env.GOOGLE_CSE_CX) ? 'google-cse' : 'ninguno (solo fuentes curadas de kids_sources; opcional: SERPER_API_KEY gratis)';
     if (sbU() && sbK()) {
       const s1 = await sb('GET', 'kids_sources?select=url,lat,lng&active=eq.true&limit=500'), S1 = Array.isArray(s1.j) ? s1.j : [];
@@ -448,7 +449,7 @@ async function aiJson(system, user, opt) {
   opt = opt || {};
   const g = await groqx([{ role: 'system', content: system }, { role: 'user', content: user }], opt);
   if (g.text) { const o = jparse(g.text, /[\[{][\s\S]*[\]}]/); if (o) return { o, motor: 'groq' }; }
-  const m = await gemx({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: opt.temp == null ? 0.1 : opt.temp, responseMimeType: 'application/json' } }, null, { t: opt.t || 9000, max: 1 });
+  const m = await gemx({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: opt.temp == null ? 0.1 : opt.temp, responseMimeType: 'application/json' } }, null, { t: opt.t || 9000, max: 4 });
   if (m.j) { const o = jparse(gtext(m.j), /[\[{][\s\S]*[\]}]/); if (o) return { o, motor: 'gemini' }; }
   return { o: null, err: g.err || m.err || 'sin respuesta' };
 }
@@ -463,7 +464,7 @@ async function redactorLote(ev, city, hoy) {
   if (!ev.length || !(process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)) return { ev, ia: '' };
   const src = ev.slice(0, 70).map((e, i) => ({ i, t: String(e.titulo).slice(0, 140), l: String(e.lugar || '').slice(0, 80), d: String(e.desc || '').slice(0, 140), f: new Date(e.ts).toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16), c: e.la != null })); 
   const sys = `Eres el redactor jefe de la agenda de planes de ${city} (hoy es ${hoy}). Recibes candidatos extraídos de webs. Para cada uno decide si es un PLAN REAL: una actividad concreta con una fecha y un sitio físico identificable. DESCARTA (ok:false): titulares de artículos o listas ("10 planes para…", "qué hacer en…"), páginas de categorías, noticias, ofertas, cursos sin fecha concreta, eventos online, cosas ya pasadas. Para los válidos reescribe "t" en como máximo 6 palabras, sin mayúsculas gritadas, sin emojis ni nombre de la web, y "l" con el nombre del sitio (lugar o dirección) tal cual aparezca, sin inventarlo. Si no hay sitio físico claro, ok:false. Devuelve SOLO JSON: {"r":[{"i":0,"ok":true,"t":"Taller de cerámica","l":"Mercado de Colón"}]}`;
-  const a = await aiJson(sys, JSON.stringify(src), { t: 11000, max: 3500 });
+  const a = await aiJson(sys, JSON.stringify(src), { t: 11000, max: 1600 });
   const arr = a.o && (Array.isArray(a.o) ? a.o : a.o.r);
   if (!Array.isArray(arr) || !arr.length) return { ev, ia: a.err || '' };
   const keep = new Map(); arr.forEach(x => { if (x && Number.isInteger(x.i) && x.ok === true && x.t) keep.set(x.i, x); });
@@ -482,7 +483,8 @@ async function pickModels(key) {
     if (r.ok) {
       const j = await r.json(), ver = n => (n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
       const L = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name).replace('models/', '')).filter(n => /^gemini-[\d.]+-flash(-\d+)?$/.test(n) || /^gemini-[\d.]+-flash$/.test(n)).filter(n => !/lite|image|tts|live|thinking|exp/.test(n)).sort((x, y) => ver(y) - ver(x));
-      if (L.length) { MODELS = [...new Set(pref.concat(L.slice(0, 3)))]; MODELS_AT = Date.now(); return MODELS; }
+      const lite = (j.models || []).map(m => String(m.name).replace('models/', '')).filter(n => /^gemini-[\d.]+-flash-lite$/.test(n)).sort((x, y) => ver(y) - ver(x));
+      if (L.length) { MODELS = [...new Set(pref.concat([L[0], lite[0], L[1], lite[1], L[2]].filter(Boolean)))]; MODELS_AT = Date.now(); return MODELS; }
     }
   } catch (e) { /* usa la lista de respaldo */ }
   return [...new Set(pref.concat(['gemini-3.8-flash', 'gemini-3-flash', 'gemini-2.5-flash']))];
@@ -750,7 +752,7 @@ async function agenda(req, res, q, T) {
   const out = ev.length ? ev : stale; // si hoy no hemos podido, servimos lo último bueno
   const motivo = out.length ? '' : (why[0] || (pg.length ? 'las páginas encontradas no traen actividades con fecha' : 'sin páginas con agenda'));
   if (sbU() && sbK()) {
-    const rec = ev.length ? { cell, data: ev, updated_at: new Date().toISOString(), fail_at: null, why: null } : { cell, data: row ? row.data : [], updated_at: row ? row.updated_at : new Date(0).toISOString(), fail_at: new Date().toISOString(), why: String(why[0] || motivo).slice(0, 300) };
+    const rec = ev.length ? { cell, data: ev, updated_at: new Date(Date.now() - (q.noai || /^(groq|gemini)$/.test(iaMotor) ? 0 : 7 * 36e5)).toISOString(), fail_at: null, why: null } : { cell, data: row ? row.data : [], updated_at: row ? row.updated_at : new Date(0).toISOString(), fail_at: new Date().toISOString(), why: String(why[0] || motivo).slice(0, 300) };
     await sb('POST', 'kids_agenda?on_conflict=cell', rec, 'resolution=merge-duplicates,return=minimal');
   }
   res.setHeader('Cache-Control', out.length ? 's-maxage=900, stale-while-revalidate=3600' : 'no-store');
