@@ -453,7 +453,13 @@ async function aiJson(system, user, opt) {
   return { o: null, err: g.err || m.err || 'sin respuesta' };
 }
 // «Redactor jefe»: deja solo planes reales (con sitio y hora), titula en ≤6 palabras y descarta artículos/listicles.
-async function redactor(ev, city, hoy) {
+async function redactor(ev, city, hoy) { // en lotes paralelos: si uno falla, los demás salen resumidos
+  const lotes = []; for (let i = 0; i < Math.min(ev.length, 72); i += 24) lotes.push(ev.slice(i, i + 24));
+  const R = await Promise.all(lotes.map(l => redactorLote(l, city, hoy).catch(() => ({ ev: l, ia: '' }))));
+  const ok = R.find(r => r.ia === 'groq' || r.ia === 'gemini') || R[0];
+  return { ev: R.flatMap(r => r.ev).concat(ev.slice(72)), ia: (ok && ok.ia) || '' };
+}
+async function redactorLote(ev, city, hoy) {
   if (!ev.length || !(process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)) return { ev, ia: '' };
   const src = ev.slice(0, 70).map((e, i) => ({ i, t: String(e.titulo).slice(0, 140), l: String(e.lugar || '').slice(0, 80), d: String(e.desc || '').slice(0, 140), f: new Date(e.ts).toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16), c: e.la != null })); 
   const sys = `Eres el redactor jefe de la agenda de planes de ${city} (hoy es ${hoy}). Recibes candidatos extraídos de webs. Para cada uno decide si es un PLAN REAL: una actividad concreta con una fecha y un sitio físico identificable. DESCARTA (ok:false): titulares de artículos o listas ("10 planes para…", "qué hacer en…"), páginas de categorías, noticias, ofertas, cursos sin fecha concreta, eventos online, cosas ya pasadas. Para los válidos reescribe "t" en como máximo 6 palabras, sin mayúsculas gritadas, sin emojis ni nombre de la web, y "l" con el nombre del sitio (lugar o dirección) tal cual aparezca, sin inventarlo. Si no hay sitio físico claro, ok:false. Devuelve SOLO JSON: {"r":[{"i":0,"ok":true,"t":"Taller de cerámica","l":"Mercado de Colón"}]}`;
