@@ -181,7 +181,7 @@ async function plan(req, res) {
   if (q.plan === 'diag') { // diagnóstico sin secretos: ¿hay clave?, ¿responde Gemini?, ¿funciona la búsqueda de Google?
     const out = { clave: !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY), supabase: !!(sbU() && sbK()) };
     if (q.ia) { const t1 = await gemx({ contents: [{ role: 'user', parts: [{ text: 'Responde solo: ok' }] }] }); out.gemini = t1.err ? t1.err : 'ok (' + t1.model + ')'; } else out.gemini = 'no se consulta (añade &ia=1 para probarlo; solo se usa en el chat con Roi)';
-    if (q.ia) { const g = await groqx([{ role: 'user', content: 'Devuelve este JSON: {"ok":true}' }], { max: 30, t: 6000 }); out.groq = g.err || 'ok'; }
+    if (q.ia) { const g = await groqx([{ role: 'user', content: 'Devuelve este JSON: {"ok":true}' }], { max: 400, t: 8000 }); out.groq = g.err || 'ok'; }
     out.buscador = process.env.SERPER_API_KEY ? 'serper' : process.env.BRAVE_API_KEY ? 'brave' : (process.env.GOOGLE_CSE_KEY && process.env.GOOGLE_CSE_CX) ? 'google-cse' : 'ninguno (solo fuentes curadas de kids_sources; opcional: SERPER_API_KEY gratis)';
     if (sbU() && sbK()) {
       const s1 = await sb('GET', 'kids_sources?select=url,lat,lng&active=eq.true&limit=500'), S1 = Array.isArray(s1.j) ? s1.j : [];
@@ -434,12 +434,16 @@ Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"10:30","titulo":
 }
 
 // ───── IA: Groq (rápido, principal) con Gemini de respaldo ─────
+function groqModel() { // Groq retiró los modelos llama-3.x en agosto de 2026
+  const e = process.env.GROQ_MODEL, m = e && !/^llama-3/.test(e) ? e : 'openai/gpt-oss-120b';
+  return /gpt-oss/.test(m) ? { model: m, reasoning_effort: 'low' } : { model: m };
+}
 async function groqx(messages, opt) {
   const key = process.env.GROQ_API_KEY; if (!key) return { err: 'sin clave GROQ_API_KEY' };
   opt = opt || {}; const ac = new AbortController(), tm = setTimeout(() => ac.abort(), opt.t || 9000);
   try {
     const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', signal: ac.signal, headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', messages, temperature: opt.temp == null ? 0.1 : opt.temp, max_tokens: opt.max || 2500, response_format: { type: 'json_object' } }) });
+      body: JSON.stringify({ ...groqModel(), messages, temperature: opt.temp == null ? 0.1 : opt.temp, max_tokens: opt.max || 2500, response_format: { type: 'json_object' } }) });
     if (!r.ok) return { err: 'groq ' + r.status };
     const j = await r.json(); return { text: (((j.choices || [])[0] || {}).message || {}).content || '' };
   } catch (e) { return { err: /abort/i.test(String(e)) ? 'groq: tiempo agotado' : 'groq: ' + String(e.message || e).slice(0, 80) }; } finally { clearTimeout(tm); }
@@ -464,7 +468,7 @@ async function redactorLote(ev, city, hoy) {
   if (!ev.length || !(process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)) return { ev, ia: '' };
   const src = ev.slice(0, 70).map((e, i) => ({ i, t: String(e.titulo).slice(0, 140), l: String(e.lugar || '').slice(0, 80), d: String(e.desc || '').slice(0, 140), f: new Date(e.ts).toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16), c: e.la != null })); 
   const sys = `Eres el redactor jefe de la agenda de planes de ${city} (hoy es ${hoy}). Recibes candidatos extraídos de webs. Para cada uno decide si es un PLAN REAL: una actividad concreta con una fecha y un sitio físico identificable. DESCARTA (ok:false): titulares de artículos o listas ("10 planes para…", "qué hacer en…"), páginas de categorías, noticias, ofertas, cursos sin fecha concreta, eventos online, cosas ya pasadas. Para los válidos reescribe "t" en como máximo 6 palabras, sin mayúsculas gritadas, sin emojis ni nombre de la web, y "l" con el nombre del sitio (lugar o dirección) tal cual aparezca, sin inventarlo. Si no hay sitio físico claro, ok:false. Devuelve SOLO JSON: {"r":[{"i":0,"ok":true,"t":"Taller de cerámica","l":"Mercado de Colón"}]}`;
-  const a = await aiJson(sys, JSON.stringify(src), { t: 11000, max: 1600 });
+  const a = await aiJson(sys, JSON.stringify(src), { t: 20000, max: 2600 });
   const arr = a.o && (Array.isArray(a.o) ? a.o : a.o.r);
   if (!Array.isArray(arr) || !arr.length) return { ev, ia: a.err || '' };
   const keep = new Map(); arr.forEach(x => { if (x && Number.isInteger(x.i) && x.ok === true && x.t) keep.set(x.i, x); });
