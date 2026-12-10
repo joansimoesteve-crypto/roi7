@@ -1,0 +1,9 @@
+CitizenVoice — planes.html (v75)
+=================================
+Cambios integrados en planes.html:
+1. Cabecera unificada con menú único (☰) tanto en móvil como en escritorio; tiempo meteorológico (#wxs) movido junto al botón de compartir en #hl y título corto sin recortes.
+2. Valorar en 3 pasos: eliminados los chips de estado; paso 2 centrado en comentario o dictado por voz con micrófono destacado + botón «Continuar»; paso 3 con los 3 botones de acción (Chatear, Avisarme, Compartir) de igual tamaño.
+3. Retos: tu reto creado en Mi ruta fijado arriba y preseleccionado al entrar; filtros Ocio, Cultura y Gastronomía; Retos de barrio con Parque, Carril bici y Local público.
+4. Retos compartidos (?rt= / ?sala=): apertura directa en Retos sin que el GPS desplace el mapa y sincronización automática del bloque unido en Mi ruta (tanto para quien comparte como para quien abre el enlace).
+5. Mi ruta: icono SVG de cierre centrado (36x36px) en las fichas pendientes.
+6. Roi (cliente): timeout ampliado a 25s, contexto enriquecido (lat, lng, filtros y paradas ya en Mi ruta) y botón «Guardar en Mi ruta» en los planes propuestos.
