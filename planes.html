@@ -457,7 +457,7 @@ body.listmode #toMap{width:54px;height:54px;border-radius:50%;padding:0;justify-
 #ruta .hecha h4 a,#ruta .hecha .meta,#ruta .stp2.hecha div{text-decoration:line-through;opacity:.55}
 #ruta .stp2 button.nm{border:0;cursor:pointer}
 .pt{display:grid;place-items:center}.pt i{width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px #0006}.zaura,.radar{animation:none!important}#list .pc{content-visibility:auto;contain-intrinsic-size:auto 130px}
-#chips .fgs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible!important}#chips .fgs .fg{width:100%;min-width:0;height:38px;padding:0 4px!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12.5px!important}#chips>#wxs{flex-direction:row;justify-content:flex-end;gap:10px;width:100%}#retoC>.rh,#retoC>.rty{display:none!important}#retoC{min-height:0!important;padding-top:14px!important}.rty button[data-ty=mine]{order:-1}.opts>*{min-height:0!important;height:auto!important;padding:8px 4px!important;border-radius:18px!important;gap:2px!important;font-size:12.5px!important}#p-plan .th{flex:none!important;min-height:140px;max-height:45vh}
+#chips .fgs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible!important}#chips .fgs .fg{width:100%;min-width:0;height:38px;padding:0 4px!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12.5px!important}#chips>#wxs{flex-direction:row;justify-content:flex-end;gap:10px;width:100%}#retoC{min-height:0!important;padding-top:14px!important}.rty button[data-ty=mine]{order:-1}.opts>*{min-height:0!important;height:auto!important;padding:8px 4px!important;border-radius:18px!important;gap:2px!important;font-size:12.5px!important}#p-plan .th{flex:none!important;min-height:140px;max-height:45vh}
 .tb,.fg,.vins,.send,.rty button{border-radius:99px!important;font-weight:700!important}.fg.on,.rty button.on,.pop button.on,.tb.pri,.send{background:#139556!important;color:#fff!important}.reto .acts a,#rtGo{background:#139556!important;color:#fff!important;border:0;border-radius:99px;padding:10px 16px!important;height:auto!important;font-weight:700;text-decoration:none}#chips{margin-top:0!important;padding-top:0!important}#prog{position:fixed;top:calc(env(safe-area-inset-top,0px) + 120px);left:10px;right:10px;max-width:440px;margin:auto;z-index:4000;background:#fff;color:#26331f;border-radius:20px;padding:10px;box-shadow:0 8px 24px #0004}#prog div{display:flex;gap:6px;align-items:center;justify-content:space-between}#prog button{border:0;background:#eef2e4;color:#26331f;border-radius:14px;padding:6px;min-width:32px}#prog div+div button{flex:1;min-width:0;font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#prog i{display:block;font-style:normal;font-size:18px;font-weight:800}#prog button.ok{background:#139556;color:#fff}
 #rcRuta,#r3b{display:none!important}#p-plan{display:block!important;margin:12px 0;height:auto!important}#p-plan summary{cursor:pointer;padding:12px 16px;border:1px solid #dbe6d2;border-radius:16px;font-weight:600}#p-plan:not([open])>.chatbox{display:none!important}#p-plan .chatbox{height:auto!important;min-height:0!important}#p-plan .th{max-height:40vh;overflow:auto}
 :root{--nb:calc(60px + env(safe-area-inset-bottom,0px))}
@@ -1146,7 +1146,7 @@ const FL=['vc','pk','inv','prog'];new MutationObserver(m=>m.forEach(r=>r.addedNo
 /* Roi: chat visible desde el avatar */
 const rs=$('roi74'),box=document.querySelector('#p-plan .chatbox');
 rs.querySelector('.x').onclick=()=>rs.classList.remove('show');
-const rb=$('rcRoi');if(rb&&box){rb.addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();rs.appendChild(box);rs.classList.add('show');setTimeout(()=>{const t=$('th');t.scrollTop=t.scrollHeight},50)},true)}
+const rb=null;if(rb&&box){rb.addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();rs.appendChild(box);rs.classList.add('show');setTimeout(()=>{const t=$('th');t.scrollTop=t.scrollHeight},50)},true)}
 $('go').addEventListener('click',e=>{if(S.lat==null){e.stopImmediatePropagation();$('th').insertAdjacentHTML('beforeend','<div class="bub r">Dime primero tu municipio (o pulsa “Cerca de mí”) y te preparo el plan 📍</div>')}},true);
 const _f=window.fetch;window.fetch=function(u,o){if(typeof u==='string'&&u.includes('plan=chat')){const c=new AbortController();setTimeout(()=>c.abort(),25000);o=Object.assign({},o,{signal:c.signal})}return _f.call(this,u,o)};
 }catch(e){console.error('v74',e)}})();
@@ -1230,12 +1230,12 @@ window.barrioProps=function(){
 </script>
 <style>
 #hm74,#hmm74,#rcPlay,#rcRuta,#chips,#stat{display:none!important}
-.hd .tr{display:flex;gap:8px;align-items:center}.hd .tr a,.hd .tr .ins{height:38px;min-width:38px;display:flex;align-items:center;justify-content:center;border-radius:99px;border:0;padding:0 12px;background:#0f7a45;color:#fff;font-weight:700;text-decoration:none}
+.hd .tr{display:flex;gap:8px;align-items:center}.hd .tr .ins{height:38px;min-width:38px;display:flex;align-items:center;justify-content:center;border-radius:99px;border:0;padding:0 12px;background:#0f7a45;color:#fff;font-weight:700;text-decoration:none}
 #mtabs button{background:#0f7a45!important;color:#fff!important}#mtabs button.on{background:#fff!important;color:#0f7a45!important;box-shadow:inset 0 0 0 2px #0f7a45}
-body.listmode .sheet{position:fixed!important;inset:0!important;height:100dvh!important;z-index:4500}body.listmode #toMap{z-index:4600}
+
 #gps.visto{animation:none!important}
 .fld #ahora:not([hidden]){display:flex!important;position:static!important;margin:0 0 0 auto;max-width:34px;overflow:hidden;white-space:nowrap;transition:max-width .6s;flex:none}.fld #ahora.abre{max-width:62%}
-.card .acts,#vc .acts,.leaflet-popup .acts{display:flex!important;flex-wrap:nowrap!important;gap:5px}.acts>.tb,.acts>a,.acts>#rtGo{flex:1 1 auto;min-width:0;white-space:nowrap;justify-content:center;text-align:center;font-size:12px!important;padding:8px 6px!important}
+.card .acts,#vc .acts,.leaflet-popup .acts{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.acts>.tb,.acts>a,.acts>#rtGo{flex:1 1 auto;min-width:0;white-space:nowrap;justify-content:center;text-align:center;font-size:13px!important;padding:10px 6px!important}
 .rty,.opts{display:flex!important;flex-wrap:nowrap!important;gap:5px!important}.rty button,.opts>*{flex:1;min-width:0;font-size:11.5px!important;padding:6px 3px!important;white-space:nowrap}
 .hl .flb{border:0;background:#eef2e4;border-radius:99px;width:38px;height:38px;flex:none}.hl #wxs{font-size:11px;flex-direction:row;gap:6px}
 #flt .pop{display:flex!important;position:static!important;flex-wrap:wrap;gap:5px;box-shadow:none;margin:4px 0 8px;padding:0}#flt .pop button{width:auto}#flt{max-height:70dvh;overflow:auto}
@@ -1250,17 +1250,17 @@ const el=(t,h,id)=>{const d=document.createElement(t);if(id)d.id=id;d.innerHTML=
 const nombre=()=>{const i=el('input','');i.placeholder='Dime tu nombre para verte en el mapa';i.maxLength=20;i.value=ls.get('roi_nick')||'';i.oninput=()=>ls.set('roi_nick',i.value.trim());return i};
 // cabecera: contacto e instalar
 const tr=document.querySelector('.hd .tr'),ins=el('button','Instalar');ins.type='button';ins.className='ins';
-ins.onclick=()=>{if(DIP){DIP.prompt();DIP=null}else toast('En el menú del navegador elige «Añadir a pantalla de inicio»')};
-const tel=el('a','📞');tel.href='/empresas.html#empresas';tel.setAttribute('aria-label','Contacto');tr.append(tel,ins);
+ins.onclick=()=>{location.href='/#instalar'};
+const tel=el('a','<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.25 1z"/></svg>');tel.className='phn';tel.href='/empresas.html#empresas';tel.setAttribute('aria-label','Contacto');tr.append(tel,ins);
 // bienvenida
-window.hola=()=>{if(sessionStorage.getItem('roi_hola')||$('pk'))return;sessionStorage.setItem('roi_hola','1');const d=el('div','<b>Hola, soy Roi 👋</b><div>Toca un sitio en el mapa, busca una experiencia o reto y valora en 20 segundos.</div><button type="button">Empezar</button>','hola');d.insertBefore(nombre(),d.lastChild);d.lastChild.onclick=()=>d.remove();document.body.append(d)};
+window.hola=()=>{if(ls.get('roi_hola')||$('pk')||$('hola'))return;ls.set('roi_hola','1');const d=el('div','<b>Hola, soy Roi 👋</b><div>Toca un sitio en el mapa, busca una experiencia o reto y valora en 20 segundos.</div><button type="button">Empezar</button>','hola');if(!ls.get('roi_nick'))d.insertBefore(nombre(),d.lastChild);d.lastChild.onclick=()=>d.remove();document.body.append(d)};
 // avatar: nombre, chico/chica y ánimo
-const r=$('rcRoi'),r0=r.onclick;r.onclick=e=>{r0(e);const p=$('avp');if(p)p.prepend(nombre())};
+const r=$('rcRoi'),r0=r.onclick;r.onclick=e=>{r0(e);const p=$('avp');if(p)p.prepend(ls.get('roi_nick')?el('b','Hola, '+esc(ls.get('roi_nick'))+' 👋'):nombre())};
 // áreas: solo con 20 puntos y una por visita
 radarZ=()=>{};const z0=zoneCheck;zoneCheck=m=>{if(S.enRuta)return z0(m);if(parseInt($('pts').textContent.replace(/\D/g,'')||0)<20||sessionStorage.getItem('roi_z1'))return;z0(m);if($('pk'))sessionStorage.setItem('roi_z1','1')};
 // buscador
 const g=$('gps');g.addEventListener('click',()=>g.classList.add('visto'));setInterval(()=>{if(g.classList.contains('visto'))g.classList.remove('hop2')},500);
-const ah=$('ahora');document.querySelector('.fld').append(ah);const abre=()=>{ah.classList.add('abre');setTimeout(()=>ah.classList.remove('abre'),8000)};setTimeout(abre,4000);setInterval(abre,60000);
+const ah=$('ahora');document.querySelector('.fld').append(ah);const abre=()=>{ah.classList.add('abre');setTimeout(()=>ah.classList.remove('abre'),8000)};
 $('rcList').onclick=()=>{document.body.classList.add('listmode');setH('full')};
 // filtros en un solo botón
 const filtros=()=>{if($('flt')){$('flt').remove();return}let d=window.FLT;if(!d){d=window.FLT=el('div','','flt');[['Soy','whos'],['Edad','ages'],['Precio','prs'],['Tipo','types']].forEach(([n,id])=>d.append(el('b',n),$(id)));const ok=el('button','Ver resultados');ok.type='button';ok.onclick=()=>d.remove();d.append(ok);d.addEventListener('click',e=>{e.stopPropagation();if(e.target!==ok)setTimeout(()=>{render();drawMap()},0)})}document.body.append(d)};
@@ -1273,10 +1273,21 @@ const leer=k=>{try{return JSON.parse(ls.get(k)||'null')}catch(e){return null}};
 const empezar=R=>{if(!R)return;ls.set('roi_act',JSON.stringify(R));TOCADO=true;quitaPin();closeVote();S.rtype='mine';ls.set('roi_mine',JSON.stringify(R));S.reto=R;tab('retos');document.body.classList.remove('listmode','voting');S.mapMode='reto';S.enRuta=true;setH('peek');progreso();setTimeout(()=>{if(!map)return;map.invalidateSize();map.fitBounds(L.latLngBounds(R.stops.map(x=>[x.la,x.lo])).pad(.35));drawMap()},350)};
 document.addEventListener('click',e=>{if(e.target.closest('#rtGo')){e.stopPropagation();e.preventDefault();empezar(S.reto)}},true);
 const tarjeta=(R,txt)=>{const d=el('div','<b>🏆 '+esc(R.t||R.titulo)+'</b><div>'+R.stops.map((x,i)=>(i+1)+'. '+esc(x.n)).join('<br>')+'</div><button type="button">'+txt+'</button>');d.className='inv';d.querySelector('button').onclick=()=>empezar(R);return d};
-const b0=bienvenida;bienvenida=R=>{ls.set('roi_inv',JSON.stringify(R));b0(R);const b=$('pk').querySelector('button');b.onclick=()=>empezar(R)};
+bienvenida=R=>{ls.set('roi_inv',JSON.stringify(R));if($('hola'))$('hola').remove();const d=el('div','<b>Hola, soy Roi 👋</b><div>Te han retado a «'+esc(R.t||R.titulo)+'»</div><ol>'+R.stops.map(x=>'<li>'+esc(x.n)+'</li>').join('')+'</ol><button type="button">▶ Empezar reto</button><a href="#">Ahora no</a>','hola');d.querySelector('button').onclick=()=>{d.remove();empezar(R)};d.querySelector('a').onclick=e=>{e.preventDefault();d.remove()};document.body.append(d)};
 const n0=render;render=(...a)=>{n0(...a);const R=leer('roi_inv'),rt=$('rt');document.querySelectorAll('.inv.top').forEach(x=>x.remove());if(R&&rt&&S.tb==='retos'){const c=tarjeta(R,'▶ Iniciar reto');c.classList.add('top');rt.prepend(c)}};
-const u0=rutaR;rutaR=()=>{u0();const R=leer('roi_act');if(R)$('ruta').prepend(tarjeta(R,'▶ Continuar ruta activa'))};
+const u0=rutaR;rutaR=()=>{u0();const vistos=new Set(),L1=['roi_act','roi_inv','roi_mine'].map(leer).filter(R=>R&&R.stops&&!vistos.has(R.id)&&vistos.add(R.id));$('ruta').prepend(...L1.map((R,i)=>{const act=leer('roi_act'),on=act&&act.id===R.id,c=tarjeta(R,on?'▶ Continuar':'▶ Iniciar');if(on)c.prepend(el('small','● Activa en Mi ruta'));return c}))};
+// botón Lista: pantalla completa bajo la cabecera
+const pill=$('pill74');pill.onclick=()=>{const abrir=!document.body.classList.contains('listmode');document.documentElement.style.setProperty('--hdh',document.querySelector('.hd').offsetHeight+'px');document.body.classList.toggle('listmode',abrir);setH(abrir?'full':'peek');pill.textContent=abrir?'🗺️ Mapa':'☰ Lista'};
 })();
 </script>
+<style>.phn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#e3f3e8;color:#0f8a5a;text-decoration:none}
+.inv{background:#e8f6ee!important;color:#14532d!important;box-shadow:0 0 0 2px #0f7a45,0 8px 22px #0f7a4555;margin:2px 2px 14px}.inv small{display:block;font-weight:800}.inv button{background:#0f7a45!important;color:#fff!important}
+#hola ol{margin:8px 0 12px;padding-left:20px}#hola a{display:block;text-align:center;margin-top:10px;color:#667}
+#avp{position:fixed!important;top:auto!important;left:10px!important;right:10px!important;bottom:calc(var(--nb,0px) + 10px)!important;width:auto!important;max-width:440px;margin:auto;z-index:5002!important}
+.fld #ahora:not([hidden]){max-width:none!important;overflow:visible;transition:none;background:none;box-shadow:none;border:0;padding:0}
+#ahora #tkt,#ahora #tgo,#ahora #tl>i{display:none!important}#ahora #tl{display:flex;flex-direction:column;align-items:center;gap:0;background:none;border:0;padding:0 4px}
+#ahora #tl .lt{display:block!important;order:2;font-size:9px;font-weight:800;color:#0f7a45;animation:parp 1.4s infinite}#tf0:empty::before{content:'🙂'}@keyframes parp{50%{opacity:.25}}
+@media(max-width:999px){#mtabs,#rc{display:none!important}body.listmode .sheet{position:fixed!important;left:0!important;right:0!important;top:var(--hdh,60px)!important;bottom:var(--nb)!important;height:auto!important;z-index:1000}body.listmode #pill74{display:block!important;z-index:1100}body.listmode #toMap{display:none!important}}
+</style>
 </body>
 </html>
