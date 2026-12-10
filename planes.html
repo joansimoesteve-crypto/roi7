@@ -826,7 +826,7 @@ function r3Apply(){const v=r3Get();S.type=v.what===1?'cul':v.what===2?'eat':'all
 function r3Ui(){const b=$('r3b');if(!b)return;const v=r3Get();b.innerHTML=Object.keys(R3).map(k=>'<div class="q">'+R3Q[k]+'</div><div class="pp3">'+R3[k].map((t,i)=>'<button type="button" data-k="'+k+'" data-i="'+i+'" class="'+(v[k]===i?'on':'')+'">'+t+'</button>').join('')+'</div>').join('')+'<button type="button" id="r3go">Crear mi ruta de 3 paradas</button><div id="r3out"></div>';b.onclick=e=>{const x=e.target.closest('[data-k]');if(!x)return;const v=r3Get();v[x.dataset.k]=v[x.dataset.k]===+x.dataset.i?undefined:+x.dataset.i;ls.set('roi_r3',JSON.stringify(v));r3Ui();r3Apply()};$('r3go').onclick=r3Route}
 function r3Route(){const o=$('r3out');if(S.lat==null){o.innerHTML='<p>Elige primero tu ciudad.</p>';return}const L=visible().filter(x=>x.name&&!x.anon),A=L.find(x=>!CATS[x.k].eat)||L[0],ev=evAll().filter(e=>e.la!=null).sort((a,b)=>km(S.lat,S.lng,a.la,a.lo)-km(S.lat,S.lng,b.la,b.lo)||(a.ts||0)-(b.ts||0))[0]||evAll()[0],ar=cofresAll().map(c=>({...c,d:km(S.lat,S.lng,c.la,c.lo)*1000})).sort((a,b)=>a.d-b.d)[0];const st=[];if(A)st.push({t:'Valora un sitio',n:A.name,s:CATS[A.k].n+' · a '+dist(A.d),la:A.la,lo:A.lo});if(ev)st.push({t:'Plan de hoy',n:ev.titulo,s:esc(whenTxt(ev))+(ev.lugar?' · '+esc(ev.lugar):''),la:ev.la,lo:ev.lo});if(ar)st.push({t:'Área con ventaja',n:ar.t,s:'a '+dist(ar.d),la:ar.la,lo:ar.lo});o.innerHTML=st.length?st.map((x,i)=>'<div class="st3"><span class="n">'+(i+1)+'</span><div><small>'+x.t+'</small><b>'+esc(x.n)+'</b><small>'+x.s+'</small>'+(x.la!=null?'<br><a data-i="'+i+'">Ver en el mapa</a>':'')+'</div></div>').join(''):'<p>Aún no hay sitios cerca. Prueba otra zona.</p>';o.querySelectorAll('a[data-i]').forEach(a=>a.onclick=()=>{const x=st[+a.dataset.i];if(map){setH('peek');map.flyTo([x.la,x.lo],17)}})}
 
-function r3Onboard(){const hoy=dayKey(Date.now());if(ls.get('roi_fd')===hoy||$('vc')||$('pk'))return;
+function r3Onboard(){setTimeout(hola,0)}function r3Old(){const hoy=dayKey(Date.now());if(ls.get('roi_fd')===hoy||$('vc')||$('pk'))return;
 const d=document.createElement('div');d.id='vc';d.dataset.hi=1;d.innerHTML='<div class="vh"><div class="vt"><b>¿Cómo te sientes hoy?</b><small>Toca una carita</small></div><button type="button" class="vx" aria-label="Cerrar">✕</button></div><div class="vf"></div>';
 d.querySelector('.vx').onclick=()=>{ls.set('roi_fd',hoy);d.remove()};
 FEEL.forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',n);b.innerHTML=faceH(i+1,44);b.onclick=()=>{ls.set('roi_fc',String(i));ls.set('roi_fd',hoy);avShow();d.querySelector('small').textContent='¡Anotado! 💚';setTimeout(()=>d.remove(),900)};d.querySelector('.vf').append(b)});
@@ -1074,7 +1074,7 @@ function bubblePlace(name,la,lo,it){openVote({name,la,lo,type:'place',tipo:(it&&
 const WEBFB=[['Hacienda','sede.agenciatributaria.gob.es'],['DGT','sede.dgt.gob.es'],['Seguridad Social','sede.seg-social.gob.es']],WEBMUN=[[39.4699,-0.3763,9,[['Ayto. València','valencia.es'],['VisitValència','visitvalencia.com'],['EMT València','emtvalencia.es']]],[38.9680,-0.1850,6,[['Ayto. Gandia','gandia.es']]]];
 async function loadWebs(){if(S.lat==null)return;const k=S.lat.toFixed(2)+','+S.lng.toFixed(2);if(S.webK===k)return;S.webK=k;let L=[];const m=WEBMUN.find(z=>km(S.lat,S.lng,z[0],z[1])<=z[2]);if(m)m[3].forEach(x=>L.push(x));S.webs=L.concat(WEBFB).slice(0,5);websAppend();try{const r=await fetch('/api/near?webs='+S.lat.toFixed(4)+','+S.lng.toFixed(4)),j=await r.json();const W=((j&&j.webs)||[]).map(w=>[String(w.n||w.d).slice(0,28),w.d]);const seen=new Set();S.webs=L.concat(W,WEBFB).filter(x=>x[1]&&!seen.has(x[1])&&seen.add(x[1])).slice(0,5);websAppend()}catch(e){}}
 function websAppend(){const el=$('list');if(!el||!S.webs||!S.webs.length||el.querySelector('.web'))return;const b=document.createElement('div');b.className='web';b.innerHTML='<h5>🌐 Webs de tu zona · valora cómo funcionan</h5>';S.webs.forEach(([n,d])=>{const r=document.createElement('div');r.className='wi';r.innerHTML='<b></b><a target="_blank" rel="noopener">Abrir</a><button type="button">Valorar</button>';r.querySelector('b').innerHTML=esc(n)+'<small>'+esc(d)+'</small>';r.querySelector('a').href='https://'+d;r.querySelector('button').onclick=()=>faceSheet(d,null,null,{web:'https://'+d,q:'¿Qué tal funciona esta web?'},false);b.append(r)});el.append(b)}
-function aytoCard(){const d=document.createElement('div'),c=S.city;d.className='card ayto';d.innerHTML='<div class="ah"><span class="ab">🏛️</span><div><b></b><small>Tu opinión llega a quien gestiona la ciudad</small></div></div><p>Valora cómo funciona tu ciudad: limpieza, transporte, ocio, trámites… cualquier cosa cuenta.</p><div class="acts"><button class="tb pri" type="button" data-v>Valorar mi ciudad</button><a class="tb" href="/ayuntamientos" target="_blank" rel="noopener">Soy del ayuntamiento</a></div>';d.querySelector('b').textContent='Reto del Ayuntamiento · '+c;d.querySelector('[data-v]').onclick=()=>faceSheet('Ayuntamiento de '+c,S.lat,S.lng,{web:'',q:'¿Qué tal funciona tu ciudad?'},false);return d}
+function aytoCard(){const d=document.createElement('div'),c=S.city;d.className='card ayto';d.innerHTML='<div class="ah"><span class="ab">🏛️</span><div><b></b><small>Tu opinión llega a quien gestiona la ciudad</small></div></div><p>Valora cómo funciona tu ciudad: limpieza, transporte, ocio, trámites… cualquier cosa cuenta.</p><div class="acts"><button class="tb pri" type="button" data-v>Valorar mi ciudad</button><a class="tb" href="/empresas.html#empresas">Soy del ayuntamiento</a></div>';d.querySelector('b').textContent='Reto del Ayuntamiento · '+c;d.querySelector('[data-v]').onclick=()=>faceSheet('Ayuntamiento de '+c,S.lat,S.lng,{web:'',q:'¿Qué tal funciona tu ciudad?'},false);return d}
 const ZT=['Participación vecinal','Diversión y Cápsula','Cultura y Planes hoy'],ZC={'Participación vecinal':'#10B981','Diversión y Cápsula':'#F59E0B','Cultura y Planes hoy':'#3B82F6'};const ZP={'Participación vecinal':'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>','Diversión y Cápsula':'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M17 5h4"/>','Cultura y Planes hoy':'<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l9 5H3z"/>'};function zIc(t,sz){return '<svg viewBox="0 0 24 24" width="'+(sz||14)+'" height="'+(sz||14)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ZP[t]||ZP['Diversión y Cápsula'])+'</svg>'}
 function zTag(c){if(c.tag)return c.tag;let h=0;String(c.id||c.t||'').split('').forEach(ch=>h=(h*31+ch.charCodeAt(0))>>>0);return ZT[h%3]}
 function cofresList(rt){const L=cofresAll().map(c=>({...c,d:km(S.me?S.me[0]:S.lat,S.me?S.me[1]:S.lng,c.la,c.lo)*1000})).sort((a,b)=>a.d-b.d);if(!L.length){rt.insertAdjacentHTML('beforeend','<div class="card">Aún no hay cofres en esta zona. En cuanto cargue la zona aparecerán 3 cofres secretos de la semana.</div>');return}L.forEach(c=>{const d=document.createElement('div');d.className='card pc';d.style.setProperty('--c',ZC[zTag(c)]||'#f0a500');d.innerHTML='<div class="ic" style="color:'+(ZC[zTag(c)]||'#f0a500')+'">'+zIc(zTag(c),24)+'</div><div class="bd"><h4>'+esc(c.t)+'</h4><div class="meta">'+zTag(c)+' · a '+dist(c.d)+(abierto(c.id)?' · ya abierto':'')+'</div><div class="dsc">'+esc(c.p||'')+'</div><div class="acts"><button class="tb" type="button" data-ver>Ver en el mapa</button><button class="tb sv" type="button" data-ab>Abrir (estoy aquí)</button></div></div>';d.querySelector('[data-ver]').onclick=()=>{if(map)map.flyTo([c.la,c.lo],17);setH('peek')};d.querySelector('[data-ab]').onclick=()=>cofreModal(c);rt.append(d)})}
@@ -1227,6 +1227,56 @@ window.barrioProps=function(){
  paint();return d;
 };
 }catch(e){console.error('v75b',e)}})();
+</script>
+<style>
+#hm74,#hmm74,#rcPlay,#rcRuta,#chips,#stat{display:none!important}
+.hd .tr{display:flex;gap:8px;align-items:center}.hd .tr a,.hd .tr .ins{height:38px;min-width:38px;display:flex;align-items:center;justify-content:center;border-radius:99px;border:0;padding:0 12px;background:#0f7a45;color:#fff;font-weight:700;text-decoration:none}
+#mtabs button{background:#0f7a45!important;color:#fff!important}#mtabs button.on{background:#fff!important;color:#0f7a45!important;box-shadow:inset 0 0 0 2px #0f7a45}
+body.listmode .sheet{position:fixed!important;inset:0!important;height:100dvh!important;z-index:4500}body.listmode #toMap{z-index:4600}
+#gps.visto{animation:none!important}
+.fld #ahora:not([hidden]){display:flex!important;position:static!important;margin:0 0 0 auto;max-width:34px;overflow:hidden;white-space:nowrap;transition:max-width .6s;flex:none}.fld #ahora.abre{max-width:62%}
+.card .acts,#vc .acts,.leaflet-popup .acts{display:flex!important;flex-wrap:nowrap!important;gap:5px}.acts>.tb,.acts>a,.acts>#rtGo{flex:1 1 auto;min-width:0;white-space:nowrap;justify-content:center;text-align:center;font-size:12px!important;padding:8px 6px!important}
+.rty,.opts{display:flex!important;flex-wrap:nowrap!important;gap:5px!important}.rty button,.opts>*{flex:1;min-width:0;font-size:11.5px!important;padding:6px 3px!important;white-space:nowrap}
+.hl .flb{border:0;background:#eef2e4;border-radius:99px;width:38px;height:38px;flex:none}.hl #wxs{font-size:11px;flex-direction:row;gap:6px}
+#flt .pop{display:flex!important;position:static!important;flex-wrap:wrap;gap:5px;box-shadow:none;margin:4px 0 8px;padding:0}#flt .pop button{width:auto}#flt{max-height:70dvh;overflow:auto}
+#flt,#hola{position:fixed;left:10px;right:10px;bottom:10px;max-width:440px;margin:auto;z-index:5002;background:#fff;color:#26331f;border-radius:20px;padding:16px;box-shadow:0 12px 40px #0005}
+#hola input,#avp input{width:100%;box-sizing:border-box;font-size:16px;padding:10px 14px;margin:10px 0;border:1.5px solid #cfd6c2;border-radius:99px}
+#hola button,#flt>button,.inv button{width:100%;border:0;border-radius:99px;padding:12px;background:#0f7a45;color:#fff;font-weight:800}
+.inv{background:#0f7a45;color:#fff;border-radius:18px;padding:14px;margin:0 0 10px}.inv button{background:#fff;color:#0f7a45;margin-top:8px}
+</style>
+<script>
+(()=>{
+const el=(t,h,id)=>{const d=document.createElement(t);if(id)d.id=id;d.innerHTML=h;return d};
+const nombre=()=>{const i=el('input','');i.placeholder='Dime tu nombre para verte en el mapa';i.maxLength=20;i.value=ls.get('roi_nick')||'';i.oninput=()=>ls.set('roi_nick',i.value.trim());return i};
+// cabecera: contacto e instalar
+const tr=document.querySelector('.hd .tr'),ins=el('button','Instalar');ins.type='button';ins.className='ins';
+ins.onclick=()=>{if(DIP){DIP.prompt();DIP=null}else toast('En el menú del navegador elige «Añadir a pantalla de inicio»')};
+const tel=el('a','📞');tel.href='/empresas.html#empresas';tel.setAttribute('aria-label','Contacto');tr.append(tel,ins);
+// bienvenida
+window.hola=()=>{if(sessionStorage.getItem('roi_hola')||$('pk'))return;sessionStorage.setItem('roi_hola','1');const d=el('div','<b>Hola, soy Roi 👋</b><div>Toca un sitio en el mapa, busca una experiencia o reto y valora en 20 segundos.</div><button type="button">Empezar</button>','hola');d.insertBefore(nombre(),d.lastChild);d.lastChild.onclick=()=>d.remove();document.body.append(d)};
+// avatar: nombre, chico/chica y ánimo
+const r=$('rcRoi'),r0=r.onclick;r.onclick=e=>{r0(e);const p=$('avp');if(p)p.prepend(nombre())};
+// áreas: solo con 20 puntos y una por visita
+radarZ=()=>{};const z0=zoneCheck;zoneCheck=m=>{if(S.enRuta)return z0(m);if(parseInt($('pts').textContent.replace(/\D/g,'')||0)<20||sessionStorage.getItem('roi_z1'))return;z0(m);if($('pk'))sessionStorage.setItem('roi_z1','1')};
+// buscador
+const g=$('gps');g.addEventListener('click',()=>g.classList.add('visto'));setInterval(()=>{if(g.classList.contains('visto'))g.classList.remove('hop2')},500);
+const ah=$('ahora');document.querySelector('.fld').append(ah);const abre=()=>{ah.classList.add('abre');setTimeout(()=>ah.classList.remove('abre'),8000)};setTimeout(abre,4000);setInterval(abre,60000);
+$('rcList').onclick=()=>{document.body.classList.add('listmode');setH('full')};
+// filtros en un solo botón
+const filtros=()=>{if($('flt')){$('flt').remove();return}let d=window.FLT;if(!d){d=window.FLT=el('div','','flt');[['Soy','whos'],['Edad','ages'],['Precio','prs'],['Tipo','types']].forEach(([n,id])=>d.append(el('b',n),$(id)));const ok=el('button','Ver resultados');ok.type='button';ok.onclick=()=>d.remove();d.append(ok);d.addEventListener('click',e=>{e.stopPropagation();if(e.target!==ok)setTimeout(()=>{render();drawMap()},0)})}document.body.append(d)};
+// $() no encuentra los filtros mientras el panel está cerrado
+const q0=document.getElementById.bind(document);document.getElementById=id=>q0(id)||(window.FLT&&FLT.querySelector('#'+CSS.escape(id)));
+const h0=hero;hero=()=>{h0();const h=$('hl'),b=el('button','⚙️');b.type='button';b.className='flb';b.setAttribute('aria-label','Filtros');b.onclick=e=>{e.stopPropagation();filtros()};h.insertBefore(b,h.querySelector('.shr'))};
+// retos: gastronómica, invitación anclada y arranque sin velo
+RTY.gas={e:'🍽️',n:'Gastro',t:'Ruta gastronómica',c:['rest','cafe','bar','ice','fast']};
+const leer=k=>{try{return JSON.parse(ls.get(k)||'null')}catch(e){return null}};
+const empezar=R=>{if(!R)return;ls.set('roi_act',JSON.stringify(R));TOCADO=true;quitaPin();closeVote();S.rtype='mine';ls.set('roi_mine',JSON.stringify(R));S.reto=R;tab('retos');document.body.classList.remove('listmode','voting');S.mapMode='reto';S.enRuta=true;setH('peek');progreso();setTimeout(()=>{if(!map)return;map.invalidateSize();map.fitBounds(L.latLngBounds(R.stops.map(x=>[x.la,x.lo])).pad(.35));drawMap()},350)};
+document.addEventListener('click',e=>{if(e.target.closest('#rtGo')){e.stopPropagation();e.preventDefault();empezar(S.reto)}},true);
+const tarjeta=(R,txt)=>{const d=el('div','<b>🏆 '+esc(R.t||R.titulo)+'</b><div>'+R.stops.map((x,i)=>(i+1)+'. '+esc(x.n)).join('<br>')+'</div><button type="button">'+txt+'</button>');d.className='inv';d.querySelector('button').onclick=()=>empezar(R);return d};
+const b0=bienvenida;bienvenida=R=>{ls.set('roi_inv',JSON.stringify(R));b0(R);const b=$('pk').querySelector('button');b.onclick=()=>empezar(R)};
+const n0=render;render=(...a)=>{n0(...a);const R=leer('roi_inv'),rt=$('rt');document.querySelectorAll('.inv.top').forEach(x=>x.remove());if(R&&rt&&S.tb==='retos'){const c=tarjeta(R,'▶ Iniciar reto');c.classList.add('top');rt.prepend(c)}};
+const u0=rutaR;rutaR=()=>{u0();const R=leer('roi_act');if(R)$('ruta').prepend(tarjeta(R,'▶ Continuar ruta activa'))};
+})();
 </script>
 </body>
 </html>
