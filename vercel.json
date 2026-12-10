@@ -9,6 +9,10 @@
       "destination": "/land.html"
     },
     {
+      "source": "/s/:c",
+      "destination": "/api/public?plan=go&c=:c"
+    },
+    {
       "source": "/planes",
       "destination": "/planes.html"
     },
