@@ -181,12 +181,11 @@ async function plan(req, res) {
   if (q.plan === 'diag') { // diagnóstico sin secretos: ¿hay clave?, ¿responde Gemini?, ¿funciona la búsqueda de Google?
     const out = { clave: !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY), supabase: !!(sbU() && sbK()) };
     if (q.ia) { const t1 = await gemx({ contents: [{ role: 'user', parts: [{ text: 'Responde solo: ok' }] }] }); out.gemini = t1.err ? t1.err : 'ok (' + t1.model + ')'; } else out.gemini = 'no se consulta (añade &ia=1 para probarlo; solo se usa en el chat con Roi)';
-    if (q.ia) { const g = await groqx([{ role: 'user', content: 'Devuelve este JSON: {"ok":true}' }], { max: 400, t: 8000 }); out.groq = g.err || 'ok'; }
     out.buscador = process.env.SERPER_API_KEY ? 'serper' : process.env.BRAVE_API_KEY ? 'brave' : (process.env.GOOGLE_CSE_KEY && process.env.GOOGLE_CSE_CX) ? 'google-cse' : 'ninguno (solo fuentes curadas de kids_sources; opcional: SERPER_API_KEY gratis)';
     if (sbU() && sbK()) {
       const s1 = await sb('GET', 'kids_sources?select=url,lat,lng&active=eq.true&limit=500'), S1 = Array.isArray(s1.j) ? s1.j : [];
       out.fuentes_total = s1.ok ? S1.length : 'error leyendo kids_sources (¿SQL v21 ejecutado?)'; out.fuentes_cerca_de_valencia = S1.filter(x => kmd(39.47, -0.38, +x.lat, +x.lng) <= 40).length;
-      const s2 = await sb('GET', 'kids_agenda?select=cell,updated_at,fail_at,why,data&cell=not.like.sites*&cell=not.like.venue*&order=updated_at.desc&limit=15'); out.agenda_guardada = Array.isArray(s2.j) ? s2.j.map(x => ({ zona: x.cell, eventos: Array.isArray(x.data) ? x.data.length : 0, con_ia: Array.isArray(x.data) ? x.data.filter(e => e && e.ia).length : 0, actualizada: x.updated_at, fallo: x.why || null })) : 'error leyendo kids_agenda (¿SQL v21 ejecutado?)';
+      const s2 = await sb('GET', 'kids_agenda?select=cell,updated_at,fail_at,why,data&cell=not.like.sites*&cell=not.like.venue*&order=updated_at.desc&limit=15'); out.agenda_guardada = Array.isArray(s2.j) ? s2.j.map(x => ({ zona: x.cell, eventos: Array.isArray(x.data) ? x.data.length : 0, actualizada: x.updated_at, fallo: x.why || null })) : 'error leyendo kids_agenda (¿SQL v21 ejecutado?)';
     }
     return res.status(200).json(out);
   }
@@ -414,6 +413,66 @@ async function plan(req, res) {
     if (!a.o || Array.isArray(a.o)) return res.status(200).json({ ok: false, why: 'La IA no ha podido resumirlo ahora.' });
     const o = a.o; return res.status(200).json({ ok: true, motor: a.motor, pulso: { resumen: T(o.resumen, 400), tono: T(o.tono, 12), positivo: T(o.positivo, 200), prioridades: (Array.isArray(o.prioridades) ? o.prioridades : []).slice(0, 4).map(x => ({ tema: T(x.tema, 80), por_que: T(x.por_que, 200), accion: T(x.accion, 200), urgencia: T(x.urgencia, 8) })) } });
   }
+  if (q.plan === 'areaai' && req.method === 'POST') { // «Crea mi área escribiendo»: la IA convierte una frase en la configuración de un Área Digital (el cliente la revisa antes de guardar)
+    if (db.limited(req, 10)) return res.status(429).json({ ok: false, why: 'Demasiadas peticiones. Espera un minuto.' });
+    let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
+    const text = T(b.text, 800); if (text.length < 8) return res.status(200).json({ ok: false, why: 'Cuéntame un poco más qué quieres montar.' });
+    const now = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16).replace(' ', 'T');
+    const sys = AREA_SYS.replace('{{now}}', now);
+    const a = await aiJson(sys, text, { t: 12000, max: 1400, temp: 0.2 });
+    if (!a.o || Array.isArray(a.o)) return res.status(200).json({ ok: false, why: 'La IA no ha podido ahora. Inténtalo de nuevo o crea el área a mano.' });
+    const o = a.o, f = cleanF(o.funciones), on = Object.keys(f);
+    if (!on.length) return res.status(200).json({ ok: false, why: 'No he visto ninguna función clara. Prueba con algo como «cupón 2x1 y un muro de mensajes».' });
+    return res.status(200).json({ ok: true, motor: a.motor, area: { nombre: T(o.nombre, 120), lugar: T(o.lugar, 160), radio: Math.min(500, Math.max(5, Math.round(+o.radio) || 30)), f, sch: cleanSch(o.bloques, on), faltan: missing(f) } });
+  }
+  if (q.plan === 'agentprop') { // agente proactivo: lee los planes reales de la zona y propone Áreas Digitales listas para revisar y activar
+    const city = T(q.city, 80), la = +q.lat, lo = +q.lng; if (!city || !isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false });
+    if (db.limited(req, 12)) return res.status(429).json({ ok: false, why: 'Demasiadas peticiones.' });
+    const ck = city.toLowerCase() + '|' + new Date().toISOString().slice(0, 13); AGP = AGP || new Map(); if (AGP.has(ck) && !q.force) return res.status(200).json(AGP.get(ck));
+    const cell = (Math.round(la / .15) * .15).toFixed(2) + ',' + (Math.round(lo / .15) * .15).toFixed(2); let ev = [];
+    const fake = { setHeader() { }, status() { return this; }, json(j) { ev = (j && j.events) || []; return this; } };
+    try { await Promise.race([agenda(req, fake, { city, prov: '', cell }, T), new Promise(r => setTimeout(r, 24000))]); } catch (e) { }
+    const now = Date.now(), L = ev.filter(e => e && e.titulo && isFinite(e.ts) && e.ts > now - 36e5 && e.ts < now + 30 * 864e5 && e.lugar).sort((x, y) => x.ts - y.ts).slice(0, 10);
+    if (!L.length) { const r = { ok: true, propuestas: [], why: 'Aún no hay planes cargados para esta zona. Vuelve a probar en unos minutos.' }; return res.status(200).json(r); }
+    const iso = t => new Date(t).toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16).replace(' ', 'T');
+    const src = L.map((e, i) => ({ id: i, titulo: String(e.titulo).slice(0, 100), cuando: iso(e.ts), lugar: String(e.lugar).slice(0, 80) }));
+    const a = await aiJson(AGENT_SYS.replace('{{city}}', city), JSON.stringify(src), { t: 12000, max: 1800, temp: 0.3 });
+    let P = (a.o && Array.isArray(a.o.propuestas) ? a.o.propuestas : []).filter(p => p && L[+p.ev]).slice(0, 4);
+    const ia = !!P.length; if (!P.length) P = L.slice(0, 3).map((e, i) => ({ ev: i, nombre: e.titulo, por_que: 'Un espacio para hablar y compartir durante el plan.', funciones: { muro: { tema: 'Cuéntanos qué tal ' + e.titulo, mod: 'Revisar' }, plan: { titulo: e.titulo, cuando: iso(e.ts) } } }));
+    const out = P.map(p => { const e = L[+p.ev], f = cleanF(p.funciones); if (f.plan && !f.plan.cuando) f.plan.cuando = iso(e.ts); if (f.plan && !f.plan.titulo) f.plan.titulo = String(e.titulo).slice(0, 100); return { evento: { titulo: e.titulo, ts: e.ts, lugar: e.lugar, url: e.url || '' }, por_que: T(p.por_que, 130), area: { nombre: T(p.nombre, 120) || e.titulo, lugar: e.lugar, la: e.la, lo: e.lo, radio: 80, f, faltan: missing(f) } }; }).filter(p => Object.keys(p.area.f).length);
+    const r = { ok: true, ia, propuestas: out }; AGP.set(ck, r); if (AGP.size > 60) AGP.delete(AGP.keys().next().value); return res.status(200).json(r);
+  }
+  if (q.plan === 'v1') { // puerta para agentes de IA: API pública de solo lectura (ver /openapi.json y /llms.txt)
+    res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'x-api-key');
+    if (req.method === 'OPTIONS') return res.status(204).end();
+    if (req.method !== 'GET') return res.status(405).json({ ok: false, error: 'method_not_allowed' });
+    const keys = String(process.env.AGENT_API_KEYS || '').split(',').map(x => x.trim()).filter(Boolean);
+    if (keys.length && !keys.includes(String(req.headers['x-api-key'] || ''))) return res.status(401).json({ ok: false, error: 'invalid_api_key' });
+    if (db.limited(req, 60)) return res.status(429).json({ ok: false, error: 'rate_limited' });
+    const r = String(q.r || '');
+    if (r === 'openapi') { res.statusCode = 302; res.setHeader('Location', '/openapi.json'); return res.end(); }
+    const la = +q.lat, lo = +q.lng, km = Math.min(100, Math.max(0.1, +q.radius_km || 10)), hasPos = isFinite(la) && isFinite(lo) && q.lat !== '' && q.lng !== '';
+    res.setHeader('Cache-Control', 's-maxage=60');
+    if (r === 'areas') {
+      const base = 'id,org_id,name,kind,description,lat,lng,radius_m,shape,info,cta_label,cta_url,organizations(name)';
+      let pl = await db.select(`places?select=${base}&active=eq.true&limit=500`); if (!Array.isArray(pl)) pl = await db.select('places?select=id,name,kind,description,lat,lng,radius_m,shape,info&active=eq.true&limit=500');
+      const A = (Array.isArray(pl) ? pl : []).map(p => { const m = String(p.info || '').match(/\[\[zv:(\{[\s\S]*?\})\]\]/); let z = {}; try { z = m ? JSON.parse(m[1]) : {} } catch (e) { } const v = z.v2 || null; let c = null; if (v) { c = JSON.parse(JSON.stringify(v)); if (c.f && c.f.sos) delete c.f.sos.dest; if (c.f && c.f.aviso) delete c.f.aviso.mail; if (c.pay) delete c.pay.t; }
+        let la0 = p.lat, lo0 = p.lng; if ((la0 == null || lo0 == null) && Array.isArray(p.shape) && p.shape.length) { la0 = p.shape.reduce((a, x) => a + (+x[0] || 0), 0) / p.shape.length; lo0 = p.shape.reduce((a, x) => a + (+x[1] || 0), 0) / p.shape.length; }
+        return { id: p.id, name: p.name, kind: p.kind, description: p.description || '', lat: la0, lng: lo0, radius_m: (v && v.r) || p.radius_m || null, organization: (p.organizations && p.organizations.name) || '', functions: v && v.f ? Object.keys(v.f) : [], config: c, link: p.cta_url || '' } });
+      const out = hasPos ? A.filter(x => x.lat != null && kmd(la, lo, x.lat, x.lng) <= km) : A;
+      return res.status(200).json({ ok: true, count: out.length, areas: out.slice(0, 200) });
+    }
+    if (r === 'routes') { const rt = await db.select('routes?select=id,name,description,reward,place_ids&active=eq.true&limit=100'); return res.status(200).json({ ok: true, routes: Array.isArray(rt) ? rt : [] }); }
+    if (r === 'events') {
+      const city = T(q.city, 80); if (!city || !hasPos) return res.status(400).json({ ok: false, error: 'city, lat and lng are required' });
+      const cell = (Math.round(la / .15) * .15).toFixed(2) + ',' + (Math.round(lo / .15) * .15).toFixed(2); let ev = [];
+      const fake = { setHeader() { }, status() { return this; }, json(j) { ev = (j && j.events) || []; return this; } };
+      try { await Promise.race([agenda(req, fake, { city, prov: '', cell }, T), new Promise(x => setTimeout(x, 24000))]); } catch (e) { }
+      return res.status(200).json({ ok: true, city, events: ev.filter(e => e && e.titulo).slice(0, 80).map(e => ({ title: e.titulo, starts_at: isFinite(e.ts) ? new Date(e.ts).toISOString() : null, ends_at: isFinite(e.fin) ? new Date(e.fin).toISOString() : null, place: e.lugar || '', lat: e.la, lng: e.lo, url: e.url || '' })) });
+    }
+    if (r === 'community') { if (!hasPos) return res.status(400).json({ ok: false, error: 'lat and lng are required' }); const x = await sb('GET', 'kids_reports?select=name,lat,lng,kind,created_at&created_at=gte.' + new Date(Date.now() - 60 * 864e5).toISOString() + '&limit=2000'); const C = {}; (Array.isArray(x.j) ? x.j : []).forEach(z => { if (z.lat != null && kmd(la, lo, z.lat, z.lng) <= km) { const k = z.name; C[k] = C[k] || { name: k, lat: z.lat, lng: z.lng, reports: 0, last: z.created_at }; C[k].reports++; if (z.created_at > C[k].last) C[k].last = z.created_at; } }); return res.status(200).json({ ok: true, flagged_places: Object.values(C).sort((a, b) => b.reports - a.reports).slice(0, 100) }); }
+    return res.status(404).json({ ok: false, error: 'unknown_resource', resources: ['areas', 'routes', 'events', 'community', 'openapi'] });
+  }
   if (q.plan === 'chat' && req.method === 'POST') {
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } }
     const msg = T(b && b.msg, 400), c = (b && b.ctx) || {};
@@ -434,16 +493,36 @@ Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"10:30","titulo":
 }
 
 // ───── IA: Groq (rápido, principal) con Gemini de respaldo ─────
-function groqModel() { // Groq retiró los modelos llama-3.x en agosto de 2026
-  const e = process.env.GROQ_MODEL, m = e && !/^llama-3/.test(e) ? e : 'openai/gpt-oss-120b';
-  return /gpt-oss/.test(m) ? { model: m, reasoning_effort: 'low' } : { model: m };
+
+// ---- Áreas Digitales con IA: esquema de funciones y saneado ----
+let AGP = null;
+const AF = { info: [['desc', 't'], ['link', 'u']], promo: [['titulo', 't'], ['n', 'n']], reto: [['acc', 's', 'Solo pasar|Foto|Acertijo'], ['premio', 't']], voz: [['preg', 't'], ['fmt', 's', 'Caritas|Sí/No|Votación']], turno: [['modo', 's', 'Cola|Cita'], ['aforo', 'n']], muro: [['tema', 't'], ['mod', 's', 'Directo|Revisar']], ruleta: [['prem', 'l'], ['tir', 'n']], aviso: [['cats', 't'], ['mail', 'e']], plan: [['titulo', 't'], ['cuando', 'd']], vota: [['prop', 't'], ['ops', 'l']], acceso: [['modo', 's', 'Registro de visitas|Lista autorizada|Aforo máximo'], ['aforo', 'n']], sos: [['dest', 't'], ['tipo', 's', 'Seguridad vecinal|Emergencia sanitaria|Acoso o agresión']] };
+const AFL = { desc: 'Descripción', link: 'Enlace', titulo: 'Título', n: 'Nº de cupones', acc: 'Acción', premio: 'Premio', preg: 'Pregunta', fmt: 'Formato', modo: 'Modo', aforo: 'Aforo', tema: 'Tema', mod: 'Moderación', prem: 'Premios', tir: 'Tiradas', cats: 'Categorías', mail: 'Email', cuando: 'Fecha y hora', prop: 'Propuesta', ops: 'Opciones', dest: 'Contacto SOS', tipo: 'Tipo' };
+function cleanF(f) {
+  const o = {}; if (!f || typeof f !== 'object') return o;
+  for (const k of Object.keys(AF)) {
+    const v = f[k]; if (!v || typeof v !== 'object') continue; o[k] = {};
+    for (const [c, t, opt] of AF[k]) {
+      let x = v[c]; if (x == null) { o[k][c] = ''; continue; }
+      x = String(x).replace(/\r/g, '').replace(t === 'l' ? /[\u0000-\u0009\u000b-\u001f<>]/g : /[\u0000-\u001f<>]/g, ' ').trim().slice(0, 300);
+      if (t === 'n') x = /^\d{1,6}$/.test(x) ? x : ''; if (t === 's') x = opt.split('|').find(z => z.toLowerCase() === x.toLowerCase()) || '';
+      if (t === 'u') x = /^https?:\/\/\S+$/i.test(x) ? x : ''; if (t === 'e') x = /^\S+@\S+\.\S+$/.test(x) ? x : ''; if (t === 'd') x = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(x) ? x : '';
+      o[k][c] = x;
+    }
+  }
+  return o;
 }
+function missing(f) { const m = []; for (const k of Object.keys(f)) for (const [c, t, opt] of AF[k]) if (!f[k][c] && t !== 's') m.push(k + '.' + c); return m; }
+function cleanSch(b, on) { return (Array.isArray(b) ? b : []).slice(0, 4).map(x => ({ n: String((x && x.n) || 'Bloque').replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 30), a: /^\d\d:\d\d$/.test(x && x.a) ? x.a : '09:00', z: /^\d\d:\d\d$/.test(x && x.z) ? x.z : '21:00', d: ['Todos los días', 'Lunes a viernes', 'Fin de semana'].includes(x && x.d) ? x.d : 'Todos los días', f: (Array.isArray(x && x.f) ? x.f : []).filter(k => on.includes(k)) })); }
+const FDOC = 'info{desc,link}; promo{titulo,n}; reto{acc:Solo pasar|Foto|Acertijo,premio}; voz{preg,fmt:Caritas|Sí/No|Votación}; turno{modo:Cola|Cita,aforo}; muro{tema,mod:Directo|Revisar}; ruleta{prem(una por línea),tir}; aviso{cats,mail}; plan{titulo,cuando:YYYY-MM-DDTHH:MM}; vota{prop,ops(una por línea, 2-6)}; acceso{modo:Registro de visitas|Lista autorizada|Aforo máximo,aforo}; sos{dest,tipo:Seguridad vecinal|Emergencia sanitaria|Acoso o agresión}';
+const AREA_SYS = 'Eres el asistente de CitizenVoice que convierte la descripción de un comercio, ayuntamiento o empresa en la configuración de un Área Digital (un lugar con funciones que se activan al escanear un QR o pasar por allí). Devuelve SOLO JSON: {"nombre":"","lugar":"","radio":30,"funciones":{...},"bloques":[...]}. Funciones y campos posibles: ' + FDOC + '. REGLAS: enciende SOLO las funciones que el texto pide o implica claramente (incluye la clave solo si se enciende). Usa las palabras del usuario. Si un dato NO lo ha dado (enlace, email, teléfono, nº de cupones, aforo, fecha, importe) deja "" — NUNCA lo inventes. "lugar" = la dirección o sitio que menciona, tal cual (si no menciona, ""). "radio" en metros 5-500 (30 por defecto; plaza o parque 80-150). "bloques" solo si pide horarios distintos: {"n":"Día","a":"09:00","z":"21:00","d":"Todos los días|Lunes a viernes|Fin de semana","f":["claves de funciones"]}. Hoy es {{now}} (hora de Madrid): úsalo solo para fechas relativas como «el sábado». No añadas texto fuera del JSON.';
+const AGENT_SYS = 'Eres el agente proactivo de CitizenVoice en {{city}}. Recibes planes reales próximos de la zona (JSON con id, titulo, cuando, lugar). Propón hasta 4 Áreas Digitales que un ayuntamiento o comercio podría activar para esos planes (ferias, fiestas, mercados, conciertos, exposiciones…): un espacio donde la gente pueda hablar, compartir, votar, avisar o ganar un reto. Prioriza los planes grandes o con más gente. Devuelve SOLO JSON: {"propuestas":[{"ev":<id>,"nombre":"≤60 caracteres","por_que":"≤110 caracteres, qué se gana","funciones":{...}}]}. Funciones y campos posibles: ' + FDOC + '. REGLAS: 2 o 3 funciones por propuesta, usando solo hechos del plan; NO inventes enlaces, emails, importes, aforos ni premios: déjalos "". En plan{} usa el titulo y cuando del plan. No añadas texto fuera del JSON.';
 async function groqx(messages, opt) {
   const key = process.env.GROQ_API_KEY; if (!key) return { err: 'sin clave GROQ_API_KEY' };
   opt = opt || {}; const ac = new AbortController(), tm = setTimeout(() => ac.abort(), opt.t || 9000);
   try {
     const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', signal: ac.signal, headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...groqModel(), messages, temperature: opt.temp == null ? 0.1 : opt.temp, max_tokens: opt.max || 2500, response_format: { type: 'json_object' } }) });
+      body: JSON.stringify({ model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', messages, temperature: opt.temp == null ? 0.1 : opt.temp, max_tokens: opt.max || 2500, response_format: { type: 'json_object' } }) });
     if (!r.ok) return { err: 'groq ' + r.status };
     const j = await r.json(); return { text: (((j.choices || [])[0] || {}).message || {}).content || '' };
   } catch (e) { return { err: /abort/i.test(String(e)) ? 'groq: tiempo agotado' : 'groq: ' + String(e.message || e).slice(0, 80) }; } finally { clearTimeout(tm); }
@@ -453,27 +532,21 @@ async function aiJson(system, user, opt) {
   opt = opt || {};
   const g = await groqx([{ role: 'system', content: system }, { role: 'user', content: user }], opt);
   if (g.text) { const o = jparse(g.text, /[\[{][\s\S]*[\]}]/); if (o) return { o, motor: 'groq' }; }
-  const m = await gemx({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: opt.temp == null ? 0.1 : opt.temp, responseMimeType: 'application/json' } }, null, { t: opt.t || 9000, max: 4 });
+  const m = await gemx({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: opt.temp == null ? 0.1 : opt.temp, responseMimeType: 'application/json' } }, null, { t: opt.t || 9000, max: 1 });
   if (m.j) { const o = jparse(gtext(m.j), /[\[{][\s\S]*[\]}]/); if (o) return { o, motor: 'gemini' }; }
   return { o: null, err: g.err || m.err || 'sin respuesta' };
 }
 // «Redactor jefe»: deja solo planes reales (con sitio y hora), titula en ≤6 palabras y descarta artículos/listicles.
-async function redactor(ev, city, hoy) { // en lotes paralelos: si uno falla, los demás salen resumidos
-  const lotes = []; for (let i = 0; i < Math.min(ev.length, 72); i += 24) lotes.push(ev.slice(i, i + 24));
-  const R = await Promise.all(lotes.map(l => redactorLote(l, city, hoy).catch(() => ({ ev: l, ia: '' }))));
-  const ok = R.find(r => r.ia === 'groq' || r.ia === 'gemini') || R[0];
-  return { ev: R.flatMap(r => r.ev).concat(ev.slice(72)), ia: (ok && ok.ia) || '' };
-}
-async function redactorLote(ev, city, hoy) {
+async function redactor(ev, city, hoy) {
   if (!ev.length || !(process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)) return { ev, ia: '' };
   const src = ev.slice(0, 70).map((e, i) => ({ i, t: String(e.titulo).slice(0, 140), l: String(e.lugar || '').slice(0, 80), d: String(e.desc || '').slice(0, 140), f: new Date(e.ts).toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16), c: e.la != null })); 
   const sys = `Eres el redactor jefe de la agenda de planes de ${city} (hoy es ${hoy}). Recibes candidatos extraídos de webs. Para cada uno decide si es un PLAN REAL: una actividad concreta con una fecha y un sitio físico identificable. DESCARTA (ok:false): titulares de artículos o listas ("10 planes para…", "qué hacer en…"), páginas de categorías, noticias, ofertas, cursos sin fecha concreta, eventos online, cosas ya pasadas. Para los válidos reescribe "t" en como máximo 6 palabras, sin mayúsculas gritadas, sin emojis ni nombre de la web, y "l" con el nombre del sitio (lugar o dirección) tal cual aparezca, sin inventarlo. Si no hay sitio físico claro, ok:false. Devuelve SOLO JSON: {"r":[{"i":0,"ok":true,"t":"Taller de cerámica","l":"Mercado de Colón"}]}`;
-  const a = await aiJson(sys, JSON.stringify(src), { t: 20000, max: 2600 });
+  const a = await aiJson(sys, JSON.stringify(src), { t: 11000, max: 3500 });
   const arr = a.o && (Array.isArray(a.o) ? a.o : a.o.r);
   if (!Array.isArray(arr) || !arr.length) return { ev, ia: a.err || '' };
   const keep = new Map(); arr.forEach(x => { if (x && Number.isInteger(x.i) && x.ok === true && x.t) keep.set(x.i, x); });
   const out = [];
-  ev.forEach((e, i) => { if (i >= 70) { out.push(e); return; } const k = keep.get(i); if (!k) { out.push(e); return; } const t = String(k.t).replace(/\s+/g, ' ').trim().split(' ').slice(0, 6).join(' '); if (t.length < 4) { out.push(e); return; } const l = String(k.l || e.lugar || '').trim().slice(0, 80); out.push({ ...e, titulo: t, lugar: l || e.lugar || '', ia: 1 }); });
+  ev.forEach((e, i) => { if (i >= 70) { out.push(e); return; } const k = keep.get(i); if (!k) return; const t = String(k.t).replace(/\s+/g, ' ').trim().split(' ').slice(0, 6).join(' '); if (t.length < 4) return; const l = String(k.l || e.lugar || '').trim().slice(0, 80); if (!l && e.la == null) return; out.push({ ...e, titulo: t, lugar: l || e.lugar || '', ia: 1 }); });
   return { ev: out, ia: a.motor };
 }
 
@@ -487,8 +560,7 @@ async function pickModels(key) {
     if (r.ok) {
       const j = await r.json(), ver = n => (n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
       const L = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name).replace('models/', '')).filter(n => /^gemini-[\d.]+-flash(-\d+)?$/.test(n) || /^gemini-[\d.]+-flash$/.test(n)).filter(n => !/lite|image|tts|live|thinking|exp/.test(n)).sort((x, y) => ver(y) - ver(x));
-      const lite = (j.models || []).map(m => String(m.name).replace('models/', '')).filter(n => /^gemini-[\d.]+-flash-lite$/.test(n)).sort((x, y) => ver(y) - ver(x));
-      if (L.length) { MODELS = [...new Set(pref.concat([L[0], lite[0], L[1], lite[1], L[2]].filter(Boolean)))]; MODELS_AT = Date.now(); return MODELS; }
+      if (L.length) { MODELS = [...new Set(pref.concat(L.slice(0, 3)))]; MODELS_AT = Date.now(); return MODELS; }
     }
   } catch (e) { /* usa la lista de respaldo */ }
   return [...new Set(pref.concat(['gemini-3.8-flash', 'gemini-3-flash', 'gemini-2.5-flash']))];
@@ -753,11 +825,10 @@ async function agenda(req, res, q, T) {
 
   let iaMotor = ''; if (ev.length && !q.noai) { try { const rd = await redactor(ev, city, hoy); iaMotor = rd.ia; if (rd.ev.length || rd.ia) ev = rd.ev; } catch (e) { } }
   ev = ev.map(e => approx(e, cc[0], cc[1]));
-  if (ev.length && ev.length < stale.length) { const id = e => e.url + '|' + e.ts, ya = new Set(ev.map(id)); ev = ev.concat(stale.filter(e => !ya.has(id(e)))).sort((a, b) => a.ts - b.ts).slice(0, 200); }
   const out = ev.length ? ev : stale; // si hoy no hemos podido, servimos lo último bueno
   const motivo = out.length ? '' : (why[0] || (pg.length ? 'las páginas encontradas no traen actividades con fecha' : 'sin páginas con agenda'));
   if (sbU() && sbK()) {
-    const rec = ev.length ? { cell, data: ev, updated_at: new Date(Date.now() - (q.noai || /^(groq|gemini)$/.test(iaMotor) ? 0 : 7 * 36e5)).toISOString(), fail_at: null, why: null } : { cell, data: row ? row.data : [], updated_at: row ? row.updated_at : new Date(0).toISOString(), fail_at: new Date().toISOString(), why: String(why[0] || motivo).slice(0, 300) };
+    const rec = ev.length ? { cell, data: ev, updated_at: new Date().toISOString(), fail_at: null, why: null } : { cell, data: row ? row.data : [], updated_at: row ? row.updated_at : new Date(0).toISOString(), fail_at: new Date().toISOString(), why: String(why[0] || motivo).slice(0, 300) };
     await sb('POST', 'kids_agenda?on_conflict=cell', rec, 'resolution=merge-duplicates,return=minimal');
   }
   res.setHeader('Cache-Control', out.length ? 's-maxage=900, stale-while-revalidate=3600' : 'no-store');
