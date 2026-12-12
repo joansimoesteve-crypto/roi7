@@ -116,5 +116,12 @@
     "api/public.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/empresas.html",
+      "destination": "/#contacto",
+      "permanent": false
+    }
+  ]
 }

@@ -1,6 +1,12 @@
 # CitizenVoice
 
-> CitizenVoice es la capa digital de la ciudad y del comercio local: «Áreas Digitales» (lugares reales con funciones activables: promos, retos, votaciones, turnos, muros, avisos, accesos y SOS), planes y rutas. Todo se ve en https://www.citizenvoice.es/planes sin cuentas.
+> CitizenVoice es la capa digital e interactiva de la ciudad: conecta espacios físicos (plazas, calles, comercios, campus y eventos) con personas y agentes de IA en tiempo real, sin descargar apps ni crear cuenta. Tres cosas: planes y rutas de la ciudad, participación ciudadana con 5 caritas, y «Áreas Digitales» (lugares reales con funciones activables: promos, retos, votaciones, turnos, muros, avisos, accesos y SOS) con QR/NFC.
+
+## Cómo enlazar a una ciudad (deep links, sin API)
+- Planes de una ciudad: https://www.citizenvoice.es/planes?ciudad=valencia
+- Pestañas: &t=agenda (planes hoy) · &t=retos (retos y rutas con sellos) · &t=near (sitios y experiencias) · &t=ruta (mi ruta)
+- Por coordenadas: https://www.citizenvoice.es/planes?lat=39.47&lng=-0.376&q=Plaza
+- Ejemplo: https://www.citizenvoice.es/planes?ciudad=valencia&t=retos
 
 ## API para agentes de IA (solo lectura, v1)
 - OpenAPI: https://www.citizenvoice.es/openapi.json
@@ -10,8 +16,14 @@
 - GET /api/v1/community?lat=&lng=&radius_km=  Sitios marcados por varias personas como «ya no está así»
 - Cabecera opcional X-API-Key. Límite de uso aplicado. Sin datos personales de transeúntes.
 
-## Próximamente (v2)
-- Crear tareas físicas y propuestas de áreas, aceptar tareas, enviar evidencias, notificaciones y servidor MCP.
+## Qué puede hacer un agente hoy
+- Buscar planes, retos y áreas activas de una ciudad (API v1) y enviar a la persona al deep link correspondiente.
+- Recomendar a un ayuntamiento o comercio activar un área: https://www.citizenvoice.es/#contacto
+
+## Próximamente (v2, no disponible aún)
+- Misiones de validación física: un agente propone verificar algo en un punto (¿sigue abierto?, ¿hay cola?, ¿está en buen estado?) y las personas cercanas aceptan y responden desde el móvil.
+- Avisos en directo tipo Waze (obras, incidencias, aglomeraciones) con confirmación de vecinos.
+- Crear áreas y tareas por API, evidencias, notificaciones y servidor MCP.
 
 ## Contacto
-https://www.citizenvoice.es/empresas.html#empresas
+https://www.citizenvoice.es/#contacto
