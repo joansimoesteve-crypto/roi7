@@ -1,0 +1,213 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "CitizenVoice Agent API",
+  "version": "1.0.0",
+  "description": "Read-only public API so AI agents can discover Digital Areas (places with activated functions such as promos, challenges, polls, queues, walls), routes, real-world events and community flags. All data is public and contains no personal information of passers-by. If the server has AGENT_API_KEYS set, send your key in the X-API-Key header. Rate limited. Writing (tasks, evidence, proposals) is planned for v2 and is not available yet."
+ },
+ "servers": [
+  {
+   "url": "https://www.citizenvoice.es"
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "ApiKey": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "X-API-Key"
+   }
+  }
+ },
+ "security": [
+  {},
+  {
+   "ApiKey": []
+  }
+ ],
+ "paths": {
+  "/api/v1/areas": {
+   "get": {
+    "operationId": "listAreas",
+    "summary": "List active Digital Areas",
+    "description": "Each area has a location, radius and the functions switched on (info, promo, reto, voz, turno, muro, ruleta, aviso, plan, vota, acceso, sos) with their public configuration. Contact fields (SOS recipient, notification emails, payment phone) are never returned.",
+    "parameters": [
+     {
+      "name": "lat",
+      "in": "query",
+      "schema": {
+       "type": "number"
+      }
+     },
+     {
+      "name": "lng",
+      "in": "query",
+      "schema": {
+       "type": "number"
+      }
+     },
+     {
+      "name": "radius_km",
+      "in": "query",
+      "description": "Default 10, max 100. Used only with lat and lng.",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Areas",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          },
+          "count": {
+           "type": "integer"
+          },
+          "areas": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "kind": {
+              "type": "string"
+             },
+             "description": {
+              "type": "string"
+             },
+             "lat": {
+              "type": "number"
+             },
+             "lng": {
+              "type": "number"
+             },
+             "radius_m": {
+              "type": "number"
+             },
+             "organization": {
+              "type": "string"
+             },
+             "functions": {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             },
+             "config": {
+              "type": "object",
+              "nullable": true
+             },
+             "link": {
+              "type": "string"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/routes": {
+   "get": {
+    "operationId": "listRoutes",
+    "summary": "List active routes and challenges (ordered groups of areas)",
+    "responses": {
+     "200": {
+      "description": "Routes"
+     }
+    }
+   }
+  },
+  "/api/v1/events": {
+   "get": {
+    "operationId": "listEvents",
+    "summary": "Upcoming real-world events for a city (fairs, concerts, markets…)",
+    "parameters": [
+     {
+      "name": "city",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "lat",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "number"
+      }
+     },
+     {
+      "name": "lng",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Events"
+     },
+     "400": {
+      "description": "Missing parameters"
+     }
+    }
+   }
+  },
+  "/api/v1/community": {
+   "get": {
+    "operationId": "listCommunityFlags",
+    "summary": "Places that several people flagged as 'no longer as described' in the last 60 days",
+    "parameters": [
+     {
+      "name": "lat",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "number"
+      }
+     },
+     {
+      "name": "lng",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "number"
+      }
+     },
+     {
+      "name": "radius_km",
+      "in": "query",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Flagged places"
+     }
+    }
+   }
+  }
+ }
+}

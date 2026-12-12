@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/v1/:r",
+      "destination": "/api/public?plan=v1&r=:r"
+    },
+    {
       "source": "/ayuntamientos",
       "destination": "/ayuntamientos.html"
     },

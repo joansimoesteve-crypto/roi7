@@ -1,0 +1,17 @@
+# CitizenVoice
+
+> CitizenVoice es la capa digital de la ciudad y del comercio local: «Áreas Digitales» (lugares reales con funciones activables: promos, retos, votaciones, turnos, muros, avisos, accesos y SOS), planes y rutas. Todo se ve en https://www.citizenvoice.es/planes sin cuentas.
+
+## API para agentes de IA (solo lectura, v1)
+- OpenAPI: https://www.citizenvoice.es/openapi.json
+- GET /api/v1/areas?lat=&lng=&radius_km=  Áreas Digitales activas y las funciones que tienen encendidas
+- GET /api/v1/routes  Rutas y retos
+- GET /api/v1/events?city=&lat=&lng=  Planes reales próximos de una ciudad
+- GET /api/v1/community?lat=&lng=&radius_km=  Sitios marcados por varias personas como «ya no está así»
+- Cabecera opcional X-API-Key. Límite de uso aplicado. Sin datos personales de transeúntes.
+
+## Próximamente (v2)
+- Crear tareas físicas y propuestas de áreas, aceptar tareas, enviar evidencias, notificaciones y servidor MCP.
+
+## Contacto
+https://www.citizenvoice.es/empresas.html#empresas
