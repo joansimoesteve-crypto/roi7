@@ -291,14 +291,61 @@ h1.big{font-size:clamp(38px,5.6vw,74px)!important;line-height:1.02!important;let
 .quad a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 12px;border:1px solid rgba(35,78,54,.25);border-radius:99px;background:#fff9;color:#234E36;text-decoration:none;font:500 12.5px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-align:center;transition:border-color .25s,background .25s,box-shadow .25s,transform .2s}
 .quad a:hover{border-color:#16A34A;background:#f0fdf4;box-shadow:0 0 0 4px #16A34A1a;transform:translateY(-1px)}.quad a em{font-style:normal;font-size:.7em;font-weight:800;letter-spacing:.08em;background:#ea580c;color:#fff;border-radius:99px;padding:3px 7px}
 @media(max-width:600px){.quad{grid-template-columns:1fr 1fr!important}h1.big{font-size:clamp(44px,13vw,64px)!important}}
-</style></head><body><script>window.IC=window.IC||function(){return""}</script>
+</style><style id="hx">
+.oldhero{display:none!important}
+.bar .links{display:flex;gap:8px;align-items:center}.bar .links a.pl{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:99px;background:#e9efdc;color:#234E36;font:600 14px/1 'Bricolage Grotesque',system-ui,sans-serif;text-decoration:none;white-space:nowrap}.bar .links a.pl.alt{background:#234E36;color:#fff}
+@media(max-width:560px){.bar .bt{display:none}.bar .links a.pl{padding:0 11px;font-size:12.5px}}
+.hx{text-align:center;padding:clamp(18px,4vh,44px) 0 10px}
+.hxt{margin:0;font:800 clamp(34px,6.2vw,78px)/1.04 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-.035em;color:#14261a}.hxt .l1,.hxt .l2{display:block}
+mark.yl{color:inherit;background:linear-gradient(#f2d05c,#f2d05c) 0 88%/0 .34em no-repeat;padding:0 .06em;animation:yl 1s .3s forwards}@keyframes yl{to{background-size:100% .34em}}
+.rw{display:inline-grid;vertical-align:baseline;text-align:left}.rw b{grid-area:1/1;opacity:0;transform:translateY(.35em);transition:opacity .45s,transform .45s;background:linear-gradient(120deg,#14663a,#34c76a);-webkit-background-clip:text;background-clip:text;color:transparent}.rw b.rs{opacity:1;transform:none}
+.hxs{margin:10px 0 18px;display:flex;justify-content:center;gap:clamp(10px,2.4vw,22px);flex-wrap:wrap;font:400 clamp(15px,1.9vw,20px)/1 'Plus Jakarta Sans',Inter,system-ui,sans-serif;letter-spacing:.03em}.hxs span:nth-child(1){color:#4d5c43}.hxs span:nth-child(2){color:#a67c10}.hxs span:nth-child(3){color:#2c8a52}
+.cmap{position:relative;margin:0 auto;max-width:1000px;aspect-ratio:16/9;border-radius:26px;overflow:hidden;border:1px solid #cfd6c2;box-shadow:0 20px 50px #26331f22;background:#eaf1dc}.cmap>svg{position:absolute;inset:0;width:100%;height:100%}
+.cmap .ag path{animation:dash 1.6s linear infinite}.cmap .rt{animation:dash 2.4s linear infinite}@keyframes dash{to{stroke-dashoffset:-14}}
+.cmap .tag{position:absolute;left:12px;top:12px;z-index:3;background:#14261a;color:#fff;border-radius:99px;padding:6px 12px;font:600 11.5px/1 Inter,system-ui,sans-serif}
+.nd{position:absolute;transform:translate(-50%,-50%);z-index:2;display:flex;flex-direction:column;align-items:center}.nd .ci{position:relative;width:clamp(40px,5.6vw,58px);height:clamp(40px,5.6vw,58px);border-radius:50%;background:#fff;display:grid;place-items:center;font-size:clamp(20px,3vw,30px);box-shadow:0 6px 16px #26331f2e;border:2px dashed #16A34A}.nd .ci::before{content:"";position:absolute;inset:-12px;border-radius:50%;border:2px solid #16A34A55;animation:rg 2.8s ease-out infinite}@keyframes rg{from{transform:scale(.7);opacity:1}to{transform:scale(1.35);opacity:0}}
+.nd.ag .ic{border-color:#7b61ff}.nd.ag .ic::before{border-color:#7b61ff55}.nd small{margin-top:5px;background:#fffdf6;border-radius:10px;padding:3px 8px;font:500 clamp(9px,1.1vw,11px)/1.25 Inter,system-ui,sans-serif;color:#4d5c43;box-shadow:0 2px 8px #0002;white-space:nowrap}.nd small b{display:block;color:#14261a;font-weight:700}
+.stamp{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;background:#fff5cc;border:1px solid #f2d05c;border-radius:99px;padding:7px 14px;font:700 clamp(10px,1.3vw,13px)/1 Inter,system-ui,sans-serif;color:#7a5a00;white-space:nowrap;box-shadow:0 4px 12px #0002}
+.bb{position:absolute;z-index:4;transform:translate(-50%,0);background:#fff;border-radius:14px;padding:6px 10px;font:600 clamp(10px,1.2vw,13px)/1.2 Inter,system-ui,sans-serif;color:#26331f;box-shadow:0 6px 18px #0003;white-space:nowrap;pointer-events:none;animation:fl 2.8s ease-out forwards}@keyframes fl{0%{opacity:0;margin-top:0}12%{opacity:1}80%{opacity:1}100%{opacity:0;margin-top:-52px}}
+.lg{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 12px;margin:14px 0;font:500 12.5px/1 Inter,system-ui,sans-serif;color:#4d5c43}
+.gor{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:6px}
+.gx{position:relative;display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 30px;border:0;border-radius:99px;background:linear-gradient(120deg,#14663a,#1fa354);color:#fff;font:700 18px/1 'Bricolage Grotesque',system-ui,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 10px 26px #16a34a55;overflow:hidden;transition:transform .2s}.gx:hover{transform:translateY(-2px)}.gx::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff55 50%,transparent 65%);transform:translateX(-120%);animation:shn 3.6s ease-in-out infinite}@keyframes shn{60%,100%{transform:translateX(120%)}}
+.gx i{width:9px;height:9px;border-radius:50%;background:#f2d05c;box-shadow:0 0 0 0 #f2d05caa;animation:pu 1.8s infinite}@keyframes pu{to{box-shadow:0 0 0 10px #f2d05c00}}.gx em{font:600 11px/1 Inter,system-ui,sans-serif;font-style:normal;background:#ffffff2e;border-radius:99px;padding:4px 8px}
+.mn{display:flex;gap:6px}.mn a{font:500 12.5px/1 Inter,system-ui,sans-serif;color:#4d5c43;text-decoration:none;border:1px solid #cfd6c2;border-radius:99px;padding:7px 12px;background:#fffdf6}
+.ctc{max-width:720px;margin:56px auto;padding:0 6px;scroll-margin-top:80px}.ctc h2{margin:0 0 6px}.ctc form{display:grid;gap:12px}.cg{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.cg{grid-template-columns:1fr}}
+.ctc label{display:grid;gap:5px;font:600 13px/1.2 Inter,system-ui,sans-serif;color:#4d5c43}.ctc input,.ctc select,.ctc textarea{font:400 16px Inter,system-ui,sans-serif;padding:12px 14px;border:1.5px solid #cfd6c2;border-radius:14px;background:#fff;color:#26331f}.ctc label.ck2{display:flex;gap:8px;align-items:flex-start;font-weight:400}.ctc label.ck2 input{margin-top:2px}.ctc form .gx{justify-self:start}#cr{margin:0;font:600 14px Inter,system-ui,sans-serif}#cr.ok{color:#14663a}#cr.err{color:#b3261e}
+@media(max-width:700px){.cmap{aspect-ratio:4/5}.nd small{display:none}.nd:hover small,.nd.ag small{display:block}}
+@media(prefers-reduced-motion:reduce){.cmap *,.gx,.gx::after,mark.yl{animation:none!important}mark.yl{background-size:100% .34em}.rw b{transition:none}}
+</style>
+</head><body><script>window.IC=window.IC||function(){return""}</script>
 <script src="/ic.js"></script>
 <script>document.documentElement.classList.add('js')</script>
 <div class="bar" id="bar"><div class="wrap"><nav aria-label="Principal"><a class="brand" href="#"><img src="logo.png" alt="" width="52" height="52"><span class="bt"><span>Citizen<b>Voice</b></span><span class="mf5" id="mf" aria-hidden="true"></span></span></a>
-<div class="links"><a class="dm" href="/panel?demo=ayuntamiento">Demo ciudad</a><a class="dm" href="/panel?demo=empresa">Demo empresa</a><a class="ct us" href="/panel" aria-label="Acceso de usuarios" title="Acceso"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Acceso</span></a><a class="ct" href="/empresas.html#empresas" aria-label="Contacto"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.25 1z"/></svg><span>Contacto</span></a><a class="cta" href="#instalar">Instalar</a></div></nav></div></div>
+<div class="links"><a class="pl" href="#contacto" data-k="ciudad">Activa tu ciudad</a><a class="pl alt" href="#contacto" data-k="negocio">Activa tu negocio</a></div></nav></div></div>
 
 <div class="wrap">
 <div class="pg" id="pg" aria-hidden="true"></div>
+<div class="oldhero" hidden>
+<section class="hx" id="top">
+<h1 class="hxt"><span class="l1">Activa la <mark class="yl">capa digital</mark></span><span class="l2">de <span class="rw" id="rw" aria-live="off"><b class="rs">ciudad</b><b>empresa</b><b>comercio</b><b>barrio</b></span></span></h1>
+<p class="hxs"><span>Disfruta.</span><span>Participa.</span><span>Comparte.</span></p>
+<figure class="cmap" id="cmap" aria-label="Mapa animado de ejemplo: retos, experiencias, chats y caritas en una ciudad">
+<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="100" fill="#eaf1dc"/><ellipse cx="82" cy="46" rx="15" ry="19" fill="#cfe5b4"/><ellipse cx="46" cy="64" rx="9" ry="5" fill="#d6e8bd"/>
+<g fill="#dde8cb"><rect x="3" y="4" width="14" height="14" rx="2"/><rect x="26" y="4" width="20" height="14" rx="2"/><rect x="58" y="4" width="16" height="14" rx="2"/><rect x="3" y="44" width="14" height="14" rx="2"/><rect x="26" y="44" width="16" height="14" rx="2"/><rect x="58" y="44" width="14" height="12" rx="2"/><rect x="3" y="84" width="16" height="12" rx="2"/><rect x="58" y="84" width="14" height="12" rx="2"/></g>
+<g fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"><path d="M0 24H100M0 70H100M22 0V100M54 0V100M76 0V100"/><path d="M0 96L100 38" stroke-width="2"/></g>
+<g fill="none" stroke="#7b61ff" stroke-width="1.4" stroke-dasharray="3 4" class="ag"><path d="M50 9L17 38M50 9L50 33M50 9L82 46"/></g>
+<path d="M82 46L30 78L64 82" fill="none" stroke="#16A34A" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round" class="rt"/></svg>
+<span class="tag">Ejemplo animado</span>
+<div class="nd ag" style="left:50%;top:9%"><span class="ci">🤖</span><small><b>Agente IA</b>propone áreas y planes</small></div>
+<div class="nd" style="left:17%;top:38%"><span class="ci">🏛️</span><small><b>Plaza Mayor</b>Consulta vecinal</small></div>
+<div class="nd" style="left:50%;top:33%"><span class="ci">🛍️</span><small><b>Mercado</b>Promo flash</small></div>
+<div class="nd" style="left:82%;top:46%"><span class="ci">🌳</span><small><b>Parque</b>Reto con sellos</small></div>
+<div class="nd" style="left:30%;top:78%"><span class="ci">☕</span><small><b>Café</b>Cola virtual</small></div>
+<div class="nd" style="left:64%;top:82%"><span class="ci">🎟️</span><small><b>Teatro</b>Experiencia</small></div>
+<span class="stamp">🏆 Sello 2 de 3 · Ruta del comercio</span></figure>
+<p class="lg"><span>🎯 Retos</span><span>⚡ Acciones</span><span>✨ Experiencias</span><span>💬 Chats</span><span>🙂 Caritas</span><span>📊 Participación</span></p>
+<div class="gor"><a class="gx" href="/planes" id="go2"><i></i>Explorar mi ciudad<em>en vivo</em></a><nav class="mn" aria-label="Qué puedes hacer"><a href="/planes">Planes</a><a href="/planes">Retos</a><a href="/planes">Experiencias</a></nav></div>
+</section>
 <header class="hero"><div class="fl" id="fl" aria-hidden="true"></div><div>
 <p class="eyb2">Activa la capa digital de tu <a class="rot" id="rot" href="#para" aria-live="polite">ciudad</a></p>
 <h1 class="big"><span class="d w1" style="--i:0">Disfruta.</span> <span class="d w2" style="--i:1">Participa.</span> <span class="d w3" style="--i:2">Comparte<span class="fd" data-i="2" aria-hidden="true"></span></span></h1>
@@ -308,7 +355,7 @@ h1.big{font-size:clamp(38px,5.6vw,74px)!important;line-height:1.02!important;let
 <div class="stage">
 <div class="auraw"><a class="opn" href="/planes" id="gh">Explorar mi ciudad</a></div></div>
 <ul class="trust tf"><li>Gratis</li><li>Sin cuentas</li><li>20 segundos</li></ul></div>
-<div class="demo" id="demo" aria-label="Ejemplo de conversación con Roi"><div class="dh"><img id="dimg" alt="">Roi<span class="dbadge"></span></div><div class="dbody" aria-hidden="true"></div></div></header>
+<div class="demo" id="demo" aria-label="Ejemplo de conversación con Roi"><div class="dh"><img id="dimg" alt="">Roi<span class="dbadge"></span></div><div class="dbody" aria-hidden="true"></div></div></header></div>
 
 <div class="live rv" id="live" aria-label="Valoraciones en directo"><span class="pulse">En vivo</span><span class="stat" id="lvs"></span><div class="tick"><div class="track" id="trk"></div></div></div>
 
@@ -329,7 +376,6 @@ h1.big{font-size:clamp(38px,5.6vw,74px)!important;line-height:1.02!important;let
 <article tabindex="0" aria-expanded="false"><div class="ic" style="background:#fde9d6">🏛️</div><h3>Ayuntamientos y barrios</h3><p class="ay"><b>Te ayudamos a</b> saber qué piensan tus vecinos, zona a zona.</p><p class="ay"><b>Solucionamos</b> las quejas dispersas y las decisiones sin datos.</p><ul class="bl"><li>Participación ciudadana activa a pie de calle</li><li>Mapa de bienestar por zonas</li><li>Respuestas oficiales: «Tú dijiste, nosotros hicimos»</li></ul></article>
 <article tabindex="0" aria-expanded="false"><div class="ic" style="background:#fbf0c5">🏪</div><h3>Comercio local y eventos</h3><p class="ay"><b>Te ayudamos a</b> llevar vecinos a tu puerta con rutas y ventajas.</p><p class="ay"><b>Solucionamos</b> la falta de visibilidad y de opiniones reales.</p><ul class="bl"><li>Áreas activas junto a tu comercio</li><li>Rutas y cápsulas de sitio</li><li>Ventajas por proximidad</li></ul></article>
 <article tabindex="0" aria-expanded="false"><div class="ic" style="background:#e9efdc">🎓</div><h3>Empresas, campus e instituciones</h3><p class="ay"><b>Te ayudamos a</b> medir el bienestar diario y recoger ideas con un QR.</p><p class="ay"><b>Solucionamos</b> el silencio: nadie rellena encuestas, pero todos pulsan una carita.</p><ul class="bl"><li>Bienestar diario con las 5 caritas</li><li>Ideas y mejoras con un QR</li><li>Oficinas, campus, centros públicos y webs</li></ul></article></div></section>
-<p class="demo2"><a class="btn" href="/panel?demo=ayuntamiento">Demo ciudad</a> <a class="btn" href="/panel?demo=empresa" style="background:#2563eb;border-color:#2563eb">Demo empresa</a> <a class="btn g" href="/empresas.html#empresas" style="background:#fff;color:#234E36">Contacto</a></p>
 
 
 
@@ -358,7 +404,11 @@ h1.big{font-size:clamp(38px,5.6vw,74px)!important;line-height:1.02!important;let
 
 
 
-<footer><img src="logo.png" alt=""><span>CitizenVoice · Valora. Comparte. TU bienestar importa. · <a href="/empresas.html">Contacto</a> · <a href="privacy.html">Privacidad</a> · <a href="/panel">Panel de organizaciones</a></span></footer>
+<section id="contacto" class="ctc"><h2>Activa tu ciudad o tu negocio</h2><p class="sub">Cuéntanos qué quieres activar y te llamamos.</p>
+<form id="cf"><div class="cg"><label>Soy<select id="ck"><option value="ciudad">Ayuntamiento o ciudad</option><option value="negocio">Comercio o negocio</option><option value="empresa">Empresa, campus o institución</option></select></label><label>Nombre<input id="cn" required maxlength="80" autocomplete="name"></label><label>Organización<input id="co" maxlength="100" autocomplete="organization"></label><label>Email<input id="ce" type="email" required maxlength="120" autocomplete="email"></label><label>Teléfono (opcional)<input id="cp2" type="tel" maxlength="20" autocomplete="tel"></label></div>
+<label>¿Qué te gustaría activar?<textarea id="cm" rows="3" maxlength="600"></textarea></label><label class="ck2"><input type="checkbox" id="cc" required> Acepto que se use mi información para contactarme (<a href="privacy.html">privacidad</a>)</label>
+<button class="gx" type="submit"><i></i>Enviar</button><p id="cr" aria-live="polite"></p></form></section>
+<footer><img src="logo.png" alt=""><span>CitizenVoice · Valora. Comparte. TU bienestar importa. · <a href="#contacto">Contacto</a> · <a href="privacy.html">Privacidad</a> · <a href="/panel">Panel de organizaciones</a></span></footer>
 </div>
 
 <nav class="dock" id="dock" aria-label="Atajos"><button class="p" id="dTry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5q3.5 3 7 0M9 9.5v.5M15 9.5v.5"/></svg>Opinar</button>
@@ -608,4 +658,14 @@ el.forEach(function(e,j){setTimeout(function(){tick(e);setInterval(function(){ti
 <script>(function(){var W=['ciudad','empresa','barrio','comercio'],C={ciudad:0,barrio:0,comercio:1,empresa:2},rot=document.getElementById('rot'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches,k=0;
 if(rot){rot.addEventListener('click',function(e){e.preventDefault();var c=document.querySelectorAll('.aud article')[C[rot.textContent]],p=document.getElementById('para');if(p)p.scrollIntoView({behavior:'smooth'});if(c)setTimeout(function(){c.focus({preventScroll:true})},500)});
  if(!RM)setInterval(function(){rot.classList.add('sw');setTimeout(function(){k=(k+1)%W.length;rot.textContent=W[k];rot.classList.remove('sw')},250)},2500)}
-})();</script></body></html>
+})();</script><script>(function(){
+var w=[].slice.call(document.querySelectorAll('#rw b')),k=0,RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(!RM)setInterval(function(){w[k].classList.remove('rs');k=(k+1)%w.length;w[k].classList.add('rs')},2400);
+var ck=document.getElementById('ck');[].forEach.call(document.querySelectorAll('a[data-k]'),function(a){a.addEventListener('click',function(){if(ck)ck.value=a.dataset.k})});
+var m=document.getElementById('cmap'),N=[].slice.call(m.querySelectorAll('.nd')),T=['🙂 +10 pts','😄 Muy bien','💬 «Más sombra, por favor»','🏆 Sello 2 de 3','✅ Voto registrado','🎟️ Promo canjeada','⏱️ Turno #12','💡 Idea nueva','😐 Podría mejorar'],on=true,n=0;
+function bub(){if(!on||document.hidden||m.querySelectorAll('.bb').length>3)return;var z=N[Math.floor(Math.random()*N.length)],b=document.createElement('div');b.className='bb';b.textContent=T[n++%T.length];b.style.left=z.style.left;b.style.top='calc('+z.style.top+' - 11%)';m.appendChild(b);setTimeout(function(){b.remove()},2900)}
+if(!RM){setInterval(bub,1100);setTimeout(bub,300);if('IntersectionObserver' in window)new IntersectionObserver(function(e){on=e[0].isIntersecting}).observe(m)}
+document.getElementById('cf').onsubmit=async function(e){e.preventDefault();var r=document.getElementById('cr'),btn=e.submitter,v=function(i){return document.getElementById(i).value};if(btn)btn.disabled=true;r.className='';r.textContent='Enviando…';var ok=false;
+try{ok=(await fetch('/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:v('cn'),org:v('co'),phone:v('cp2'),email:v('ce'),kind:v('ck'),interest:v('ck'),message:v('cm'),consent:document.getElementById('cc').checked,elapsed:Date.now()-T1})})).ok}catch(x){}
+if(btn)btn.disabled=false;if(ok){r.className='ok';r.textContent='¡Recibido! Te llamamos pronto.';e.target.reset()}else{r.className='err';r.textContent='No hemos podido enviarlo. Inténtalo de nuevo en un momento.'}};var T1=Date.now()})();</script>
+</body></html>
