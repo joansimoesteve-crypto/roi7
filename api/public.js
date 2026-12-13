@@ -425,6 +425,43 @@ async function plan(req, res) {
     if (!on.length) return res.status(200).json({ ok: false, why: 'No he visto ninguna función clara. Prueba con algo como «cupón 2x1 y un muro de mensajes».' });
     return res.status(200).json({ ok: true, motor: a.motor, area: { nombre: T(o.nombre, 120), lugar: T(o.lugar, 160), radio: Math.min(500, Math.max(5, Math.round(+o.radio) || 30)), f, sch: cleanSch(o.bloques, on), faltan: missing(f) } });
   }
+  // ---- Propuestas de áreas (usuarios, IA y agentes): nacen «pendientes» y solo se publican cuando las aprobamos ----
+  const propSig = (id, a) => require('crypto').createHmac('sha256', String(process.env.ADMIN_SIGN || process.env.SUPABASE_SERVICE_KEY || 'cv')).update(id + '|' + a).digest('hex').slice(0, 24);
+  if (q.plan === 'propose') {
+    res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'content-type,x-api-key');
+    if (req.method === 'OPTIONS') return res.status(204).end();
+    if (req.method !== 'POST') return res.status(405).json({ ok: false });
+    if (db.limited(req, 5)) return res.status(429).json({ ok: false, why: 'Demasiadas propuestas seguidas. Prueba en unos minutos.' });
+    if (!sbU() || !sbK()) return res.status(200).json({ ok: false, why: 'Propuestas no disponibles ahora.' });
+    let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
+    const texto = T(b.texto, 800), la = +b.lat, lo = +b.lng, email = T(b.email, 120);
+    if (texto.length < 8) return res.status(200).json({ ok: false, why: 'Cuéntanos qué quieres activar (una frase basta).' });
+    if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return res.status(200).json({ ok: false, why: 'Falta la ubicación del área.' });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(200).json({ ok: false, why: 'Revisa el email.' });
+    const keys = String(process.env.AGENT_API_KEYS || '').split(',').map(x => x.trim()).filter(Boolean), kk = String(req.headers['x-api-key'] || '');
+    const origin = kk && keys.includes(kk) ? 'agent' : 'user';
+    const now = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16).replace(' ', 'T');
+    let cfg = null; try { const a = await aiJson(AREA_SYS.replace('{{now}}', now), texto, { t: 11000, max: 1400, temp: 0.2 }); if (a.o && !Array.isArray(a.o)) { const f = cleanF(a.o.funciones), on = Object.keys(f); if (on.length) cfg = { nombre: T(a.o.nombre, 120), lugar: T(a.o.lugar, 160), radio: Math.min(300, Math.max(10, Math.round(+a.o.radio) || 30)), f, sch: cleanSch(a.o.bloques, on) }; } } catch (e) { }
+    const row = { origin, status: 'pending', nombre: T(b.nombre, 120) || (cfg && cfg.nombre) || texto.slice(0, 60), lugar: T(b.lugar, 160) || (cfg && cfg.lugar) || '', city: T(b.city, 80), lat: la, lng: lo, radio: cfg ? cfg.radio : 30, texto, f: cfg ? cfg.f : null, sch: cfg ? cfg.sch : null, email };
+    const x = await sb('POST', 'area_props', row, 'return=representation'); const r0 = Array.isArray(x.j) && x.j[0];
+    if (!r0) return res.status(200).json({ ok: false, why: 'No hemos podido guardarla ahora. Inténtalo en un rato.' });
+    const key = process.env.RESEND_API_KEY, to = process.env.CONTACT_TO;
+    if (key && to) { const e2 = s0 => String(s0 || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), base = 'https://www.citizenvoice.es/api/public?plan=propdec&id=' + r0.id; try { await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM || 'CitizenVoice <onboarding@resend.dev>', to: [to], reply_to: email || undefined, subject: 'Área por validar · ' + row.nombre + ' (' + origin + ')', html: `<p><b>${e2(row.nombre)}</b> · ${e2(row.lugar)} · origen ${origin}</p><p>${e2(texto)}</p><p>Funciones: ${e2(Object.keys(row.f || {}).join(', ') || 'sin interpretar')} · radio ${row.radio} m</p><p><a href="https://www.google.com/maps?q=${la},${lo}">Ver en el mapa</a></p><p><a href="${base}&a=ok&sig=${propSig(r0.id, 'ok')}">✅ Aprobar</a> &nbsp; <a href="${base}&a=no&sig=${propSig(r0.id, 'no')}">❌ Rechazar</a></p>` }) }) } catch (e) { } }
+    return res.status(200).json({ ok: true, id: r0.id, estado: 'pending', nombre: row.nombre, funciones: Object.keys(row.f || {}) });
+  }
+  if (q.plan === 'propdec') { // enlace firmado del correo: aprobar o rechazar
+    const id = String(q.id || ''), a = q.a === 'ok' ? 'ok' : q.a === 'no' ? 'no' : '';
+    res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-store');
+    if (!/^[0-9a-f-]{32,40}$/i.test(id) || !a || String(q.sig || '') !== propSig(id, a)) return res.status(403).send('<p style="font:16px system-ui;padding:30px">Enlace no válido.</p>');
+    await sb('PATCH', 'area_props?id=eq.' + id, { status: a === 'ok' ? 'approved' : 'rejected', decided_at: new Date().toISOString() });
+    return res.status(200).send('<p style="font:18px system-ui;padding:30px">' + (a === 'ok' ? '✅ Área aprobada. Ya aparece en CitizenVoice.' : '❌ Área rechazada.') + '</p>');
+  }
+  if (q.plan === 'props') { // áreas aprobadas cerca de un punto (para /planes y agentes)
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    const la = +q.lat, lo = +q.lng, km = Math.min(30, Math.max(1, +q.km || 8)); if (!isFinite(la) || !isFinite(lo) || !sbU() || !sbK()) return res.status(200).json({ ok: true, areas: [] });
+    const d = km / 111, r = await sb('GET', 'area_props?select=id,nombre,lugar,lat,lng,radio,f,origin&status=eq.approved&lat=gte.' + (la - d) + '&lat=lte.' + (la + d) + '&lng=gte.' + (lo - d * 1.4) + '&lng=lte.' + (lo + d * 1.4) + '&limit=40');
+    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300'); return res.status(200).json({ ok: true, areas: Array.isArray(r.j) ? r.j : [] });
+  }
   if (q.plan === 'agentprop') { // agente proactivo: lee los planes reales de la zona y propone Áreas Digitales listas para revisar y activar
     const city = T(q.city, 80), la = +q.lat, lo = +q.lng; if (!city || !isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false });
     if (db.limited(req, 12)) return res.status(429).json({ ok: false, why: 'Demasiadas peticiones.' });
@@ -539,14 +576,14 @@ async function aiJson(system, user, opt) {
 // «Redactor jefe»: deja solo planes reales (con sitio y hora), titula en ≤6 palabras y descarta artículos/listicles.
 async function redactor(ev, city, hoy) {
   if (!ev.length || !(process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)) return { ev, ia: '' };
-  const src = ev.slice(0, 70).map((e, i) => ({ i, t: String(e.titulo).slice(0, 140), l: String(e.lugar || '').slice(0, 80), d: String(e.desc || '').slice(0, 140), f: new Date(e.ts).toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16), c: e.la != null })); 
-  const sys = `Eres el redactor jefe de la agenda de planes de ${city} (hoy es ${hoy}). Recibes candidatos extraídos de webs. Para cada uno decide si es un PLAN REAL: una actividad concreta con una fecha y un sitio físico identificable. DESCARTA (ok:false): titulares de artículos o listas ("10 planes para…", "qué hacer en…"), páginas de categorías, noticias, ofertas, cursos sin fecha concreta, eventos online, cosas ya pasadas. Para los válidos reescribe "t" en como máximo 6 palabras, sin mayúsculas gritadas, sin emojis ni nombre de la web, y "l" con el nombre del sitio (lugar o dirección) tal cual aparezca, sin inventarlo. Si no hay sitio físico claro, ok:false. Devuelve SOLO JSON: {"r":[{"i":0,"ok":true,"t":"Taller de cerámica","l":"Mercado de Colón"}]}`;
+  const src = ev.slice(0, 70).map((e, i) => ({ i, t: String(e.titulo).slice(0, 140), l: String(e.lugar || '').slice(0, 80), d: String(e.desc || '').slice(0, 220), f: new Date(e.ts).toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16), c: e.la != null })); 
+  const sys = `Eres el redactor jefe de la agenda de planes de ${city} (hoy es ${hoy}). Recibes candidatos extraídos de webs. Para cada uno decide si es un PLAN REAL: una actividad concreta con una fecha y un sitio físico identificable. DESCARTA (ok:false): titulares de artículos o listas ("10 planes para…", "qué hacer en…"), páginas de categorías, noticias, ofertas, cursos sin fecha concreta, eventos online, cosas ya pasadas. Para los válidos reescribe "t" en como máximo 6 palabras, sin mayúsculas gritadas, sin emojis ni nombre de la web, y "l" con el nombre del sitio (lugar o dirección) tal cual aparezca, sin inventarlo. Si no hay sitio físico claro, ok:false. Para cada válido añade también: "r" (qué se hace, máximo 12 palabras, sin repetir el título y sin inventar nada que no esté en el texto; cadena vacía si no hay base), "c" (una sola de: cuentos, teatro, taller, cine, musica, expo, aire, deporte, fiesta, otros) y "g" (true si el texto dice gratis o entrada libre, false si indica precio o entradas de pago, null si no se sabe). Devuelve SOLO JSON: {"r":[{"i":0,"ok":true,"t":"Taller de cerámica","l":"Mercado de Colón","r":"Modelado en barro para familias con niños","c":"taller","g":false}]}`;
   const a = await aiJson(sys, JSON.stringify(src), { t: 11000, max: 3500 });
   const arr = a.o && (Array.isArray(a.o) ? a.o : a.o.r);
   if (!Array.isArray(arr) || !arr.length) return { ev, ia: a.err || '' };
   const keep = new Map(); arr.forEach(x => { if (x && Number.isInteger(x.i) && x.ok === true && x.t) keep.set(x.i, x); });
   const out = [];
-  ev.forEach((e, i) => { if (i >= 70) { out.push(e); return; } const k = keep.get(i); if (!k) return; const t = String(k.t).replace(/\s+/g, ' ').trim().split(' ').slice(0, 6).join(' '); if (t.length < 4) return; const l = String(k.l || e.lugar || '').trim().slice(0, 80); if (!l && e.la == null) return; out.push({ ...e, titulo: t, lugar: l || e.lugar || '', ia: 1 }); });
+  ev.forEach((e, i) => { if (i >= 70) { out.push(e); return; } const k = keep.get(i); if (!k) return; const t = String(k.t).replace(/\s+/g, ' ').trim().split(' ').slice(0, 6).join(' '); if (t.length < 4) return; const l = String(k.l || e.lugar || '').trim().slice(0, 80); if (!l && e.la == null) return; const CATS_OK = ['cuentos','teatro','taller','cine','musica','expo','aire','deporte','fiesta','otros']; const res = String(k.r || '').replace(/\s+/g, ' ').trim().slice(0, 90); out.push({ ...e, titulo: t, lugar: l || e.lugar || '', ia: 1, ...(res.length >= 8 ? { res } : {}), ...(CATS_OK.includes(k.c) ? { cat: k.c } : {}), ...(k.g === true ? { gratis: true } : (k.g === false && e.gratis == null ? { gratis: false } : {})) }); });
   return { ev: out, ia: a.motor };
 }
 
