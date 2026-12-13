@@ -425,6 +425,43 @@ async function plan(req, res) {
     if (!on.length) return res.status(200).json({ ok: false, why: 'No he visto ninguna función clara. Prueba con algo como «cupón 2x1 y un muro de mensajes».' });
     return res.status(200).json({ ok: true, motor: a.motor, area: { nombre: T(o.nombre, 120), lugar: T(o.lugar, 160), radio: Math.min(500, Math.max(5, Math.round(+o.radio) || 30)), f, sch: cleanSch(o.bloques, on), faltan: missing(f) } });
   }
+  // ---- Servidor MCP (Streamable HTTP, sin estado): los agentes de IA usan CitizenVoice como herramienta ----
+  if (q.plan === 'mcp') {
+    res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'content-type,x-api-key,mcp-session-id,mcp-protocol-version'); res.setHeader('Access-Control-Allow-Methods', 'POST,OPTIONS');
+    if (req.method === 'OPTIONS') return res.status(204).end();
+    if (req.method !== 'POST') return res.status(405).json({ jsonrpc: '2.0', error: { code: -32000, message: 'Usa POST con JSON-RPC (MCP Streamable HTTP).' }, id: null });
+    let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = null } }
+    if (!b) return res.status(400).json({ jsonrpc: '2.0', error: { code: -32700, message: 'JSON no válido' }, id: null });
+    const O = { type: 'object' }, num = d => ({ type: 'number', description: d });
+    const TOOLS = [
+      { name: 'find_areas', description: 'Áreas Digitales activas (lugares reales con funciones: promos, retos, votaciones, turnos, muros, avisos, accesos, SOS) cerca de un punto.', inputSchema: { ...O, properties: { lat: num('Latitud'), lng: num('Longitud'), radius_km: num('Radio en km (por defecto 10)') } }, plan: 'v1', r: 'areas' },
+      { name: 'find_events', description: 'Planes reales próximos (agenda) de una ciudad española.', inputSchema: { ...O, properties: { city: { type: 'string' }, lat: num('Latitud'), lng: num('Longitud') }, required: ['city', 'lat', 'lng'] }, plan: 'v1', r: 'events' },
+      { name: 'find_routes', description: 'Rutas y retos con sellos y recompensas.', inputSchema: { ...O, properties: {} }, plan: 'v1', r: 'routes' },
+      { name: 'community_reports', description: 'Sitios que varias personas han marcado como «ya no está así» cerca de un punto.', inputSchema: { ...O, properties: { lat: num('Latitud'), lng: num('Longitud'), radius_km: num('Radio en km') }, required: ['lat', 'lng'] }, plan: 'v1', r: 'community' },
+      { name: 'approved_proposals', description: 'Áreas propuestas por personas, IA o agentes que ya han sido aprobadas, cerca de un punto.', inputSchema: { ...O, properties: { lat: num('Latitud'), lng: num('Longitud'), km: num('Radio en km') }, required: ['lat', 'lng'] }, plan: 'props' },
+      { name: 'propose_area', description: 'Propone crear un Área Digital en un punto (p. ej. validar algo físico, una feria, un aviso). Queda pendiente: CitizenVoice la revisa antes de publicarla.', inputSchema: { ...O, properties: { texto: { type: 'string', description: 'Qué activar, en una frase' }, lat: num('Latitud'), lng: num('Longitud'), city: { type: 'string' }, email: { type: 'string', description: 'Opcional' } }, required: ['texto', 'lat', 'lng'] }, plan: 'propose', post: true }
+    ];
+    const inner = (plan0, method, query, body) => new Promise(done => { const r2 = { _h: {}, statusCode: 200, setHeader() { }, status(c) { this.statusCode = c; return this }, json(j) { done({ code: this.statusCode, j }); return this }, send(t) { done({ code: this.statusCode, j: { ok: false } }); return this }, end() { done({ code: this.statusCode, j: null }); return this } }; plan({ method, query: { ...query, plan: plan0 }, headers: req.headers, socket: req.socket, body }, r2).catch(() => done({ code: 500, j: { ok: false } })); });
+    const handle = async m => {
+      const id = m.id === undefined ? null : m.id, ok = result => ({ jsonrpc: '2.0', id, result }), err = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
+      if (!m || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return err(-32600, 'Petición no válida');
+      if (m.id === undefined) return null; // notificación
+      if (m.method === 'initialize') return ok({ protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params && m.params.protocolVersion) ? m.params.protocolVersion : '2025-03-26', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'citizenvoice', title: 'CitizenVoice', version: '1.0.0' }, instructions: 'CitizenVoice es la capa digital de la ciudad: planes, retos y áreas activas en lugares reales. Lee con find_*, y propone con propose_area (siempre pasa por validación humana).' });
+      if (m.method === 'ping') return ok({});
+      if (m.method === 'tools/list') return ok({ tools: TOOLS.map(t => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })) });
+      if (m.method === 'tools/call') {
+        const t = TOOLS.find(x => x.name === (m.params && m.params.name)); if (!t) return err(-32602, 'Herramienta desconocida');
+        const a = (m.params && m.params.arguments) || {}; let out;
+        if (t.post) out = await inner(t.plan, 'POST', {}, a);
+        else { const qq = {}; Object.keys(a).forEach(k => { if (['lat', 'lng', 'radius_km', 'km', 'city'].includes(k)) qq[k] = String(a[k]).slice(0, 80) }); if (t.r) qq.r = t.r; out = await inner(t.plan, 'GET', qq); }
+        const bad = !out.j || out.code >= 400 || out.j.ok === false;
+        return ok({ content: [{ type: 'text', text: JSON.stringify(out.j || {}).slice(0, 60000) }], isError: !!bad });
+      }
+      return err(-32601, 'Método no soportado');
+    };
+    if (Array.isArray(b)) { const R = (await Promise.all(b.slice(0, 20).map(handle))).filter(Boolean); return R.length ? res.status(200).json(R) : res.status(202).end(); }
+    const R = await handle(b); return R ? res.status(200).json(R) : res.status(202).end();
+  }
   // ---- Propuestas de áreas (usuarios, IA y agentes): nacen «pendientes» y solo se publican cuando las aprobamos ----
   const propSig = (id, a) => require('crypto').createHmac('sha256', String(process.env.ADMIN_SIGN || process.env.SUPABASE_SERVICE_KEY || 'cv')).update(id + '|' + a).digest('hex').slice(0, 24);
   if (q.plan === 'propose') {
