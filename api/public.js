@@ -134,6 +134,20 @@ async function openData(lat, lng) {
   }
   return out;
 }
+// Cobertura: ¿hay gente y áreas activas cerca de un punto? (para que ni agentes ni usuarios se encuentren con un desierto)
+async function coverage(la, lo, km) {
+  const d = km / 111, bb = '&lat=gte.' + (la - d) + '&lat=lte.' + (la + d) + '&lng=gte.' + (lo - d * 1.4) + '&lng=lte.' + (lo + d * 1.4);
+  const since = new Date(Date.now() - 30 * 864e5).toISOString();
+  const [rp, pl, pr] = await Promise.all([
+    (async () => sb('GET', 'kids_reports?select=lat,lng&created_at=gte.' + since + bb + '&limit=1000'))().catch(() => ({})),
+    (async () => db.select('places?select=lat,lng&active=eq.true' + bb + '&limit=500'))().catch(() => []),
+    (async () => sb('GET', 'area_props?select=lat,lng&status=eq.approved' + bb + '&limit=200'))().catch(() => ({}))]);
+  const n = x => (Array.isArray(x) ? x : []).filter(p => p && isFinite(p.lat) && kmd(la, lo, +p.lat, +p.lng) <= km).length;
+  const people = n(rp && rp.j), areas = n(pl) + n(pr && pr.j), score = people + areas * 8;
+  const level = score >= 40 ? 'high' : score >= 10 ? 'medium' : score > 0 ? 'low' : 'none';
+  return { level, radius_km: km, people_signals_30d: people, active_areas: areas, validation_eta: { high: 'horas', medium: '1-2 días', low: 'varios días', none: 'sin personas activas aún: la propuesta queda en espera' }[level] };
+}
+
 async function plan(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const q = req.query, T = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
@@ -438,6 +452,7 @@ async function plan(req, res) {
       { name: 'find_events', description: 'Planes reales próximos (agenda) de una ciudad española.', inputSchema: { ...O, properties: { city: { type: 'string' }, lat: num('Latitud'), lng: num('Longitud') }, required: ['city', 'lat', 'lng'] }, plan: 'v1', r: 'events' },
       { name: 'find_routes', description: 'Rutas y retos con sellos y recompensas.', inputSchema: { ...O, properties: {} }, plan: 'v1', r: 'routes' },
       { name: 'community_reports', description: 'Sitios que varias personas han marcado como «ya no está así» cerca de un punto.', inputSchema: { ...O, properties: { lat: num('Latitud'), lng: num('Longitud'), radius_km: num('Radio en km') }, required: ['lat', 'lng'] }, plan: 'v1', r: 'community' },
+      { name: 'coverage', description: 'Cuánta gente y áreas activas hay cerca de un punto (level: none|low|medium|high) y en cuánto se suele validar algo. Úsala antes de proponer un área.', inputSchema: { ...O, properties: { lat: num('Latitud'), lng: num('Longitud'), radius_km: num('Radio en km (por defecto 5)') }, required: ['lat', 'lng'] }, plan: 'v1', r: 'coverage' },
       { name: 'approved_proposals', description: 'Áreas propuestas por personas, IA o agentes que ya han sido aprobadas, cerca de un punto.', inputSchema: { ...O, properties: { lat: num('Latitud'), lng: num('Longitud'), km: num('Radio en km') }, required: ['lat', 'lng'] }, plan: 'props' },
       { name: 'propose_area', description: 'Propone crear un Área Digital en un punto (p. ej. validar algo físico, una feria, un aviso). Queda pendiente: CitizenVoice la revisa antes de publicarla.', inputSchema: { ...O, properties: { texto: { type: 'string', description: 'Qué activar, en una frase' }, lat: num('Latitud'), lng: num('Longitud'), city: { type: 'string' }, email: { type: 'string', description: 'Opcional' } }, required: ['texto', 'lat', 'lng'] }, plan: 'propose', post: true }
     ];
@@ -484,7 +499,8 @@ async function plan(req, res) {
     if (!r0) return res.status(200).json({ ok: false, why: 'No hemos podido guardarla ahora. Inténtalo en un rato.' });
     const key = process.env.RESEND_API_KEY, to = process.env.CONTACT_TO;
     if (key && to) { const e2 = s0 => String(s0 || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), base = 'https://www.citizenvoice.es/api/public?plan=propdec&id=' + r0.id; try { await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM || 'CitizenVoice <onboarding@resend.dev>', to: [to], reply_to: email || undefined, subject: 'Área por validar · ' + row.nombre + ' (' + origin + ')', html: `<p><b>${e2(row.nombre)}</b> · ${e2(row.lugar)} · origen ${origin}</p><p>${e2(texto)}</p><p>Funciones: ${e2(Object.keys(row.f || {}).join(', ') || 'sin interpretar')} · radio ${row.radio} m</p><p><a href="https://www.google.com/maps?q=${la},${lo}">Ver en el mapa</a></p><p><a href="${base}&a=ok&sig=${propSig(r0.id, 'ok')}">✅ Aprobar</a> &nbsp; <a href="${base}&a=no&sig=${propSig(r0.id, 'no')}">❌ Rechazar</a></p>` }) }) } catch (e) { } }
-    return res.status(200).json({ ok: true, id: r0.id, estado: 'pending', nombre: row.nombre, funciones: Object.keys(row.f || {}) });
+    let cov = null; try { cov = await coverage(la, lo, 5) } catch (e) { }
+    return res.status(200).json({ ok: true, id: r0.id, estado: 'pending', nombre: row.nombre, funciones: Object.keys(row.f || {}), cobertura: cov });
   }
   if (q.plan === 'propdec') { // enlace firmado del correo: aprobar o rechazar
     const id = String(q.id || ''), a = q.a === 'ok' ? 'ok' : q.a === 'no' ? 'no' : '';
@@ -544,8 +560,9 @@ async function plan(req, res) {
       try { await Promise.race([agenda(req, fake, { city, prov: '', cell }, T), new Promise(x => setTimeout(x, 24000))]); } catch (e) { }
       return res.status(200).json({ ok: true, city, events: ev.filter(e => e && e.titulo).slice(0, 80).map(e => ({ title: e.titulo, starts_at: isFinite(e.ts) ? new Date(e.ts).toISOString() : null, ends_at: isFinite(e.fin) ? new Date(e.fin).toISOString() : null, place: e.lugar || '', lat: e.la, lng: e.lo, url: e.url || '' })) });
     }
+    if (r === 'coverage') { if (!hasPos) return res.status(400).json({ ok: false, error: 'lat and lng are required' }); return res.status(200).json({ ok: true, ...(await coverage(la, lo, Math.min(20, km))) }); }
     if (r === 'community') { if (!hasPos) return res.status(400).json({ ok: false, error: 'lat and lng are required' }); const x = await sb('GET', 'kids_reports?select=name,lat,lng,kind,created_at&created_at=gte.' + new Date(Date.now() - 60 * 864e5).toISOString() + '&limit=2000'); const C = {}; (Array.isArray(x.j) ? x.j : []).forEach(z => { if (z.lat != null && kmd(la, lo, z.lat, z.lng) <= km) { const k = z.name; C[k] = C[k] || { name: k, lat: z.lat, lng: z.lng, reports: 0, last: z.created_at }; C[k].reports++; if (z.created_at > C[k].last) C[k].last = z.created_at; } }); return res.status(200).json({ ok: true, flagged_places: Object.values(C).sort((a, b) => b.reports - a.reports).slice(0, 100) }); }
-    return res.status(404).json({ ok: false, error: 'unknown_resource', resources: ['areas', 'routes', 'events', 'community', 'openapi'] });
+    return res.status(404).json({ ok: false, error: 'unknown_resource', resources: ['areas', 'routes', 'events', 'community', 'coverage', 'openapi'] });
   }
   if (q.plan === 'chat' && req.method === 'POST') {
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } }
