@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/mcp",
+      "destination": "/api/public?plan=mcp"
+    },
+    {
       "source": "/api/v1/:r",
       "destination": "/api/public?plan=v1&r=:r"
     },

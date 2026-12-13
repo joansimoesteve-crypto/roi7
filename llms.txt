@@ -16,6 +16,11 @@
 - GET /api/v1/community?lat=&lng=&radius_km=  Sitios marcados por varias personas como «ya no está así»
 - Cabecera opcional X-API-Key. Límite de uso aplicado. Sin datos personales de transeúntes.
 
+## Servidor MCP
+- Endpoint: https://www.citizenvoice.es/mcp  (MCP Streamable HTTP, sin sesión)
+- Herramientas: find_areas, find_events, find_routes, community_reports, approved_proposals, propose_area
+- Cabecera opcional X-API-Key.
+
 ## Proponer un área (escritura, con validación humana)
 - POST https://www.citizenvoice.es/api/public?plan=propose  JSON: {"texto":"qué activar, en una frase","lat":39.47,"lng":-0.37,"city":"Valencia","email":"opcional"}
 - Con cabecera X-API-Key (pídela en https://www.citizenvoice.es/#contacto) la propuesta se marca como origen «agent».

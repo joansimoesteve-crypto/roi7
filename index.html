@@ -693,6 +693,22 @@ footer{padding:52px 0 90px;color:var(--mut);font-size:14px;display:flex;gap:14px
 .hero-right{justify-content:center;padding-top:6px}
 .mob{display:none!important}
 @media(max-width:700px){nav .links a.dsk{display:none!important}nav .links a.mob{display:inline-flex!important}.hero-split{padding:22px 0 14px}.hero-left{min-height:auto}.hero-bottom{padding-top:30px}.hero-top .hero-subclaim{margin:0 auto}.hero-bottom .city-hero-dock{margin-left:auto;margin-right:auto}}
+/* ===== v4 portada: titular más bajo, filtros con icono ===== */
+.hero-split{padding-top:34px}
+.hero-top{padding-top:58px}
+.hero-left{min-height:500px}
+.hero-bottom{padding-top:36px}
+.hero-bottom .soft-pills{display:flex;flex-wrap:wrap;gap:8px;max-width:none;width:auto;margin:0 0 16px}
+.soft-pills a{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px 0 12px;border-radius:99px;background:#fff;border:1px solid #dde7d5;color:var(--ink);font:700 13.5px/1 "Bricolage Grotesque",Inter,sans-serif;letter-spacing:0;box-shadow:0 1px 0 rgba(35,78,54,.04);transition:transform .18s,border-color .18s,box-shadow .18s,background .18s}
+.soft-pills a svg{width:17px;height:17px;flex:none;color:var(--c);padding:3px;box-sizing:content-box;border-radius:50%;background:color-mix(in srgb,var(--c) 13%,#fff)}
+.soft-pills a:hover{transform:translateY(-1px);border-color:var(--c);box-shadow:0 8px 18px color-mix(in srgb,var(--c) 18%,transparent);background:#fff}
+.soft-pills a:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.soft-pills a em{font:800 9.5px/1 Inter,sans-serif;font-style:normal;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:#7c3aed;border-radius:99px;padding:3px 6px;margin-left:1px}
+.trust.tf{gap:6px 16px}
+.trust.tf li{display:inline-flex;align-items:center;gap:6px;font-weight:600;letter-spacing:0;font-size:13px;color:var(--mut)}
+.trust.tf li+li::before{content:none}
+.trust.tf li svg{width:14px;height:14px;color:var(--emerald)}
+@media(max-width:700px){nav .links a.cta{display:none!important}.hero-top{padding-top:8px}.hero-left{min-height:auto}.hero-bottom .soft-pills{justify-content:center}.trust.tf{justify-content:center}}
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CitizenVoice"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head><body><script>window.IC=window.IC||function(){return""}</script>
@@ -752,13 +768,13 @@ footer{padding:52px 0 90px;color:var(--mut);font-size:14px;display:flex;gap:14px
   <!-- Resultados dinámicos del buscador de ciudades de la web -->
   <div class="city-ac" id="city-ac" role="listbox" hidden></div>
 </div>
-      <div class="soft-pills" aria-label="Filtros rápidos">
-        <a href="/planes?t=agenda" data-t="agenda">Planes</a>
-        <a href="/planes?t=retos" data-t="retos">Retos</a>
-        <a href="/planes?t=near" data-t="near">Experiencias</a>
-        <a href="/planes?t=ruta" data-t="ruta">Conexión IA</a>
+      <div class="soft-pills" aria-label="Explorar por tipo">
+        <a href="/planes?t=agenda" data-t="agenda" style="--c:#234E36"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M8 3v4M16 3v4"/><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 12h3"/></svg>Planes</a>
+        <a href="/planes?t=retos" data-t="retos" style="--c:#d97706"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path d="M6 5h11l-2.5 3.5L17 12H6"/></svg>Retos</a>
+        <a href="/planes?t=near" data-t="near" style="--c:#16A34A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>Experiencias</a>
+        <a href="/planes?t=ruta" data-t="ruta" style="--c:#7c3aed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>Conexión IA<em>Nuevo</em></a>
       </div>
-      <ul class="trust tf"><li>Gratis</li><li>Sin registros</li><li>En 20 segundos</li></ul>
+      <ul class="trust tf"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Gratis</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Sin registros</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>En 20 segundos</li></ul>
     </div>
   </div>
 
