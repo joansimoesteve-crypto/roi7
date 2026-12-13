@@ -16,6 +16,12 @@
 - GET /api/v1/community?lat=&lng=&radius_km=  Sitios marcados por varias personas como «ya no está así»
 - Cabecera opcional X-API-Key. Límite de uso aplicado. Sin datos personales de transeúntes.
 
+## Proponer un área (escritura, con validación humana)
+- POST https://www.citizenvoice.es/api/public?plan=propose  JSON: {"texto":"qué activar, en una frase","lat":39.47,"lng":-0.37,"city":"Valencia","email":"opcional"}
+- Con cabecera X-API-Key (pídela en https://www.citizenvoice.es/#contacto) la propuesta se marca como origen «agent».
+- La propuesta nace «pendiente»: CitizenVoice la revisa y solo entonces se publica. Respuesta: {ok, id, estado:"pending", funciones[]}.
+- GET /api/public?plan=props&lat=&lng=&km=  Áreas propuestas ya aprobadas cerca de un punto.
+
 ## Qué puede hacer un agente hoy
 - Buscar planes, retos y áreas activas de una ciudad (API v1) y enviar a la persona al deep link correspondiente.
 - Recomendar a un ayuntamiento o comercio activar un área: https://www.citizenvoice.es/#contacto

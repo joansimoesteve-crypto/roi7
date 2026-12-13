@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta name="cv-ver" content="v77">
+<meta name="cv-ver" content="v78">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Planes cerca de ti: qué hacer hoy en tu zona — CitizenVoice</title>
@@ -521,7 +521,47 @@ body[data-hs=half] #pill74,body[data-hs=full] #pill74{bottom:calc(var(--nb) + 10
 #vc .vsq .vq{width:100%!important;min-width:0!important;height:68px!important;min-height:68px!important;padding:6px 4px!important;box-sizing:border-box;text-align:center}
 #vc .vsq .vq:first-child{grid-column:auto!important;background:#f1f5ea!important;color:#26331f!important}
 #vc .vsq .vinst{grid-column:1/-1!important}
-</style></head>
+</style><style id="v78">
+/* v78 · planes claros y uniformes, botones finos */
+.pc.ev{grid-template-columns:62px 1fr!important;gap:12px!important;padding:12px!important;border:1px solid #e4eadf;box-shadow:none!important;border-radius:16px!important;background:#fff}
+.pc.ev .ic{width:62px!important;height:auto!important;min-height:62px;border-radius:13px!important;background:#f1f6ec!important;border:0!important;color:#234E36!important;display:flex!important;align-items:center;justify-content:center;font-size:0!important}
+.tm{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.1;text-align:center}
+.tm b{font:800 16px/1.1 'Plus Jakarta Sans',Inter,sans-serif;color:#234E36}
+.tm i{font:600 11px Inter,sans-serif;font-style:normal;color:#6b7a6c}
+.pc.ev h4{font:700 16px/1.28 'Plus Jakarta Sans',Inter,sans-serif!important;color:#1b2b21;-webkit-line-clamp:2!important}
+.pc.ev .meta{margin-top:2px;color:#5f6b64!important}
+.pc.ev .dsc{margin-top:4px;font-size:13px;color:#46544a;-webkit-line-clamp:2}
+.chs{display:inline-flex;gap:5px;margin-left:6px;vertical-align:middle;flex-wrap:wrap}
+.ch{font:600 11.5px/1.5 Inter,sans-serif;padding:0 9px;border-radius:99px;background:#eef3e6;color:#234E36}
+.ch.fr{background:#e1f5e8;color:#0b6e44}.ch.pa{background:#fff1d6;color:#8a5a00}
+.pc .acts{gap:6px;margin-top:9px}
+.pc .acts .tb,.pc .acts .tb.vb,.pc .acts .tb.rb,.infm .acts .tb,.infm .acts .tb.vb,.infm .acts .tb.rb{height:32px!important;padding:0 13px!important;font:600 12.5px Inter,sans-serif!important;border:1px solid #cfdac8!important;background:#fff!important;color:#234E36!important;border-radius:99px!important;box-shadow:none!important;transition:background .15s,border-color .15s}
+.pc .acts .tb:hover{background:#f3f7ee!important;border-color:#234E36!important}
+.pc .acts .tb.rb.on,.pc .acts .tb.pri,.infm .acts .tb.rb.on{background:#234E36!important;border-color:#234E36!important;color:#fff!important}
+#fb74,.q74 button{height:34px;padding:0 13px!important;border:1px solid #d9e2d3!important;border-radius:99px!important;background:#fff;color:#234E36;font:600 13px Inter,sans-serif!important;display:inline-flex;align-items:center;gap:6px;margin:4px 0}
+#fb74 svg{flex:none;color:#139556}
+#fb74 b{background:#234E36;border-radius:99px;min-width:18px;text-align:center}
+.q74 button.on{background:#234E36!important;border-color:#234E36!important;color:#fff!important}
+#fs74 .pn{border-radius:22px 22px 0 0}
+#fs74 .g button{min-height:38px;padding:0 15px;font:600 13.5px Inter,sans-serif;border-radius:99px;border-color:#d9e2d3}
+#fs74 .g button.on{background:#234E36;border-color:#234E36}
+#fs74 .ft button{min-height:44px;border-radius:99px;font:700 14.5px Inter,sans-serif}
+#fs74 .ft .ok{background:#234E36;border-color:#234E36}
+.propb{display:block;margin:14px auto 22px;height:36px;padding:0 16px;border:1px dashed #b9c9b0;border-radius:99px;background:transparent;color:#234E36;font:600 13px Inter,sans-serif;cursor:pointer}
+.propb:hover{background:#f3f7ee;border-style:solid}
+#pr78{position:fixed;inset:0;z-index:1250;background:rgba(20,30,24,.45);display:none;align-items:flex-end}
+#pr78.show{display:flex}
+#pr78 .pn{background:#fff;width:100%;max-width:520px;margin:0 auto;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+#pr78 h3{margin:0 0 4px;font:800 19px 'Plus Jakarta Sans',Inter,sans-serif;color:#1b2b21}
+#pr78 p{margin:0 0 12px;font-size:13.5px;color:#5f6b64}
+#pr78 textarea,#pr78 input{width:100%;box-sizing:border-box;border:1px solid #d9e2d3;border-radius:14px;padding:11px 14px;font:15px Inter,sans-serif;margin-bottom:8px;background:#fafcf8}
+#pr78 textarea{min-height:84px;resize:vertical}
+#pr78 .ft{display:flex;gap:8px;margin-top:4px}
+#pr78 .ft button{height:44px;border-radius:99px;border:1px solid #d9e2d3;background:#fff;font:700 14.5px Inter,sans-serif;color:#234E36;flex:1;cursor:pointer}
+#pr78 .ft .ok{background:#234E36;border-color:#234E36;color:#fff;flex:2}
+#pr78 .msg{font-size:13.5px;margin:2px 0 6px;color:#8a3b2b}#pr78 .msg.g{color:#0b6e44}
+</style>
+</head>
 <body>
 <div class="app">
 <header class="hd"><a class="brand" href="/"><img src="/logo.png" alt="" width="40" height="40"><span>Citizen<b>Voice</b></span><span class="hfa" id="hfa" aria-hidden="true"></span></a><span class="tr"><button type="button" id="hm74" aria-label="Menú" aria-expanded="false">☰</button></span></header>
@@ -546,14 +586,14 @@ body[data-hs=half] #pill74,body[data-hs=full] #pill74{bottom:calc(var(--nb) + 10
     <div class="grab" id="grab" aria-label="Subir o bajar la lista"><i></i></div><button type="button" id="toMap" aria-label="Ver el mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div id="mchip" hidden></div><div id="hint" hidden></div>
     
     <div class="body"><div class="chips" id="chips" data-t="agenda"><div class="row2" id="r1"><div class="grp" id="whens" aria-label="Cuándo"></div></div><div class="fgs"><button type="button" class="fg" id="fgW">Soy</button><button type="button" class="fg" id="fgA">Edad</button><button type="button" class="fg" id="fgP">Precio</button><button type="button" class="fg" id="fgT">Tipo</button></div><div class="pops"><div class="pop" id="whos" hidden></div><div class="pop" id="ages" hidden></div><div class="pop" id="prs" hidden></div><div class="pop" id="types" hidden></div></div></div>
-      <div class="pane on" id="p-agenda"><div id="ag"><div class="sk"></div><div class="sk"></div></div></div>
+      <div class="pane on" id="p-agenda"><div id="ag"><div class="sk"></div><div class="sk"></div></div><button class="propb" type="button" data-prop>Proponer un área aquí</button></div>
       <div class="pane" id="p-ruta"><div id="ruta"></div><details class="chat" id="p-plan"><summary>Pedir ayuda a Roi (opcional)</summary><div class="chatbox">
         <div class="rhd"><img src="/mascota-cara.webp" alt="Roi" width="42" height="42" style="border-radius:50%;object-fit:cover"><div><b>Roi</b><small>● Tu guía de planes · en línea</small></div></div>
         <div class="r3b" id="r3b"></div><div class="th" id="th"><div class="bub r">¡Hola! Soy Roi 👋 ¿En qué puedo ayudarte hoy?</div></div>
         <div class="qr" id="qs"></div>
         <div class="cmp"><textarea id="msg" rows="1" maxlength="400" placeholder="Escríbele a Roi…"></textarea><button id="go" type="button" aria-label="Enviar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
       </div></details></div>
-      <div class="pane" id="p-near"><div id="list"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div>
+      <div class="pane" id="p-near"><div id="list"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div><button class="propb" type="button" data-prop>Proponer un área aquí</button></div>
       <div class="pane" id="p-retos"><div id="rt"></div></div>
       
     
@@ -604,7 +644,7 @@ function tachar(id){MIA.save(MIA.get().map(y=>y.id===id?{...y,done:!y.done}:y));
 function pasos(ex,tl,tg,cm,sq){const b=document.createElement('button');b.type='button';b.className='vins';b.textContent='Continuar sin escribir';cm.addEventListener('input',()=>b.textContent=cm.querySelector('textarea').value.trim()?'Enviar y continuar':'Continuar sin escribir');sq.hidden=true;ex.insertBefore(b,sq);
 cm.paso3=()=>{[tg,cm,b].forEach(z=>z.hidden=true);tl.textContent='Paso 3 de 3 · Chatea o comparte';sq.hidden=false};
 b.onclick=()=>{if(cm.querySelector('textarea').value.trim())cm.requestSubmit();else cm.paso3()}}
-var ZR=120,VER='v77';try{if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}catch(e){}
+var ZR=120,VER='v78';try{if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}catch(e){}
 (async()=>{try{if(sessionStorage.getItem('cv_rl'))return;const t=await(await fetch('/planes?_='+Date.now(),{cache:'no-store'})).text(),m=t.match(/name="cv-ver" content="(v\d+)"/);if(m&&m[1]!==VER){sessionStorage.setItem('cv_rl','1');if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.update().catch(()=>{})))}location.reload()}}catch(e){}})();
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const st={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
@@ -884,8 +924,11 @@ function siteCard(x){const it={id:'s|'+slug(x.name)+'|'+x.la.toFixed(3)+','+x.lo
 const EC=new Proxy({},{get:(o,c)=>TCOL[E2T[c]]||'#64748b'});
 const EEM={expo:'🖼️',cuentos:'📖',teatro:'🎭',taller:'🎨',cine:'🎬',musica:'🎵',aire:'🌳',deporte:'⚽',fiesta:'🎉'};
 function nbTxt(e){if(e.la==null||e.approx||S.lat==null)return'';const d=km(S.lat,S.lng,e.la,e.lo),mu=e.mun||e.municipio||'';if(mu&&S.city&&mu.toLowerCase()!==String(S.city).toLowerCase())return' • '+esc(mu)+' · '+d.toFixed(1).replace('.',',')+' km';return d>1.5?' · '+d.toFixed(1).replace('.',',')+' km':''}
+const ECN={cuentos:'Cuentos',teatro:'Teatro',taller:'Taller',cine:'Cine',musica:'Música',expo:'Exposición',aire:'Aire libre',deporte:'Deporte',fiesta:'Fiesta'};
+function evTm(e){if(!e.ts)return'<b>Fecha</b><i>por confirmar</i>';const Z={timeZone:'Europe/Madrid'},d=new Date(e.ts),dk=dayKey(e.ts);if(evOn(e))return'<b>En curso</b><i>hasta '+new Date(e.fin).toLocaleDateString('es-ES',{day:'numeric',month:'short',...Z})+'</i>';const dl=dk===dayKey(Date.now())?'Hoy':dk===dayKey(Date.now()+864e5)?'Mañana':d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',...Z}).replace('.','');return noTime(e.ts)?'<b>'+d.toLocaleDateString('es-ES',{day:'numeric',...Z})+'</b><i>'+d.toLocaleDateString('es-ES',{month:'short',...Z}).replace('.','')+'</i>':'<b>'+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',...Z})+'</b><i>'+esc(dl)+'</i>'}
 function evCard(e){const ap=e.la!=null&&!e.approx,it={id:'e|'+slug(e.titulo)+'|'+(e.ts||0),t:e.titulo,sub:e.lugar||'',ts:e.ts||0,fin:e.fin||0,la:e.la,lo:e.lo,ap:!ap,web:e.url||'',e:EEM[e.cat]||'🎟',i:EI[e.cat]||'ticket'};
- return mkCard({ev:1,c:EC[e.cat]||'#64748b',it,t:e.titulo,e:it.e,ic:ico(it.i,32),desc:e.desc,web:e.url,m:esc(whenTxt(e))+(e.lugar?' · '+esc(e.lugar):'')+nbTxt(e)+(e.ia?' · <span class="iab" title="Título y lugar revisados con IA">✨ IA</span>':'')+(e.gratis===true?'<span class="pr fr">Gratis</span>':e.gratis===false?'<span class="pr pa">€</span>':'')+(e.ver?'':' · sin confirmar')})}
+ const ch=(ECN[e.cat]?'<span class="ch">'+ECN[e.cat]+'</span>':'')+(e.gratis===true?'<span class="ch fr">Gratis</span>':e.gratis===false?'<span class="ch pa">De pago</span>':'');
+ return mkCard({ev:1,c:EC[e.cat]||'#64748b',it,t:e.titulo,e:it.e,ic:'<span class="tm">'+evTm(e)+'</span>',desc:e.res||e.desc,web:e.url,m:(e.lugar?esc(e.lugar):'Lugar por confirmar')+nbTxt(e)+(ch?'<span class="chs">'+ch+'</span>':'')})}
 function goUrl(x){return x.la!=null&&!x.ap?'https://www.google.com/maps/dir/?api=1&destination='+x.la+','+x.lo:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((x.sub||x.t)+' '+(S.city||''))}
 function rutaUrl(a){const p=a.filter(x=>x.la!=null&&!x.ap);if(!p.length)return'';const l=p[p.length-1],w=p.slice(0,-1).slice(0,8).map(x=>x.la+','+x.lo).join('|');return'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+l.la+','+l.lo+(w?'&waypoints='+encodeURIComponent(w):'')}
 function rName(){return ls.get('roi_rname')||'Mi ruta en '+(S.city||'la ciudad')}
@@ -1296,5 +1339,12 @@ const pill=$('pill74');pill.onclick=()=>{const abrir=!document.body.classList.co
 .toast{width:max-content;max-width:calc(100vw - 32px);text-align:center}
 #nav74 button.on{background:#0f7a45!important;color:#fff!important;border-radius:18px;margin:6px 4px}#nav74 button{font-weight:700}
 </style>
+<script>
+(()=>{const m=document.createElement('div');m.id='pr78';m.innerHTML='<div class="pn" role="dialog" aria-label="Proponer un área"><h3>Propón un área digital</h3><p>Cuéntanos qué quieres activar en este punto. La revisamos antes de publicarla.</p><textarea id="pr78t" maxlength="800" placeholder="Ej. Feria de Navidad en la plaza: retos con sello y un muro de mensajes"></textarea><input id="pr78e" type="email" placeholder="Tu email (opcional, para avisarte)" autocomplete="email"><div class="msg" id="pr78m"></div><div class="ft"><button type="button" id="pr78c">Cerrar</button><button type="button" class="ok" id="pr78s">Enviar a validar</button></div></div>';document.body.append(m);
+const $=i=>document.getElementById(i),msg=(t,g)=>{$('pr78m').textContent=t;$('pr78m').className='msg'+(g?' g':'')};
+document.addEventListener('click',e=>{if(e.target.closest('[data-prop]')){msg('');m.classList.add('show');setTimeout(()=>$('pr78t').focus(),50)}});
+$('pr78c').onclick=()=>m.classList.remove('show');m.onclick=e=>{if(e.target===m)m.classList.remove('show')};
+$('pr78s').onclick=async()=>{const t=$('pr78t').value.trim();if(t.length<8)return msg('Cuéntanos qué quieres activar (una frase basta).');let la=S.lat,lo=S.lng;try{if(typeof map!=='undefined'&&map&&map.getCenter){const c=map.getCenter();la=c.lat;lo=c.lng}}catch(x){}if(la==null)return msg('Elige primero una ciudad o ubicación.');const b=$('pr78s');b.disabled=true;b.textContent='Enviando…';try{const r=await fetch('/api/public?plan=propose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:t,lat:la,lng:lo,city:S.city||'',email:$('pr78e').value.trim()})}),j=await r.json();if(j.ok){msg('Recibida: «'+j.nombre+'». La revisamos y, si todo está bien, se activa.',1);$('pr78t').value='';setTimeout(()=>m.classList.remove('show'),2600)}else msg(j.why||'No se ha podido enviar. Inténtalo de nuevo.')}catch(x){msg('Sin conexión. Inténtalo de nuevo.')}b.disabled=false;b.textContent='Enviar a validar'}})();
+</script>
 </body>
 </html>
