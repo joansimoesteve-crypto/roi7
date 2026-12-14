@@ -13,14 +13,8 @@
 - GET /api/v1/areas?lat=&lng=&radius_km=  Áreas Digitales activas y las funciones que tienen encendidas
 - GET /api/v1/routes  Rutas y retos
 - GET /api/v1/events?city=&lat=&lng=  Planes reales próximos de una ciudad
-- GET /api/v1/coverage?lat=&lng=&radius_km=  Cobertura: cuánta gente y áreas activas hay cerca (none|low|medium|high) y en cuánto se valida algo. Consúltala antes de proponer.
 - GET /api/v1/community?lat=&lng=&radius_km=  Sitios marcados por varias personas como «ya no está así»
 - Cabecera opcional X-API-Key. Límite de uso aplicado. Sin datos personales de transeúntes.
-
-## Servidor MCP
-- Endpoint: https://www.citizenvoice.es/mcp  (MCP Streamable HTTP, sin sesión)
-- Herramientas: find_areas, find_events, find_routes, community_reports, coverage, approved_proposals, propose_area
-- Cabecera opcional X-API-Key.
 
 ## Proponer un área (escritura, con validación humana)
 - POST https://www.citizenvoice.es/api/public?plan=propose  JSON: {"texto":"qué activar, en una frase","lat":39.47,"lng":-0.37,"city":"Valencia","email":"opcional"}
