@@ -86,10 +86,11 @@ exports.auth = async req => {
   const sup = String(process.env.SUPER_ADMIN_EMAILS || 'joansimoesteve@gmail.com').toLowerCase().split(',').map(x => x.trim()).includes(email);
   let orgs, oid = null;
   if (sup) {
-    const all = await db.select('organizations?select=id,name&order=name.asc&limit=500');
+    let all = await db.select('organizations?select=id,name,all_data&order=name.asc&limit=500'); if (!Array.isArray(all)) all = await db.select('organizations?select=id,name&order=name.asc&limit=500');
     orgs = Array.isArray(all) ? all : [];
     const want = String(req.headers['x-org'] || '');
     if (orgs.some(x => String(x.id) === want)) oid = want;
+    else { const ad = orgs.find(x => x.all_data); if (ad) oid = String(ad.id); } // administrador: por defecto la vista «todo»
   }
   if (!oid) {
     const mem = await db.select('org_members?select=org_id&email=eq.' + encodeURIComponent(email) + '&limit=1');

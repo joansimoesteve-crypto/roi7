@@ -543,7 +543,7 @@ async function plan(req, res) {
   if (q.plan === 'props') { // áreas aprobadas cerca de un punto (para /planes y agentes)
     res.setHeader('Access-Control-Allow-Origin', '*');
     const la = +q.lat, lo = +q.lng, km = Math.min(30, Math.max(1, +q.km || 8)); if (!isFinite(la) || !isFinite(lo) || !sbU() || !sbK()) return res.status(200).json({ ok: true, areas: [] });
-    const d = km / 111, r = await sb('GET', 'area_props?select=id,nombre,lugar,lat,lng,radio,f,origin&status=eq.approved&lat=gte.' + (la - d) + '&lat=lte.' + (la + d) + '&lng=gte.' + (lo - d * 1.4) + '&lng=lte.' + (lo + d * 1.4) + '&limit=40');
+    const d = km / 111, r = await sb('GET', 'area_props?select=id,nombre,lugar,lat,lng,radio,f,origin,texto&status=eq.approved&lat=gte.' + (la - d) + '&lat=lte.' + (la + d) + '&lng=gte.' + (lo - d * 1.4) + '&lng=lte.' + (lo + d * 1.4) + '&limit=40');
     res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300'); return res.status(200).json({ ok: true, areas: Array.isArray(r.j) ? r.j : [] });
   }
   if (q.plan === 'agentprop') { // agente proactivo: lee los planes reales de la zona y propone Áreas Digitales listas para revisar y activar

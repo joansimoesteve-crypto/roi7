@@ -19,7 +19,7 @@ module.exports = async (req, res) => {
     const o = a.org, full = o.plan === 'completo' || !!o.all_data, days = full ? 90 : 7;
     const { rows, tg, sites } = await org.load(o.id, days, !!o.all_data);
     const out = org.compute(rows, tg, sites, days, full);
-    out.org = { name: o.name, plan: o.all_data ? 'completo' : o.plan, all: !!o.all_data };
+    out.org = { id: o.id, name: o.name, plan: o.all_data ? 'completo' : o.plan, all: !!o.all_data };
     if (o.all_data) { // escaparate: qué webs, lugares y proyectos salen en los rankings de la landing
       const hid = await db.select('landing_hide?select=value'), H = new Set(Array.isArray(hid) ? hid.map(x => String(x.value).toLowerCase()) : []), M = {}, PV = await pub();
       for (const r of rows) { const nm = r.type === 'web' ? (r.site || r.subject) : r.subject; if (!nm) continue; const k = r.type + '|' + nm.toLowerCase(), g = M[k] || (M[k] = { name: nm, kind: r.type, n: 0, s: 0 }); g.n++; g.s += r.rating; }
@@ -36,6 +36,10 @@ module.exports = async (req, res) => {
       ]);
       const rooms = [...new Set(tg.map(t => String(t.value).toLowerCase()))].map(v => '"' + v.replace(/[\\"]/g, '\\$&') + '"');
       out.chat = rooms.length ? list(await db.select(`chat_messages?select=id,room,nick,body,created_at&hidden=eq.false&room=in.(${rooms.join(',')})&order=created_at.desc&limit=30`)) : [];
+      if (o.all_data) { // administrador: todas las áreas de todos los clientes + propuestas pendientes/aprobadas
+        const [allP, props] = await Promise.all([db.select('places?select=id,name,kind,lat,lng,radius_m,org_id&active=eq.true&order=created_at.desc&limit=400'), db.select('area_props?select=id,nombre,lugar,city,lat,lng,status,origin&status=in.(pending,approved)&order=created_at.desc&limit=200')]);
+        const nm = {}; (a.orgs || []).forEach(x => nm[x.id] = x.name); out.allPlaces = list(allP).map(p => ({ ...p, org: nm[p.org_id] || '' })); out.props = list(props);
+      }
       out.places = list(pcs); out.routes = list(rts); out.updates = list(ups); out.pulses = list(pls);
       if (out.pulses.length) {
         const rs = list(await db.select(`ratings?select=pulse_id,rating&pulse_id=in.(${out.pulses.map(p => p.id).join(',')})&limit=5000`)), S = {};
