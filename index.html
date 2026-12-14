@@ -1329,7 +1329,7 @@ $('gl').onchange=()=>{const m=$('glm');if(!$('gl').checked){GEO='';m.textContent
 $('qtog').onclick=()=>{const f=$('qf'),o=f.hidden;f.hidden=!o;$('qtog').setAttribute('aria-expanded',o);$('qtog').textContent=o?'Ocultar formulario QR':'Crear mi área ahora';if(o)$('nm').focus()};
 $('gen').onclick=async()=>{const n=$('nm').value.trim();if(!n){$('nm').focus();return}let u='';try{const raw=$('ur').value.trim(),x=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);if(raw&&/^https?:$/.test(x.protocol))u=x.href}catch(e){}
  const t=$('ty').value,b=$('gen'),ob=b.textContent;b.disabled=true;b.textContent='Registrando…';let code='',num=null;
- try{const g=GEO?GEO.split(','):[],r=await fetch('/api/public?plan=qr',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo:t,nombre:n,lugar:$('loc').value.trim(),url:u,email:$('qem').value.trim(),tel:$('qtl').value.trim(),lat:g[0],lng:g[1]})}),j=await r.json();if(j.ok){code=j.codigo;num=j.num}else if(j.why){$('det').textContent=j.why;b.disabled=false;b.textContent=ob;return}}catch(e){}
+ try{const g=GEO?GEO.split(','):[],r=await fetch('/api/public?plan=qr',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo:t,nombre:n,lugar:$('loc').value.trim(),url:u,email:$('qem').value.trim(),tel:$('qtl').value.trim(),lat:g[0],lng:g[1]})}),j=await r.json();if(j.ok){code=j.codigo;num=j.num;if(j.reg===false)$('det').textContent='Aviso: no hemos podido registrar el QR en nuestro sistema. Escríbenos desde «Activa tu negocio» para activarlo.'}else if(j.why){$('det').textContent=j.why;b.disabled=false;b.textContent=ob;return}}catch(e){}
  b.disabled=false;b.textContent=ob;
  const link=mk(n,t,u,'link')+(code?'&c='+code:''),qlink=mk(n,t,u,'qr')+(code?'&c='+code:'');
  $('lk').value=link;$('tryit').href=link;$('out').hidden=false;
@@ -1383,10 +1383,10 @@ document.querySelectorAll('[data-preset]').forEach(a=>a.addEventListener('click'
 
 const T0=Date.now();
 $('lead').onsubmit=async e=>{e.preventDefault();const b={name:$('ln').value,org:$('lo').value,phone:$('lp').value,email:$('le').value,kind:$('lk2').value,interest:$('li').value,message:$('lm').value,consent:$('lc').checked,elapsed:Date.now()-T0},r=$('lr'),btn=e.submitter;
- if(btn)btn.disabled=true;r.className='';r.textContent='Enviando…';let ok=false;try{ok=(await fetch('/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).ok}catch(x){}
+ if(btn)btn.disabled=true;r.className='';r.textContent='Enviando…';let ok=false;try{{const rs=await fetch('/api/public?plan=contacto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const jj=await rs.json().catch(()=>({}));ok=rs.ok&&jj.ok===true;if(!ok&&jj.why)r.dataset.why=jj.why}}catch(x){}
  if(btn)btn.disabled=false;
  if(ok){r.className='ok';r.textContent='¡Recibido! Te llamamos pronto.';$('lead').reset();setRole(b.kind)}
- else{r.className='err';r.textContent='No hemos podido enviarlo. Se abrirá tu correo para escribirnos.';setTimeout(()=>{location.href='mailto:'+CE+'?subject='+encodeURIComponent('Activación CitizenVoice')+'&body='+encodeURIComponent(`${b.name} (${b.org}, ${b.kind})\nTeléfono: ${b.phone}\n${b.email}\nInterés: ${b.interest}\n\n${b.message}`)},900)}};
+ else{r.className='err';r.textContent=(r.dataset.why||'No hemos podido enviarlo')+' Se abrirá tu correo para escribirnos.';setTimeout(()=>{location.href='mailto:'+CE+'?subject='+encodeURIComponent('Activación CitizenVoice')+'&body='+encodeURIComponent(`${b.name} (${b.org}, ${b.kind})\nTeléfono: ${b.phone}\n${b.email}\nInterés: ${b.interest}\n\n${b.message}`)},900)}};
 
 /* Dinamismo: logo y barra de progreso */
 (()=>{
