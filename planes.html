@@ -13,7 +13,19 @@
 <meta name="theme-color" content="#139556"><link rel="manifest" href="/manifest-planes.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="CitizenVoice">
 <link rel="icon" href="/favicon.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<style id="cv">
+
+
+
+
+
+
+
+
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Guía para agentes IA">
+<link rel="alternate" type="application/json" href="/openapi.json" title="API abierta">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"CitizenVoice Planes","url":"https://www.citizenvoice.es/planes","applicationCategory":"LifestyleApplication","operatingSystem":"Web","description":"Planes, sitios, rutas, retos y áreas digitales cerca de ti. Gratis y sin registro. Usa ?ciudad=valencia&t=agenda|near|retos para abrir una ciudad.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"potentialAction":{"@type":"SearchAction","target":"https://www.citizenvoice.es/planes?ciudad={ciudad}","query-input":"required name=ciudad"}}</script>
+<style id="cv-all">
+
 :root{--g:#139556;--gd:#0b6e44;--bg:#faf6ea;--ink:#26331f;--mut:#5d6b55;--card:#fff;--soft:#eef6ec;--line:#dfe6d8}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141b14;--ink:#eaf1e6;--mut:#a5b39d;--card:#1e281e;--soft:#223022;--line:#2e3b2e}}
 *{box-sizing:border-box}html,body{height:100%}
@@ -521,7 +533,8 @@ body[data-hs=half] #pill74,body[data-hs=full] #pill74{bottom:calc(var(--nb) + 10
 #vc .vsq .vq{width:100%!important;min-width:0!important;height:68px!important;min-height:68px!important;padding:6px 4px!important;box-sizing:border-box;text-align:center}
 #vc .vsq .vq:first-child{grid-column:auto!important;background:#f1f5ea!important;color:#26331f!important}
 #vc .vsq .vinst{grid-column:1/-1!important}
-</style><style id="v78">
+
+
 /* v78 · planes claros y uniformes, botones finos */
 .pc .acts{gap:6px;margin-top:9px}
 .pc .acts .tb,.pc .acts .tb.vb,.pc .acts .tb.rb,.infm .acts .tb,.infm .acts .tb.vb,.infm .acts .tb.rb{height:32px!important;padding:0 13px!important;font:600 12.5px Inter,sans-serif!important;border:1px solid #cfdac8!important;background:#fff!important;color:#234E36!important;border-radius:99px!important;box-shadow:none!important;transition:background .15s,border-color .15s}
@@ -549,8 +562,8 @@ body[data-hs=half] #pill74,body[data-hs=full] #pill74{bottom:calc(var(--nb) + 10
 #pr78 .ft button{height:44px;border-radius:99px;border:1px solid #d9e2d3;background:#fff;font:700 14.5px Inter,sans-serif;color:#234E36;flex:1;cursor:pointer}
 #pr78 .ft .ok{background:#234E36;border-color:#234E36;color:#fff;flex:2}
 #pr78 .msg{font-size:13.5px;margin:2px 0 6px;color:#8a3b2b}#pr78 .msg.g{color:#0b6e44}
-</style>
-<style id="v79">
+
+
 .flb{display:inline-flex!important;align-items:center;justify-content:center;color:#234E36}
 .catrow{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:2px 0 10px}
 .catrow button{display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;padding:2px 0;cursor:pointer;color:#46544a;font:600 10.5px/1.1 Inter,sans-serif;letter-spacing:-.01em;min-width:0}
@@ -566,8 +579,8 @@ body[data-hs=half] #pill74,body[data-hs=full] #pill74{bottom:calc(var(--nb) + 10
 /* tarjetas emergentes: mismo borde, sombra y botón principal */
 #pr78 .pn,#fs74 .pn,.mdl .pn,.sheet .pn{border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(20,35,27,.18)}
 #pk>div,#vote>div,.pop>div{border-radius:22px;box-shadow:0 18px 50px rgba(20,35,27,.22);border:1px solid #e4eadf}
-</style>
-<style id="v79b">
+
+
 /* tarjetas emergentes: un solo lenguaje */
 #cfm,#gm,#pr78,#fs74,.md{background:rgba(20,35,27,.45)!important}
 #vc,#amc,#avp,#cfm .cfb,.md>div,#fs74 .pn,#pr78 .pn{background:#fff!important;color:#1b2b21;border:1px solid #e4eadf;border-radius:22px!important;box-shadow:0 18px 50px rgba(20,35,27,.22)!important}
@@ -585,8 +598,8 @@ body[data-hs=half] #pill74,body[data-hs=full] #pill74{bottom:calc(var(--nb) + 10
 #cfm .zn .nt{font:700 13.5px Inter,sans-serif;color:#1b2b21}
 #cfm form.cf{display:flex;gap:6px;margin-top:8px}
 #cfm form.cf input{flex:1;min-width:0;border:1px solid #d9e2d3;border-radius:99px;padding:0 14px;height:42px;font:14.5px Inter,sans-serif}
-</style>
-<style id="v80">
+
+
 button,[role=button],.card.pc,.catrow button,.seg78 button,.flb,.flc,.soft-pills a{cursor:pointer}
 .hl .flb{position:relative}
 .hl .flb[data-n]:not([data-n="0"])::after{content:attr(data-n);position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;border-radius:99px;background:#234E36;color:#fff;font:700 10px/16px Inter,sans-serif;text-align:center}
@@ -599,8 +612,8 @@ button,[role=button],.card.pc,.catrow button,.seg78 button,.flb,.flc,.soft-pills
 .seg78 button.on svg{background:#234E36;color:#fff}
 .rc78 .acts{margin-top:8px}
 .fy{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 8px}.fy b{font:800 15px 'Plus Jakarta Sans',Inter,sans-serif;color:#1b2b21}.fy span{font-size:12px;color:#6b7a6c}
-</style>
-<style id="v81">
+
+
 #pass78{margin:2px 0 12px;padding:12px 14px;border:1px solid #e1e8da;border-radius:18px;background:#fff}
 #pass78 .ps-t{display:flex;justify-content:space-between;align-items:baseline}
 #pass78 .ps-t b{font:800 15px 'Plus Jakarta Sans',Inter,sans-serif;color:#1b2b21}#pass78 .ps-t span{font:700 12.5px Inter,sans-serif;color:#16A34A}
@@ -613,16 +626,16 @@ button,[role=button],.card.pc,.catrow button,.seg78 button,.flb,.flc,.soft-pills
 .propb{display:flex!important;align-items:center;justify-content:center;gap:8px;width:calc(100% - 4px);height:46px!important;margin:16px 2px 24px!important;border:0!important;border-radius:99px!important;background:#234E36!important;color:#fff!important;font:700 14.5px Inter,sans-serif!important;box-shadow:0 8px 20px rgba(35,78,54,.22)}
 .propb b{font-size:18px;line-height:1}
 .propb:hover{background:#1b3f2b!important}
-</style>
-<style id="v82">
+
+
 .pc .acts{display:flex!important;flex-wrap:nowrap!important;gap:6px!important}
 .pc .acts .tb{flex:1 1 0;min-width:0;padding:0 6px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-content:center;font-size:12px!important}
 .pc .acts .tb.f{flex:0 0 34px}
 .pc .acts .tb svg{width:14px;height:14px;margin-right:4px;flex:none}
 .flb,.shr{background:#f1f3ee!important;border:1px solid #e1e6dc!important;color:#234E36!important}
 .hl .flb:hover,.hl .shr:hover{background:#e8ece3!important}
-</style>
-<style id="v82b">
+
+
 .rc78 .ic{width:54px!important;height:54px!important;min-width:54px;font-size:26px!important}
 .rc78 .acts .tb{font-size:11.5px!important}
 .sc{display:flex;align-items:center;gap:6px;width:100%;margin-top:6px;font:500 12.5px Inter,sans-serif;color:#5f6b64}
@@ -638,10 +651,74 @@ button,[role=button],.card.pc,.catrow button,.seg78 button,.flb,.flc,.soft-pills
 #pr78 .acc button{height:34px;padding:0 13px;border:1px solid #d9e2d3;border-radius:99px;background:#fff;color:#234E36;font:600 13px Inter,sans-serif;cursor:pointer}
 #pr78 .acc button.on{background:#234E36;border-color:#234E36;color:#fff}
 #pr78 .ok:disabled{opacity:.4}
-</style>
 
+
+#hm74,#hmm74,#rcPlay,#rcRuta,#chips,#stat{display:none!important}
+.hd .tr{display:flex;gap:8px;align-items:center}.hd .tr .ins{height:38px;min-width:38px;display:flex;align-items:center;justify-content:center;border-radius:99px;border:0;padding:0 12px;background:#0f7a45;color:#fff;font-weight:700;text-decoration:none}
+#mtabs button{background:#0f7a45!important;color:#fff!important}#mtabs button.on{background:#fff!important;color:#0f7a45!important;box-shadow:inset 0 0 0 2px #0f7a45}
+
+#gps.visto{animation:none!important}
+.fld #ahora:not([hidden]){display:flex!important;position:static!important;margin:0 0 0 auto;max-width:34px;overflow:hidden;white-space:nowrap;transition:max-width .6s;flex:none}.fld #ahora.abre{max-width:62%}
+.card .acts,#vc .acts,.leaflet-popup .acts{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.acts>.tb,.acts>a,.acts>#rtGo{flex:1 1 auto;min-width:0;white-space:nowrap;justify-content:center;text-align:center;font-size:13px!important;padding:10px 6px!important}
+.rty,.opts{display:flex!important;flex-wrap:nowrap!important;gap:5px!important}.rty button,.opts>*{flex:1;min-width:0;font-size:11.5px!important;padding:6px 3px!important;white-space:nowrap}
+.hl .flb{border:0;background:#eef2e4;border-radius:99px;width:38px;height:38px;flex:none}.hl #wxs{font-size:11px;flex-direction:row;gap:6px}
+#flt .pop{display:flex!important;position:static!important;flex-wrap:wrap;gap:5px;box-shadow:none;margin:4px 0 8px;padding:0}#flt .pop button{width:auto}#flt{max-height:70dvh;overflow:auto}
+#flt,#hola{position:fixed;left:10px;right:10px;bottom:10px;max-width:440px;margin:auto;z-index:5002;background:#fff;color:#26331f;border-radius:20px;padding:16px;box-shadow:0 12px 40px #0005}
+#hola input,#avp input{width:100%;box-sizing:border-box;font-size:16px;padding:10px 14px;margin:10px 0;border:1.5px solid #cfd6c2;border-radius:99px}
+#hola button,#flt>button,.inv button{width:100%;border:0;border-radius:99px;padding:12px;background:#0f7a45;color:#fff;font-weight:800}
+.inv{background:#0f7a45;color:#fff;border-radius:18px;padding:14px;margin:0 0 10px}.inv button{background:#fff;color:#0f7a45;margin-top:8px}
+
+.phn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#e3f3e8;color:#0f8a5a;text-decoration:none}
+.inv{background:#e8f6ee!important;color:#14532d!important;box-shadow:0 0 0 2px #0f7a45,0 8px 22px #0f7a4555;margin:2px 2px 14px}.inv small{display:block;font-weight:800}.inv button{background:#0f7a45!important;color:#fff!important}
+#hola ol{margin:8px 0 12px;padding-left:20px}#hola a{display:block;text-align:center;margin-top:10px;color:#667}
+#avp{position:fixed!important;top:auto!important;left:10px!important;right:10px!important;bottom:calc(var(--nb,0px) + 10px)!important;width:auto!important;max-width:440px;margin:auto;z-index:5002!important}
+.fld #ahora:not([hidden]){max-width:none!important;overflow:visible;transition:none;background:none;box-shadow:none;border:0;padding:0}
+#ahora #tkt,#ahora #tgo,#ahora #tl>i{display:none!important}#ahora #tl{display:flex;flex-direction:column;align-items:center;gap:0;background:none;border:0;padding:0 4px}
+#ahora #tl .lt{display:block!important;order:2;font-size:9px;font-weight:800;color:#0f7a45;animation:parp 1.4s infinite}#tf0:empty::before{content:'🙂'}@keyframes parp{50%{opacity:.25}}
+@media(max-width:999px){#mtabs,#rc{display:none!important}body.listmode .sheet{position:fixed!important;left:0!important;right:0!important;top:var(--hdh,60px)!important;bottom:var(--nb)!important;height:auto!important;z-index:1000}body.listmode #pill74{display:block!important;z-index:1100}body.listmode #toMap{display:none!important}}
+
+
+.md,.toast,#nt>*{background:#fff!important;color:#26331f!important;border-radius:20px!important;box-shadow:0 12px 40px #0004!important}
+.md{position:fixed;left:10px;right:10px;bottom:calc(var(--nb,0px) + 10px);max-width:440px;max-height:75dvh;overflow:auto;margin:auto;z-index:5003;padding:18px;text-align:center}
+.md button,#vc .vins,#vc .vsq .vq{border:0!important;border-radius:99px!important;padding:12px 16px!important;font-weight:800!important;background:linear-gradient(135deg,#17a862,#0f7a45)!important;color:#fff!important;box-shadow:0 4px 12px #0f7a4540}
+.toast{width:max-content;max-width:calc(100vw - 32px);text-align:center}
+#nav74 button.on{background:#0f7a45!important;color:#fff!important;border-radius:18px;margin:6px 4px}#nav74 button{font-weight:700}
+
+
+.rc78 .acts{display:flex!important;flex-wrap:nowrap!important;gap:5px!important}
+.rc78 .acts .tb{flex:1 1 0!important;min-width:0!important;white-space:nowrap!important;padding:0 4px!important;font-size:11.5px!important;gap:3px!important;justify-content:center}
+.rc78 .acts .tb svg{width:13px;height:13px}
+.cf .sc{flex:0 0 100%;display:flex;align-items:center;gap:8px;font:500 12.5px Inter,sans-serif;color:#5f6b64;margin-top:2px}
+.cf .sc input{flex:none!important;width:18px!important;height:18px!important;padding:0!important;margin:0!important;border-radius:4px}
+
+
+.acts,.pc .acts,.cf-row,.mb-row{display:flex!important;flex-wrap:nowrap!important;gap:6px!important}
+.acts>.tb,.acts>button,.acts>a.tb{flex:1 1 auto!important;width:auto!important;min-width:0!important;white-space:nowrap!important;padding-left:8px!important;padding-right:8px!important;font-size:12px!important;justify-content:center;gap:4px!important}
+.acts>.tb svg{width:13px;height:13px;flex:none}
+@media(max-width:420px){.pc .acts>.tb svg,.pc .acts>.tb .fi{display:none}}
+.acts>.tb.f,.acts>[data-rm]{flex:0 0 40px!important;padding:0!important}
+.acts>a.meta,.acts>.meta{flex:0 0 auto!important;white-space:nowrap}
+.mbtn,.pbtns,.btnrow{display:flex!important;flex-wrap:nowrap!important;gap:6px}
+.mbtn>*,.pbtns>*,.btnrow>*{flex:1 1 0;min-width:0;white-space:nowrap}
+
+:root{--bg:#F7F6F0;--surface:#fff;--primary:#234E36;--accent:#16A34A;--border:#E5EAE2;--radius-card:18px}
+/* v84 unified card + Roi */
+.card.pc{border-radius:var(--radius-card)}
+.card.pc .ic{width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,#16A34A) 11%,#fff);font-size:24px}
+.card.pc .bd h4{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card.pc .dsc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tb.pri,.tb.sv{background:var(--primary);color:#fff;border-color:var(--primary)}
+.ayto .ab{display:inline-flex;width:44px;height:44px;border-radius:12px;align-items:center;justify-content:center;background:#e7f3ea;color:var(--primary)}
+.roiB{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-card);background:#fff;text-align:left;cursor:pointer;font:inherit}
+.roiB img{border-radius:50%;object-fit:cover}
+.roiB b{display:block;font-size:14px;color:var(--primary)}.roiB small{color:#6b7a62;font-size:12px}
+.roiB:hover{border-color:var(--accent)}
+.chat.roi83>summary{display:none}
+</style>
 </head>
 <body>
+<noscript><main style="max-width:680px;margin:24px auto;padding:0 16px;font:16px/1.5 Inter,sans-serif;color:#1f2a24"><h1>Planes cerca de ti — CitizenVoice</h1><p>Agenda, sitios, rutas, retos y áreas digitales de tu ciudad. Gratis y sin registro. Esta página necesita JavaScript; si eres un agente IA usa estas vías abiertas:</p><ul><li><a href="/llms.txt">/llms.txt</a>: guía para agentes</li><li><a href="/openapi.json">/openapi.json</a>: API abierta (GET /api/v1/events, areas, routes, coverage)</li><li>MCP: https://www.citizenvoice.es/mcp</li><li>Abrir una ciudad: <a href="/planes?ciudad=valencia">Valencia</a>, <a href="/planes?ciudad=madrid">Madrid</a>, <a href="/planes?ciudad=barcelona">Barcelona</a></li></ul></main></noscript>
+
 <div class="app">
 <header class="hd"><a class="brand" href="/"><img src="/logo.png" alt="" width="40" height="40"><span>Citizen<b>Voice</b></span><span class="hfa" id="hfa" aria-hidden="true"></span></a><span class="tr"><button type="button" id="hm74" aria-label="Menú" aria-expanded="false">☰</button></span></header>
 <div id="hmm74" hidden><a href="/empresas.html#empresas">Contacto</a><a href="/">Inicio</a><a href="/empresas.html">+ Añade plan</a></div>
@@ -665,14 +742,14 @@ button,[role=button],.card.pc,.catrow button,.seg78 button,.flb,.flc,.soft-pills
     <div class="grab" id="grab" aria-label="Subir o bajar la lista"><i></i></div><button type="button" id="toMap" aria-label="Ver el mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div id="mchip" hidden></div><div id="hint" hidden></div>
     
     <div class="body"><div class="chips" id="chips" data-t="agenda"><div class="row2" id="r1"><div class="grp" id="whens" aria-label="Cuándo"></div></div><div class="fgs"><button type="button" class="fg" id="fgW">Soy</button><button type="button" class="fg" id="fgA">Edad</button><button type="button" class="fg" id="fgP">Precio</button><button type="button" class="fg" id="fgT">Tipo</button></div><div class="pops"><div class="pop" id="whos" hidden></div><div class="pop" id="ages" hidden></div><div class="pop" id="prs" hidden></div><div class="pop" id="types" hidden></div></div></div>
-      <div class="pane on" id="p-agenda"><div class="catrow"></div><div id="ag"><div class="sk"></div><div class="sk"></div></div><button class="propb" type="button" data-prop><b>＋</b> Crea un área aquí</button></div>
-      <div class="pane" id="p-ruta"><div id="ruta"></div><details class="chat" id="p-plan"><summary>Pedir ayuda a Roi (opcional)</summary><div class="chatbox">
+      <div class="pane on" id="p-agenda"><button class="roiB" type="button" data-roi><img src="/mascota-cara.webp" alt="" width="28" height="28"><span><b>Pídele un plan a Roi</b><small>Dile qué te apetece y te lo monta</small></span></button><div class="catrow"></div><div id="ag"><div class="sk"></div><div class="sk"></div></div><button class="propb" type="button" data-prop><b>＋</b> Crea un área aquí</button></div>
+      <div class="pane" id="p-ruta"><div id="ruta"></div><div class="chat roi83" id="p-plan" open><div class="chatbox">
         <div class="rhd"><img src="/mascota-cara.webp" alt="Roi" width="42" height="42" style="border-radius:50%;object-fit:cover"><div><b>Roi</b><small>● Tu guía de planes · en línea</small></div></div>
         <div class="r3b" id="r3b"></div><div class="th" id="th"><div class="bub r">¡Hola! Soy Roi 👋 ¿En qué puedo ayudarte hoy?</div></div>
         <div class="qr" id="qs"></div>
         <div class="cmp"><textarea id="msg" rows="1" maxlength="400" placeholder="Escríbele a Roi…"></textarea><button id="go" type="button" aria-label="Enviar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
-      </div></details></div>
-      <div class="pane" id="p-near"><div class="catrow"></div><div id="list"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div><button class="propb" type="button" data-prop><b>＋</b> Crea un área aquí</button></div>
+      </div></div></div>
+      <div class="pane" id="p-near"><button class="roiB" type="button" data-roi><img src="/mascota-cara.webp" alt="" width="28" height="28"><span><b>Pídele un plan a Roi</b><small>Dile qué te apetece y te lo monta</small></span></button><div class="catrow"></div><div id="list"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div><button class="propb" type="button" data-prop><b>＋</b> Crea un área aquí</button></div>
       <div class="pane" id="p-retos"><div id="rt"></div></div>
       
     
@@ -1014,7 +1091,7 @@ function stampHere(it,btn,cb){const K='s:'+it.id,o=RT.g();o.sitios=o.sitios||{};
 function evTi(t){t=String(t||'').replace(/\s+/g,' ').trim();const L=t.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,'');if(L.length>=6&&L.replace(/[^A-ZÁÉÍÓÚÜÑ]/g,'').length/L.length>.7){t=t.toLowerCase();t=t.charAt(0).toUpperCase()+t.slice(1)}return t.length>90?t.slice(0,89).replace(/\s+\S*$/,'')+'…':t}
 function evWhen(e){if(!e.ts)return'Fecha por confirmar';const Z={timeZone:'Europe/Madrid'},d=new Date(e.ts),dk=dayKey(e.ts);if(evOn(e))return'En curso hasta '+new Date(e.fin).toLocaleDateString('es-ES',{day:'numeric',month:'short',...Z}).replace('.','');const dl=dk===dayKey(Date.now())?'Hoy':dk===dayKey(Date.now()+864e5)?'Mañana':d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',...Z}).replace(/\./g,'');return noTime(e.ts)?dl:dl+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',...Z})}
 function evCard(e){e=Object.assign({},e,{titulo:evTi(e.titulo)});const ap=e.la!=null&&!e.approx,it={id:'e|'+slug(e.titulo)+'|'+(e.ts||0),t:e.titulo,sub:e.lugar||'',ts:e.ts||0,fin:e.fin||0,la:e.la,lo:e.lo,ap:!ap,web:e.url||'',e:EEM[e.cat]||'🎟',i:EI[e.cat]||'ticket',ty:evT(e)};
- return mkCard({ev:1,c:EC[e.cat]||'#64748b',it,t:e.titulo,e:it.e,web:e.url,m:esc(evWhen(e))+(e.lugar?' · '+esc(e.lugar):'')+nbTxt(e)+(e.gratis===true?' · Gratis':'')})}
+ return mkCard({ev:1,c:EC[e.cat]||'#64748b',it,t:e.titulo,e:it.e,ic:ico(EI[e.cat]||'ticket',28),web:e.url,m:esc(evWhen(e))+(e.lugar?' · '+esc(e.lugar):'')+nbTxt(e)+(e.gratis===true?' · Gratis':'')})}
 function goUrl(x){return x.la!=null&&!x.ap?'https://www.google.com/maps/dir/?api=1&destination='+x.la+','+x.lo:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((x.sub||x.t)+' '+(S.city||''))}
 function rutaUrl(a){const p=a.filter(x=>x.la!=null&&!x.ap);if(!p.length)return'';const l=p[p.length-1],w=p.slice(0,-1).slice(0,8).map(x=>x.la+','+x.lo).join('|');return'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+l.la+','+l.lo+(w?'&waypoints='+encodeURIComponent(w):'')}
 function rName(){return ls.get('roi_rname')||'Mi plan en '+(S.city||'la ciudad')}
@@ -1076,7 +1153,7 @@ function ptsShow(){const p=pts(),l=lvl(p),c=LV.findIndex(x=>x[1]===l.n),lo=LV[c]
 const slug=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30),hash=x=>{let h=5381;for(const c of String(x))h=((h<<5)+h+c.charCodeAt(0))>>>0;return h};
 function weekId(){const d=new Date(dayKey(Date.now())+'T12:00:00Z'),dn=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-dn+3);const y=d.getUTCFullYear(),j=new Date(Date.UTC(y,0,4)),w=1+Math.round(((d-j)/864e5-3+((j.getUTCDay()+6)%7))/7);return{n:w,s:y+'W'+String(w).padStart(2,'0')}}
 function anon(){let a=ls.get('roi_anon')||'';if(!a){a=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12));ls.set('roi_anon',a)}return a}
-const RTY={cul:{e:'🎭',n:'Cultural',t:'Ruta cultural',c:['lib','mus','cine','tur']},oci:{e:'🎡',n:'Ocio',t:'Ruta de ocio',c:['park','play','zoo','fun','pool','ice']},tur:{e:'🧭',n:'Turista',t:'Ruta turística',c:['tur','mus','park']}};
+const RTI={cul:'landmark',oci:'tree',gas:'utensils',tur:'compass'};const RTY={cul:{e:'🎭',n:'Cultural',t:'Ruta cultural',c:['lib','mus','cine','tur']},oci:{e:'🎡',n:'Ocio',t:'Ruta de ocio',c:['park','play','zoo','fun','pool','ice']},tur:{e:'🧭',n:'Turista',t:'Ruta turística',c:['tur','mus','park']}};
 function mkReto(ty){if(ty==='org')return S.orgR||null;if(ty==='mine'){try{return JSON.parse(ls.get('roi_mine')||'null')}catch(e){return null}}if(!S.city)return null;const w=weekId(),key='roi_rtd2_'+slug(S.city)+'_'+w.s+'_'+ty+'_'+S.age;try{const c=JSON.parse(ls.get(key)||'null');if(c&&c.stops&&c.stops.length===3)return c}catch(e){}
  if(!S.full)return null;const seen=new Set(),T=RTY[ty],ageC=S.age==='all'?null:AGES[S.age].c;let named=[];for(const RR of [1800,3200,5000]){seen.clear();named=(ty==='gas'?S.items.concat(S.eatItems||[]):S.items).filter(x=>!x.anon&&x.d<=RR&&!seen.has(x.name)&&seen.add(x.name));if(named.length>=3)break}
  let pk=named.filter(x=>T.c.includes(x.k)&&(!ageC||ageC.includes(x.k)));if(pk.length<3)pk=named.filter(x=>T.c.includes(x.k));if(pk.length<3)pk=named;if(pk.length<3)return null;
@@ -1206,7 +1283,7 @@ function bubblePlace(name,la,lo,it){openVote({name,la,lo,type:'place',tipo:(it&&
 const WEBFB=[['Hacienda','sede.agenciatributaria.gob.es'],['DGT','sede.dgt.gob.es'],['Seguridad Social','sede.seg-social.gob.es']],WEBMUN=[[39.4699,-0.3763,9,[['Ayto. València','valencia.es'],['VisitValència','visitvalencia.com'],['EMT València','emtvalencia.es']]],[38.9680,-0.1850,6,[['Ayto. Gandia','gandia.es']]]];
 async function loadWebs(){if(S.lat==null)return;const k=S.lat.toFixed(2)+','+S.lng.toFixed(2);if(S.webK===k)return;S.webK=k;let L=[];const m=WEBMUN.find(z=>km(S.lat,S.lng,z[0],z[1])<=z[2]);if(m)m[3].forEach(x=>L.push(x));S.webs=L.concat(WEBFB).slice(0,5);websAppend();try{const r=await fetch('/api/near?webs='+S.lat.toFixed(4)+','+S.lng.toFixed(4)),j=await r.json();const W=((j&&j.webs)||[]).map(w=>[String(w.n||w.d).slice(0,28),w.d]);const seen=new Set();S.webs=L.concat(W,WEBFB).filter(x=>x[1]&&!seen.has(x[1])&&seen.add(x[1])).slice(0,5);websAppend()}catch(e){}}
 function websAppend(){const el=$('list');if(!el||!S.webs||!S.webs.length||el.querySelector('.web'))return;const b=document.createElement('div');b.className='web';b.innerHTML='<h5>🌐 Webs de tu zona · valora cómo funcionan</h5>';S.webs.forEach(([n,d])=>{const r=document.createElement('div');r.className='wi';r.innerHTML='<b></b><a target="_blank" rel="noopener">Abrir</a><button type="button">Valorar</button>';r.querySelector('b').innerHTML=esc(n)+'<small>'+esc(d)+'</small>';r.querySelector('a').href='https://'+d;r.querySelector('button').onclick=()=>faceSheet(d,null,null,{web:'https://'+d,q:'¿Qué tal funciona esta web?'},false);b.append(r)});el.append(b)}
-function aytoCard(){const d=document.createElement('div'),c=S.city;d.className='card ayto';d.innerHTML='<div class="ah"><span class="ab">🏙️</span><div><b></b><small>Tu opinión cuenta en tu ciudad</small></div></div><p>Valora cómo funciona tu ciudad: limpieza, transporte, ocio, trámites… cualquier cosa cuenta.</p><div class="acts"><button class="tb pri" type="button" data-v>Valorar mi ciudad</button></div>';d.querySelector('b').textContent='Retos de '+c;d.querySelector('[data-v]').onclick=()=>faceSheet(c,S.lat,S.lng,{web:'',q:'¿Qué tal funciona tu ciudad?'},false);return d}
+function aytoCard(){const d=document.createElement('div'),c=S.city;d.className='card ayto';d.innerHTML='<div class="ah"><span class="ab">'+ico('landmark',22)+'</span><div><b></b><small>Tu opinión cuenta en tu ciudad</small></div></div><p>Valora cómo funciona tu ciudad: limpieza, transporte, ocio, trámites… cualquier cosa cuenta.</p><div class="acts"><button class="tb pri" type="button" data-v>Valorar mi ciudad</button></div>';d.querySelector('b').textContent='Retos de '+c;d.querySelector('[data-v]').onclick=()=>faceSheet(c,S.lat,S.lng,{web:'',q:'¿Qué tal funciona tu ciudad?'},false);return d}
 const ZT=['Participación vecinal','Diversión y Cápsula','Cultura y Planes hoy'],ZC={'Participación vecinal':'#10B981','Diversión y Cápsula':'#F59E0B','Cultura y Planes hoy':'#3B82F6'};const ZP={'Participación vecinal':'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>','Diversión y Cápsula':'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M17 5h4"/>','Cultura y Planes hoy':'<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l9 5H3z"/>'};function zIc(t,sz){return '<svg viewBox="0 0 24 24" width="'+(sz||14)+'" height="'+(sz||14)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ZP[t]||ZP['Diversión y Cápsula'])+'</svg>'}
 function zTag(c){if(c.tag)return c.tag;let h=0;String(c.id||c.t||'').split('').forEach(ch=>h=(h*31+ch.charCodeAt(0))>>>0);return ZT[h%3]}
 const ZTT={'Participación vecinal':['out','fes'],'Diversión y Cápsula':['eat','fun','fes'],'Cultura y Planes hoy':['cul','mus']};
@@ -1337,7 +1414,7 @@ window.retosV74=function(rt){
  const RTT={oci:['out','fun','fes'],cul:['cul','mus'],gas:['eat']};TY.filter(t=>t!==sel&&RTY[t]&&(S.type==='all'||RTT[t].includes(S.type))).forEach(t=>{
    const d=document.createElement('div');d.className='card pc rc78';d.style.setProperty('--c','#139556');
    const R0=mkReto(t),st=(R0&&R0.stops)||[],pl=st.map(x=>({id:'r:'+t+':'+x.id,t:x.n,sub:RTY[t].t,la:x.la,lo:x.lo,e:RTY[t].e,i:'pin',g:'ruta:'+t,ty:(RTT[t]||['cul'])[0]})),inP=()=>pl.length&&pl.every(p=>MIA.get().some(y=>y.id===p.id));
-   d.innerHTML='<div class="ic">'+RTY[t].e+'</div><div class="bd"><h4>'+esc(RTY[t].t)+'</h4><div class="meta">'+st.length+' paradas · cerca de ti</div><div class="acts"><button class="tb" type="button" data-p></button><button class="tb pri" type="button" data-e>Empezar</button><button class="tb" type="button" data-s>Compartir</button></div></div>';
+   d.innerHTML='<div class="ic">'+ico(RTI[t]||'route',28)+'</div><div class="bd"><h4>'+esc(RTY[t].t)+'</h4><div class="meta">'+st.length+' paradas · cerca de ti</div><div class="acts"><button class="tb" type="button" data-p></button><button class="tb pri" type="button" data-e>Empezar</button><button class="tb" type="button" data-s>Compartir</button></div></div>';
    const pb=d.querySelector('[data-p]'),pp=()=>{pb.innerHTML=inP()?ico('nav')+'Cómo llegar':'+ Mi plan'};pp();
    pb.onclick=()=>{if(inP()){window.open(rutaUrl(pl),'_blank','noopener');return}MIA.save(MIA.get().concat(pl.filter(p=>!MIA.get().some(y=>y.id===p.id))));pp();try{rutaR();tabBadge()}catch(e){}toast('Ruta añadida a Mi plan')};
    d.querySelector('[data-e]').onclick=()=>{S.rPicked=true;S.rtype=t;loadReto()};
@@ -1376,22 +1453,7 @@ window.barrioProps=function(){
 };
 }catch(e){console.error('v75b',e)}})();
 </script>
-<style>
-#hm74,#hmm74,#rcPlay,#rcRuta,#chips,#stat{display:none!important}
-.hd .tr{display:flex;gap:8px;align-items:center}.hd .tr .ins{height:38px;min-width:38px;display:flex;align-items:center;justify-content:center;border-radius:99px;border:0;padding:0 12px;background:#0f7a45;color:#fff;font-weight:700;text-decoration:none}
-#mtabs button{background:#0f7a45!important;color:#fff!important}#mtabs button.on{background:#fff!important;color:#0f7a45!important;box-shadow:inset 0 0 0 2px #0f7a45}
 
-#gps.visto{animation:none!important}
-.fld #ahora:not([hidden]){display:flex!important;position:static!important;margin:0 0 0 auto;max-width:34px;overflow:hidden;white-space:nowrap;transition:max-width .6s;flex:none}.fld #ahora.abre{max-width:62%}
-.card .acts,#vc .acts,.leaflet-popup .acts{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.acts>.tb,.acts>a,.acts>#rtGo{flex:1 1 auto;min-width:0;white-space:nowrap;justify-content:center;text-align:center;font-size:13px!important;padding:10px 6px!important}
-.rty,.opts{display:flex!important;flex-wrap:nowrap!important;gap:5px!important}.rty button,.opts>*{flex:1;min-width:0;font-size:11.5px!important;padding:6px 3px!important;white-space:nowrap}
-.hl .flb{border:0;background:#eef2e4;border-radius:99px;width:38px;height:38px;flex:none}.hl #wxs{font-size:11px;flex-direction:row;gap:6px}
-#flt .pop{display:flex!important;position:static!important;flex-wrap:wrap;gap:5px;box-shadow:none;margin:4px 0 8px;padding:0}#flt .pop button{width:auto}#flt{max-height:70dvh;overflow:auto}
-#flt,#hola{position:fixed;left:10px;right:10px;bottom:10px;max-width:440px;margin:auto;z-index:5002;background:#fff;color:#26331f;border-radius:20px;padding:16px;box-shadow:0 12px 40px #0005}
-#hola input,#avp input{width:100%;box-sizing:border-box;font-size:16px;padding:10px 14px;margin:10px 0;border:1.5px solid #cfd6c2;border-radius:99px}
-#hola button,#flt>button,.inv button{width:100%;border:0;border-radius:99px;padding:12px;background:#0f7a45;color:#fff;font-weight:800}
-.inv{background:#0f7a45;color:#fff;border-radius:18px;padding:14px;margin:0 0 10px}.inv button{background:#fff;color:#0f7a45;margin-top:8px}
-</style>
 <script>
 (()=>{
 const el=(t,h,id)=>{const d=document.createElement(t);if(id)d.id=id;d.innerHTML=h;return d};
@@ -1428,22 +1490,8 @@ const u0=rutaR;rutaR=()=>{u0();const vistos=new Set(),L1=['roi_act','roi_inv','r
 const pill=$('pill74');pill.onclick=()=>{const abrir=!document.body.classList.contains('listmode');document.documentElement.style.setProperty('--hdh',document.querySelector('.hd').offsetHeight+'px');document.body.classList.toggle('listmode',abrir);setH(abrir?'full':'peek');pill.textContent=abrir?'🗺️ Mapa':'☰ Lista'};
 })();
 </script>
-<style>.phn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#e3f3e8;color:#0f8a5a;text-decoration:none}
-.inv{background:#e8f6ee!important;color:#14532d!important;box-shadow:0 0 0 2px #0f7a45,0 8px 22px #0f7a4555;margin:2px 2px 14px}.inv small{display:block;font-weight:800}.inv button{background:#0f7a45!important;color:#fff!important}
-#hola ol{margin:8px 0 12px;padding-left:20px}#hola a{display:block;text-align:center;margin-top:10px;color:#667}
-#avp{position:fixed!important;top:auto!important;left:10px!important;right:10px!important;bottom:calc(var(--nb,0px) + 10px)!important;width:auto!important;max-width:440px;margin:auto;z-index:5002!important}
-.fld #ahora:not([hidden]){max-width:none!important;overflow:visible;transition:none;background:none;box-shadow:none;border:0;padding:0}
-#ahora #tkt,#ahora #tgo,#ahora #tl>i{display:none!important}#ahora #tl{display:flex;flex-direction:column;align-items:center;gap:0;background:none;border:0;padding:0 4px}
-#ahora #tl .lt{display:block!important;order:2;font-size:9px;font-weight:800;color:#0f7a45;animation:parp 1.4s infinite}#tf0:empty::before{content:'🙂'}@keyframes parp{50%{opacity:.25}}
-@media(max-width:999px){#mtabs,#rc{display:none!important}body.listmode .sheet{position:fixed!important;left:0!important;right:0!important;top:var(--hdh,60px)!important;bottom:var(--nb)!important;height:auto!important;z-index:1000}body.listmode #pill74{display:block!important;z-index:1100}body.listmode #toMap{display:none!important}}
-</style>
-<style>
-.md,.toast,#nt>*{background:#fff!important;color:#26331f!important;border-radius:20px!important;box-shadow:0 12px 40px #0004!important}
-.md{position:fixed;left:10px;right:10px;bottom:calc(var(--nb,0px) + 10px);max-width:440px;max-height:75dvh;overflow:auto;margin:auto;z-index:5003;padding:18px;text-align:center}
-.md button,#vc .vins,#vc .vsq .vq{border:0!important;border-radius:99px!important;padding:12px 16px!important;font-weight:800!important;background:linear-gradient(135deg,#17a862,#0f7a45)!important;color:#fff!important;box-shadow:0 4px 12px #0f7a4540}
-.toast{width:max-content;max-width:calc(100vw - 32px);text-align:center}
-#nav74 button.on{background:#0f7a45!important;color:#fff!important;border-radius:18px;margin:6px 4px}#nav74 button{font-weight:700}
-</style>
+
+
 <script>
 (()=>{const AMB=[['Participación vecinal','Plazas, parques y barrios: opinar, votar, avisar','🗣️'],['Diversión y cápsula','Juegos, retos, sorpresas y mensajes ocultos','🎈'],['Cultura y planes hoy','Eventos, rutas y comercios del día','🎭']],ACC=['Muro de mensajes','Mensaje secreto','Reto con sello','Votación','Promo o descuento','Aviso a vecinos'];
 const m=document.createElement('div');m.id='pr78';document.body.append(m);let st=1,amb='',acc=new Set();
@@ -1461,12 +1509,8 @@ function draw(){const dots='<div class="dts">'+[1,2,3].map(i=>'<i class="'+(i<=s
 async function send(){let la=S.lat,lo=S.lng;try{if(typeof map!=='undefined'&&map&&map.getCenter){const c=map.getCenter();la=c.lat;lo=c.lng}}catch(x){}if(la==null)return msg('Elige primero una ciudad o ubicación.');const b=$('#ps');b.disabled=true;b.textContent='Enviando…';const texto='['+amb+'] '+(acc.size?'Activar: '+[...acc].join(', ')+'. ':'')+(m.dataset.t||'');try{const r=await fetch('/api/public?plan=propose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:texto.slice(0,780),lat:la,lng:lo,city:S.city||'',email:$('#pe').value.trim()})}),j=await r.json();if(j.ok){msg('Recibida: «'+j.nombre+'». La revisamos y, si todo está bien, se activa.',1);m.dataset.t='';acc.clear();amb='';setTimeout(()=>m.classList.remove('show'),2600)}else msg(j.why||'No se ha podido enviar.')}catch(x){msg('Sin conexión. Inténtalo de nuevo.')}b.disabled=false;b.textContent='Enviar a validar'}
 document.addEventListener('click',e=>{if(e.target.closest('[data-prop]')){st=1;draw();m.classList.add('show')}});m.onclick=e=>{if(e.target===m)m.classList.remove('show')}})();
 </script>
-<style id="v82c">
-.rc78 .acts{display:flex!important;flex-wrap:nowrap!important;gap:5px!important}
-.rc78 .acts .tb{flex:1 1 0!important;min-width:0!important;white-space:nowrap!important;padding:0 4px!important;font-size:11.5px!important;gap:3px!important;justify-content:center}
-.rc78 .acts .tb svg{width:13px;height:13px}
-.cf .sc{flex:0 0 100%;display:flex;align-items:center;gap:8px;font:500 12.5px Inter,sans-serif;color:#5f6b64;margin-top:2px}
-.cf .sc input{flex:none!important;width:18px!important;height:18px!important;padding:0!important;margin:0!important;border-radius:4px}
-</style>
+
+
+<script>document.addEventListener('click',function(e){var b=e.target.closest('[data-roi]');if(!b)return;try{tab('ruta')}catch(x){}setTimeout(function(){var c=document.getElementById('p-plan');if(c){c.scrollIntoView({behavior:'smooth',block:'start'});var m=document.getElementById('msg');if(m)m.focus({preventScroll:true})}},250)});</script>
 </body>
 </html>
