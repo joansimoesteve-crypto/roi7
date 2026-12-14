@@ -371,17 +371,48 @@ async function plan(req, res) {
     }
     return res.status(200).json({ ok: true, zonas: out });
   }
-  if (q.plan === 'contacto' && req.method === 'POST') { // formulario de ayuntamientos y comercios → correo (Resend)
+  if (q.plan === 'ip') { // ubicación aproximada por IP (cabeceras de Vercel): plan B cuando el navegador no da la posición
+    res.setHeader('Cache-Control', 'no-store'); const h = req.headers || {}, la = parseFloat(h['x-vercel-ip-latitude']), lo = parseFloat(h['x-vercel-ip-longitude']);
+    let city = ''; try { city = decodeURIComponent(String(h['x-vercel-ip-city'] || '')) } catch (e) { }
+    return res.status(200).json(isFinite(la) && isFinite(lo) ? { ok: true, lat: la, lng: lo, city, approx: true } : { ok: false });
+  }
+  if (q.plan === 'contacto' && req.method === 'POST') { // formulario «Activa tu ciudad o tu negocio» → tabla leads + correo (Resend)
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
-    const nombre = T(b.nombre, 80), org = T(b.org, 100), email = T(b.email, 120), tel = T(b.tel, 20), rol = T(b.rol, 40), msg = T(b.msg, 800);
-    if (!nombre || !org || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, why: 'Revisa nombre, municipio y email.' });
-    const key = process.env.RESEND_API_KEY, to = process.env.CONTACT_TO;
-    if (!key || !to) return res.status(200).json({ ok: false, why: 'El envío aún no está configurado. Escríbenos por email.' });
-    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    try {
-      const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM || 'CitizenVoice <onboarding@resend.dev>', to: [to], reply_to: email, subject: 'Demo CitizenVoice · ' + org, html: `<p><b>${esc(nombre)}</b> (${esc(rol)}) · ${esc(org)}</p><p>${esc(email)} ${esc(tel)}</p><p>${esc(msg).replace(/\n/g, '<br>')}</p>` }) });
-      return res.status(200).json(r.ok ? { ok: true } : { ok: false, why: 'No se pudo enviar. Inténtalo más tarde.' });
-    } catch (e) { return res.status(200).json({ ok: false, why: 'No se pudo enviar. Inténtalo más tarde.' }); }
+    if (db.limited(req, 8)) return res.status(429).json({ ok: false, why: 'Demasiados envíos. Prueba en unos minutos.' });
+    const nombre = T(b.nombre || b.name, 80), org = T(b.org, 100), email = T(b.email, 120), tel = T(b.tel || b.phone, 25), rol = T(b.rol || b.kind, 60), msg = T(b.msg || b.message, 800), inter = T(b.interest, 120);
+    if (!nombre || !org || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, why: 'Revisa nombre, entidad y email.' });
+    if (+b.elapsed > 0 && +b.elapsed < 1500) return res.status(200).json({ ok: true }); // robot: lo damos por bueno sin guardarlo
+    let saved = false; try { const x = await sb('POST', 'leads', { name: nombre, org, email, phone: tel, kind: rol, interest: inter, message: msg, consent: !!b.consent }, 'return=minimal'); saved = !!x.ok } catch (e) { }
+    const key = process.env.RESEND_API_KEY, to = process.env.CONTACT_TO; let sent = false;
+    if (key && to) {
+      const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      try { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM || 'CitizenVoice <onboarding@resend.dev>', to: [to], reply_to: email, subject: 'Nuevo contacto CitizenVoice · ' + org, html: `<p><b>${esc(nombre)}</b> · ${esc(org)} (${esc(rol)})</p><p>${esc(email)} ${esc(tel)}</p><p>Interés: ${esc(inter)}</p><p>${esc(msg)}</p>` }) }); sent = r.ok } catch (e) { }
+    }
+    return res.status(200).json(saved || sent ? { ok: true } : { ok: false, why: 'No se pudo enviar. Escríbenos por email.' });
+  }
+  if (q.plan === 'inbox') { // bandeja del administrador: contactos, QR pendientes y áreas propuestas (solo cuenta all_data del panel)
+    res.setHeader('Cache-Control', 'no-store');
+    let a; try { a = await require('./_org').auth(req) } catch (e) { a = {} }
+    if (!a || !a.org || !a.org.all_data) return res.status(401).json({ ok: false });
+    const sig = (id, k) => require('crypto').createHmac('sha256', String(process.env.ADMIN_SIGN || process.env.SUPABASE_SERVICE_KEY || 'cv')).update(id + '|' + k).digest('hex').slice(0, 24);
+    if (req.method === 'POST') {
+      let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
+      const id = String(b.id || '');
+      if (b.kind === 'lead' && /^[0-9a-f-]{36}$/.test(id)) { const x = await sb('PATCH', 'leads?id=eq.' + id, { status: b.a === 'done' ? 'hecho' : 'nuevo' }, 'return=minimal'); return res.status(200).json({ ok: !!x.ok }) }
+      if (b.kind === 'qr' && /^CV-[A-Z0-9]{6}$/.test(id)) {
+        if (b.a === 'ok') { const pin = String(1000 + Math.floor(Math.random() * 9000)); const x = await sb('PATCH', 'qr_puntos?codigo=eq.' + id, { estado: 'activo', pin, activado_at: new Date().toISOString() }, 'return=minimal'); return res.status(200).json({ ok: !!x.ok, pin }) }
+        const x = await sb('PATCH', 'qr_puntos?codigo=eq.' + id, { estado: 'rechazado' }, 'return=minimal'); return res.status(200).json({ ok: !!x.ok })
+      }
+      return res.status(400).json({ ok: false });
+    }
+    const g = async path => { try { const x = await sb('GET', path); return Array.isArray(x.j) ? x.j : [] } catch (e) { return [] } };
+    const [leads, qr, props] = await Promise.all([
+      g('leads?select=id,created_at,name,org,email,phone,kind,interest,message,status&status=eq.nuevo&order=created_at.desc&limit=50'),
+      g('qr_puntos?select=num,codigo,tipo,nombre,lugar,url,email,tel,lat,lng,estado,created_at&estado=eq.pendiente&order=created_at.desc&limit=50'),
+      g('area_props?select=id,created_at,origin,nombre,lugar,city,texto,email&status=eq.pending&order=created_at.desc&limit=50')]);
+    const base = 'https://' + (req.headers.host || 'www.citizenvoice.es') + '/api/public?plan=propdec';
+    props.forEach(p => { p.ok = base + '&id=' + p.id + '&a=ok&sig=' + sig(p.id, 'ok'); p.no = base + '&id=' + p.id + '&a=no&sig=' + sig(p.id, 'no') });
+    return res.status(200).json({ ok: true, leads, qr, props });
   }
   if (q.plan === 'go') { // enlaces cortos /s/<código>: guardan la URL larga y sirven una vista previa atractiva (Open Graph) para WhatsApp
     const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
