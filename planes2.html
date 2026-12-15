@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Áreas vivas cerca de ti — CitizenVoice /planes (preview)</title>
+<meta name="description" content="Preview autónoma de CitizenVoice /planes: mapa vivo tocable, tarjetas cercanas, Quiero ir, compartir, caritas de colores, crear área en 3 pasos y agente IA por API/MCP. Datos demo.">
+<style>
+:root{--bg:#f7f5f0;--card:#fff;--ink:#121713;--muted:#68736b;--line:#e4e7e1;--green:#1f7a4d;--green2:#1fa463;--dark:#17452e;--beige:#f1eadc;--radius:28px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #9fd8b8;outline-offset:2px}
+.wrap{max-width:1240px;margin:auto;padding:14px 16px 112px}
+header{display:flex;align-items:center;gap:12px;padding:4px 0 10px}.logo{width:46px;height:50px}.brand{font-size:25px;font-weight:950;letter-spacing:-.05em}.brand span{color:var(--green)}
+.demo{margin-left:auto;background:var(--beige);border:1px solid #e2d7bd;border-radius:999px;padding:8px 13px;font-weight:850;font-size:13px}
+h1{font-size:clamp(34px,5vw,58px);line-height:.96;letter-spacing:-.065em;margin:8px 0 6px}.lead{color:var(--muted);font-size:17px;line-height:1.5;margin:0;max-width:760px}
+.live-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--green2);box-shadow:0 0 0 0 rgba(31,164,99,.45);animation:pulse 2s infinite;vertical-align:middle;margin-right:7px}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(31,164,99,0)}100%{box-shadow:0 0 0 0 rgba(31,164,99,0)}}
+.searchbar{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:9px;margin:16px 0 9px}
+.field{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);border-radius:17px;padding:0 15px;min-height:54px}
+.field input{border:0;outline:0;width:100%;background:transparent;font-weight:750;min-width:0}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:17px;min-height:54px;padding:11px 14px;font-weight:950;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;width:100%}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}.btn.green{background:var(--green);color:#fff;border-color:var(--green)}
+.cats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.chip{min-height:50px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:950;padding:10px 6px;width:100%}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.layout{display:grid;grid-template-columns:1.45fr .75fr;gap:16px;margin-top:14px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 18px 50px rgba(20,35,25,.06);overflow:hidden}
+.panel-head{padding:16px 18px 8px;display:flex;justify-content:space-between;gap:12px;align-items:center}.panel h2{margin:0;letter-spacing:-.04em}.small{color:var(--muted);font-size:14px;line-height:1.5}
+.panel-head .btn{width:auto;min-height:46px}
+#map{width:100%;height:auto;display:block;background:#eef1e8;touch-action:manipulation;cursor:crosshair}
+.pin{cursor:pointer}.pin circle.core{fill:var(--dark);stroke:#fff;stroke-width:4}.pin text{font-weight:950;fill:#fff;font-size:17px;text-anchor:middle;pointer-events:none}
+.pin .radius{fill:rgba(31,122,77,.13);stroke:rgba(31,122,77,.45);stroke-width:2}.pin .halo{fill:none;stroke:var(--green2);stroke-width:3;opacity:.55;transform-box:fill-box;transform-origin:center;animation:halo 2.4s ease-out infinite}
+@keyframes halo{0%{transform:scale(.55);opacity:.6}75%,100%{transform:scale(1.5);opacity:0}}
+.pin.selected circle.core{fill:var(--green)}
+.here{pointer-events:none}.here .here-halo{fill:none;stroke:var(--green2);stroke-width:3;opacity:.55;transform-box:fill-box;transform-origin:center;animation:halo 2.2s ease-out infinite}.here .here-outer{fill:var(--dark);stroke:#fff;stroke-width:4}.here .here-face{fill:#f7f3ea}.here .here-eye{fill:var(--dark)}.here .here-smile{fill:none;stroke:var(--green2);stroke-width:3.4;stroke-linecap:round}.here .here-live{fill:var(--green2);stroke:#f7f3ea;stroke-width:2}.here text{font-weight:950;fill:var(--ink);text-anchor:middle}.loc-dot{width:18px;height:18px;border-radius:50%;background:var(--dark);box-shadow:inset 0 0 0 5px #f7f3ea,0 0 0 2px rgba(31,122,77,.35);flex:0 0 auto;position:relative}.loc-dot::after{content:"";position:absolute;right:-1px;top:-1px;width:7px;height:7px;border-radius:50%;background:var(--green2);border:2px solid #fff}
+.cards{display:grid;gap:11px;padding:13px}
+.card{border:1px solid var(--line);border-radius:23px;padding:16px;background:linear-gradient(180deg,#fff,#fcfbf7);text-align:left;width:100%;box-shadow:0 8px 24px rgba(20,35,25,.04)}
+.card.selected{border-color:var(--green);box-shadow:0 0 0 3px rgba(31,122,77,.14)}
+.card-top{display:flex;justify-content:space-between;gap:10px}.type{color:var(--green);font-size:12px;font-weight:950;text-transform:uppercase;letter-spacing:.1em}.dist{color:var(--muted);font-weight:900;white-space:nowrap}
+.card h3{margin:6px 0;font-size:23px;letter-spacing:-.04em}.status{color:var(--muted);line-height:1.45}.reward{display:inline-block;background:#eaf6ef;color:var(--dark);border-radius:999px;padding:6px 10px;font-weight:900;margin-top:10px}
+.card-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px}.card-actions .btn{min-height:52px;border-radius:15px;padding:10px 7px}
+.faces{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:11px}
+.face{min-height:58px;border-radius:16px;border:2px solid transparent;background:#fbfaf7;display:grid;place-items:center;padding:4px}
+.face svg{width:42px;height:42px;display:block}.face[aria-pressed="true"]{border-color:var(--ink);background:#fff;transform:translateY(-2px)}
+.section{margin-top:16px;padding:22px}.section h2{font-size:32px;letter-spacing:-.05em;margin:0 0 8px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:16px}.step{border:1px solid var(--line);border-radius:24px;padding:17px;background:#fbfaf7}.step b.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;margin-bottom:10px}
+.step h3{margin:0 0 12px;letter-spacing:-.03em}.options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.toggle{position:relative;min-height:54px;width:100%;border:1px solid var(--line);background:#fff;border-radius:16px;padding:10px 52px 10px 13px;text-align:left;font-weight:900;overflow:hidden}
+.toggle::after{content:"";position:absolute;right:10px;top:50%;transform:translateY(-50%);width:34px;height:20px;border-radius:999px;background:#d9ded8}
+.toggle::before{content:"";position:absolute;right:26px;top:50%;transform:translateY(-50%);width:14px;height:14px;border-radius:50%;background:#fff;z-index:1;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.toggle[aria-pressed="true"]{border-color:var(--green);background:#eef8f1}.toggle[aria-pressed="true"]::after{background:var(--green)}.toggle[aria-pressed="true"]::before{right:13px}
+input[type=range]{width:100%;accent-color:var(--green)}label{font-weight:850}.textinput{width:100%;border:1px solid var(--line);border-radius:16px;padding:13px;background:#fff;margin:7px 0}
+.qr{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;width:118px;height:118px;margin:11px auto}.qr i{background:#fff;border-radius:2px}.qr i.on{background:var(--ink)}
+.ai{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:13px}.ai textarea{border:1px solid var(--line);border-radius:18px;padding:14px;min-height:56px;resize:vertical}
+.ai .btn{width:auto}.notice{background:#eef8f1;border:1px solid #cfe8d8;border-radius:18px;padding:14px;line-height:1.55;margin-top:12px}
+code{background:#f0eee8;border-radius:7px;padding:2px 6px}.api{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:14px}.api article{border:1px solid var(--line);border-radius:20px;padding:15px;background:#fbfaf7}.api h3{margin-top:0}
+dialog{border:1px solid var(--line);border-radius:26px;padding:22px;width:min(520px,calc(100% - 28px));box-shadow:0 24px 70px rgba(0,0,0,.2)}dialog::backdrop{background:rgba(18,23,19,.35)}
+dialog h2{margin:0 0 6px;letter-spacing:-.04em}.sheet-options{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0}
+.bottomnav{position:fixed;left:50%;transform:translateX(-50%);bottom:13px;width:min(760px,calc(100% - 24px));display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:rgba(255,255,255,.95);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;padding:8px;box-shadow:0 18px 50px rgba(0,0,0,.14);z-index:20}
+.bottomnav button{min-height:58px;border-radius:17px;border:0;background:transparent;font-weight:950;width:100%;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 4px;overflow:hidden}.bottomnav button[aria-pressed="true"]{background:var(--ink);color:#fff}.nav-badge{display:inline-grid;place-items:center;min-width:25px;height:25px;padding:0 7px;border-radius:999px;background:#eaf6ef;color:var(--dark);font-size:13px;font-weight:950;line-height:1;flex:0 0 auto}.bottomnav button[aria-pressed="true"] .nav-badge{background:var(--green2);color:#fff}.nav-badge[hidden]{display:none}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;border-radius:999px;padding:12px 18px;font-weight:900;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:calc(100% - 30px);text-align:center}.toast.show{opacity:1;transform:translateX(-50%)}
+.hidden{display:none!important}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.cats{grid-template-columns:repeat(3,1fr)}.steps,.api{grid-template-columns:1fr}.searchbar{grid-template-columns:1fr 1fr}.ai{grid-template-columns:1fr}.ai .btn{width:100%}.demo{display:none}}
+@media(max-width:520px){.searchbar{grid-template-columns:1fr 1fr}.cats{grid-template-columns:repeat(3,1fr)}.chip{font-size:14px}.card-actions .btn{font-size:14px}.options{grid-template-columns:1fr 1fr}}
+.install{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #cfe8d8;border-radius:22px;padding:14px 16px;margin:12px 0;box-shadow:0 12px 34px rgba(20,35,25,.07)}
+.install p{margin:2px 0;color:var(--muted);line-height:1.45}.install .btn{width:auto;flex:0 0 auto}.install .x{width:46px;min-height:46px;padding:0}
+.viewtoggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.viewtoggle button{min-height:52px;border-radius:16px;border:1px solid var(--line);background:#fff;font-weight:950;width:100%}.viewtoggle button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.floating{position:fixed;right:16px;bottom:92px;z-index:25;display:grid;gap:9px;justify-items:end}
+.nearBtn{border:0;border-radius:999px;background:var(--green);color:#fff;min-height:62px;padding:14px 22px;font-weight:950;box-shadow:0 16px 38px rgba(31,122,77,.35);animation:nearPulse 2.2s infinite}
+@keyframes nearPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+.avatarBtn{width:62px;height:62px;border-radius:50%;border:3px solid #fff;background:#fff;box-shadow:0 14px 34px rgba(0,0,0,.18);display:grid;place-items:center;padding:3px}.avatarBtn svg{width:50px;height:50px}
+.source{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-top:14px}.flow article{border:1px solid var(--line);border-radius:20px;padding:15px;background:#fbfaf7}.flow h3{margin:6px 0}
+.recovered{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:14px}.recovered article{border:1px solid var(--line);border-radius:20px;padding:15px;background:#fbfaf7}.recovered h3{margin-top:0}
+.passport{display:flex;gap:8px;margin:12px 0}.passport i{width:42px;height:42px;border-radius:50%;border:2px dashed #c9d2c9;display:grid;place-items:center;font-style:normal;background:#fff}.passport i.ok{border-style:solid;border-color:var(--green);background:#eaf6ef}
+.moodGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0}.moodGrid button{min-height:76px;border-radius:18px;border:2px solid var(--line);background:#fff;font-weight:900}.moodGrid button[aria-pressed="true"]{border-color:var(--ink)}.moodGrid svg{width:42px;height:42px;display:block;margin:auto}
+@media(max-width:900px){
+ .wrap{padding:8px 10px 104px}header{padding:2px 0 4px}.logo{width:38px;height:42px}.brand{font-size:22px}h1{font-size:34px}.lead{font-size:15px}
+ .searchbar{grid-template-columns:1fr 1fr;margin-top:10px}.cats{grid-template-columns:repeat(3,1fr)}
+ .layout{display:block;margin-top:10px}.panel{border-radius:24px}
+ #map{height:64dvh;min-height:430px}
+ body.cards-mode #map{height:34dvh;min-height:240px}
+ body.cards-mode #nearPanel{display:block;margin-top:12px}
+ #nearPanel{display:none}
+ body.cards-mode #selectedCard{display:none}
+ .flow,.recovered{grid-template-columns:1fr}
+ .install{align-items:flex-start}.install .btn{width:100%}.install{flex-wrap:wrap}
+ .floating{right:12px;bottom:88px}.nearBtn{min-height:58px}
+}
+@media(min-width:901px){.viewtoggle{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<svg class="logo" viewBox="0 0 320 340" role="img" aria-label="CitizenVoice"><path d="M160 12C80 12 16 76 16 156c0 80 64 144 144 144h25v26c0 8 9 12 16 7 44-31 103-85 103-177C304 76 240 12 160 12Z" fill="#17452E"/><circle cx="160" cy="156" r="102" fill="#F7F3EA"/><circle cx="160" cy="156" r="91" fill="none" stroke="#1F7A4D" stroke-width="3" opacity=".35"/><circle cx="122" cy="146" r="15" fill="#17452E"/><circle cx="198" cy="146" r="15" fill="#17452E"/><path d="M105 196c25 30 85 30 110 0" fill="none" stroke="#1FA463" stroke-width="17" stroke-linecap="round"/><circle cx="232" cy="84" r="13" fill="#1FA463" stroke="#F7F3EA" stroke-width="5"/></svg>
+<div class="brand">Citizen<span>Voice</span></div><div class="demo">Preview · datos demo</div><button class="avatarBtn" id="avatarTop" type="button" aria-label="Tu avatar y estado de ánimo"></button>
+</header>
+
+<main>
+<section aria-labelledby="titulo">
+<p style="margin:4px 0"><span class="live-dot"></span><strong>Tu ciudad, viva ahora</strong></p>
+<h1 id="titulo">Áreas vivas cerca de ti</h1>
+<p class="lead">Toca el mapa y te cargamos lo cercano a ese punto. Gratis, sin app y sin registro.</p>
+</section>
+
+<div class="install hidden" id="installBanner" role="region" aria-label="Instalar CitizenVoice">
+<div style="flex:1;min-width:220px"><strong>Pon CitizenVoice en tu pantalla de inicio</strong><p>Como una app, sin tienda: mapa vivo a un toque, avisos si los activas y tus sellos guardados.</p><p class="small hidden" id="installHelp"></p></div>
+<button class="btn green" id="installBtn" type="button">Añadir</button>
+<button class="btn x" id="installClose" type="button" aria-label="Cerrar aviso de instalación">✕</button>
+</div>
+<section aria-label="Buscar">
+<div class="searchbar">
+<label class="field"><span class="loc-dot" aria-hidden="true"></span><input id="location" value="València · cerca de ti" aria-label="Ubicación"></label>
+<label class="field">⌕ <input id="search" placeholder="Busca plan, sitio o área" aria-label="Buscar"></label>
+<button class="btn" id="paraMi" type="button" aria-haspopup="dialog">Para mí</button>
+<button class="btn green" id="createTop" type="button">Crear un área</button>
+</div>
+<div class="cats" id="cats" aria-label="Categorías"></div>
+</section>
+
+<div class="viewtoggle" role="group" aria-label="Ver mapa o tarjetas">
+<button type="button" id="viewMap" aria-pressed="true">Mapa grande</button>
+<button type="button" id="viewCards" aria-pressed="false">Tarjetas resumidas</button>
+</div>
+<div class="layout">
+<section class="panel" aria-labelledby="mapaTitulo">
+<div class="panel-head"><div><h2 id="mapaTitulo">Mapa vivo</h2><div class="small">Toca cualquier punto: reordenamos lo cercano. Pin = qué pasa · círculo = radio</div></div><button class="btn" id="shareMap" type="button">Compartir</button></div>
+<svg id="map" viewBox="0 0 760 560" preserveAspectRatio="xMidYMid slice" role="application" aria-label="Mapa demo tocable con áreas activas">
+<rect width="760" height="560" fill="#eef1e8"/>
+<path d="M0 150 C180 110 300 190 760 90 L760 0 L0 0Z" fill="#e3eadb"/>
+<path d="M0 470 C220 400 430 520 760 430 L760 560 L0 560Z" fill="#e7e2d2"/>
+<g stroke="#fff" stroke-width="26" stroke-linecap="round"><path d="M60 560 L250 0"/><path d="M0 330 L760 250"/><path d="M430 560 L560 0"/><path d="M0 90 L760 430"/></g>
+<g stroke="#d8ddd2" stroke-width="3"><path d="M60 560 L250 0"/><path d="M0 330 L760 250"/><path d="M430 560 L560 0"/><path d="M0 90 L760 430"/></g>
+<g id="pins"></g>
+<g class="here" id="here" aria-label="Estás aquí">
+<circle class="here-halo" data-here cx="380" cy="285" r="30"></circle>
+<circle class="here-outer" data-here cx="380" cy="285" r="24"></circle>
+<circle class="here-face" data-here cx="380" cy="285" r="16"></circle>
+<circle class="here-eye" data-here-eye="-6" cx="374" cy="282" r="2.4"></circle>
+<circle class="here-eye" data-here-eye="6" cx="386" cy="282" r="2.4"></circle>
+<path class="here-smile" d="M372 290c5 6 11 6 16 0"></path>
+<circle class="here-live" data-here-live cx="397" cy="268" r="5"></circle>
+<text x="380" y="330">Aquí</text></g>
+</svg>
+<div class="cards" id="selectedCard" aria-live="polite"></div>
+</section>
+
+<section class="panel" id="nearPanel" aria-labelledby="listaTitulo">
+<div class="panel-head"><div><h2 id="listaTitulo">Cerca de aquí</h2><div class="small" id="count"></div></div><button class="btn" id="shareRoute" type="button">Compartir mi plan</button></div>
+<div class="cards" id="cards"></div>
+</section>
+</div>
+
+<section class="panel section" aria-labelledby="rastreoTitulo">
+<h2 id="rastreoTitulo">Cómo se rastrean los planes</h2>
+<p class="small">Recuperado de tu /planes: ciudad o ubicación → fuentes predefinidas y APIs → Roi/IA lee, clasifica y propone → planes, sitios y áreas en el mapa. En esta preview no hay red: el flujo es demo y cada tarjeta muestra fuente, hora, confianza y caducidad.</p>
+<div class="flow">
+<article><b>1 · Ciudad</b><h3>Ubicación o búsqueda</h3><p class="small">GPS, ciudad escrita o toque en el mapa. Tu código ya usaba Nominatim/Photon para buscar y situar.</p></article>
+<article><b>2 · Fuentes</b><h3>Webs y datos</h3><p class="small">Encontradas en tu HTML: Ayto. València, VisitValència, EMT València, Ayto. Gandia; webs de zona vía <code>/api/near?webs=</code>; OSM/Overpass para sitios; agenda/eventos vía <code>/api/public</code>.</p></article>
+<article><b>3 · Roi / IA</b><h3>Lee y propone</h3><p class="small">Tu Roi ya montaba planes y ayudaba a buscar ciudad. Aquí clasifica por categoría, edad, ánimo, distancia y hora; no publica sin confirmación.</p></article>
+<article><b>4 · Mapa vivo</b><h3>Con caducidad</h3><p class="small">Cada plan/área guarda fuente, hora de lectura, confianza y cuándo deja de valer. Sin inventar “sin colas”.</p></article>
+</div>
+<div class="searchbar" style="grid-template-columns:1fr 1fr">
+<label class="field">Ciudad <input id="trackCity" value="València" aria-label="Ciudad a rastrear"></label>
+<button class="btn green" id="trackBtn" type="button">Rastrear planes demo</button>
+</div>
+<div class="notice hidden" id="trackNotice" role="status"></div>
+</section>
+
+<section class="panel section" aria-labelledby="recuperadoTitulo">
+<h2 id="recuperadoTitulo">Todo lo tuyo, recuperado</h2>
+<p class="small">No se pierde el curro: esto ya estaba en tu /planes y queda visible en la preview. Lo que necesita servidor se marca como conexión real pendiente.</p>
+<div class="recovered">
+<article><h3>Roi, tu guía</h3><p class="small">Pídele un plan, crear un área o buscar ciudad. Abajo sigue el panel de agente.</p><button class="btn" type="button" data-recover="roi">Pedir plan a Roi</button></article>
+<article><h3>Pasaporte y sellos</h3><div class="passport" id="passport" aria-label="Pasaporte de barrio demo"></div><p class="small" id="passportText"></p><button class="btn" type="button" data-recover="stamp">Sellar sitio demo</button></article>
+<article><h3>Mi plan y ruta</h3><p class="small">Guarda con “Quiero ir”, comparte la ruta o añádela al calendario.</p><button class="btn" type="button" data-recover="ics">Añadir a calendario</button></article>
+<article><h3>Webs de tu zona</h3><p class="small">Ayto. València · VisitValència · EMT València. Valóralas con caritas, como ya hacías.</p><button class="btn" type="button" data-recover="webs">Valorar webs</button></article>
+<article><h3>Cofres, retos y salas</h3><p class="small">Tesoro cercano, reto semanal, puntos/nivel y sala de chat por tema. En preview: demo; en producción: tus endpoints.</p><button class="btn" type="button" data-recover="game">Ver reto demo</button></article>
+<article><h3>Avisos y personas cerca</h3><p class="small">Push con permiso, avatar/ánimo y mostrarte solo si quieres, nunca punto exacto por defecto.</p><button class="btn" type="button" data-recover="push">Activar avisos demo</button></article>
+</div>
+</section>
+
+<section class="panel section" id="crear-area" aria-labelledby="crearTitulo">
+<h2 id="crearTitulo">Crear un área en 3 pasos</h2>
+<p class="small">Sin registro: área temporal de hasta <strong>25 m</strong>. En producción, permisos y límite se validan en servidor.</p>
+<div class="steps">
+<article class="step"><b class="num">1</b><h3>Tipo, sitio y radio</h3><div class="options" id="typeOptions"></div>
+<label>Nombre<input class="textinput" id="areaName" value="Mi área viva"></label>
+<label>Sitio<input class="textinput" id="areaPlace" value="Plaza del Ayuntamiento"></label>
+<label>Radio: <span id="radiusLabel">25 m</span><input type="range" id="radius" min="10" max="500" value="25" step="5"></label></article>
+<article class="step"><b class="num">2</b><h3>Funciones</h3><p class="small">Enciende solo lo que necesites.</p><div class="options" id="functionOptions"></div></article>
+<article class="step"><b class="num">3</b><h3>Acción principal y QR</h3><div class="options" id="actionOptions"></div>
+<div class="qr" id="qr" aria-label="QR demo"></div>
+<button class="btn primary" id="confirmArea" type="button">Confirmar y añadir demo</button>
+<button class="btn" id="shareArea" type="button" style="margin-top:8px">Compartir área</button></article>
+</div>
+</section>
+
+<section class="panel section" aria-labelledby="iaTitulo">
+<h2 id="iaTitulo">Agente IA conectado</h2>
+<p class="small">Preview: interpreta tu frase con reglas locales y rellena el configurador. No publica sin tu confirmación. En producción: API/MCP con permisos del propietario.</p>
+<div class="ai"><textarea id="aiText">Créame un área de participación en la plaza del ayuntamiento</textarea><button class="btn green" id="aiFill" type="button">Preparar con IA</button></div>
+<div class="notice hidden" id="aiNotice" role="status"></div>
+</section>
+
+<section class="panel section" aria-labelledby="apiTitulo">
+<h2 id="apiTitulo">API/MCP para agentes como Muse</h2>
+<p class="small">Conexión real propuesta, no fingida en esta preview: herramientas con permisos, confirmación antes de publicar y resultados con hora, fuente y caducidad.</p>
+<div class="api">
+<article><h3>Buscar</h3><p><code>buscar_planes</code><br><code>buscar_sitios</code><br><code>listar_areas_cerca</code></p></article>
+<article><h3>Crear y mantener</h3><p><code>crear_area</code><br><code>actualizar_area</code><br><code>publicar_plan</code><br><code>actualizar_estado</code></p></article>
+<article><h3>Leer y compartir</h3><p><code>leer_resultados</code><br><code>resumen_zona</code><br><code>compartir_area</code><br><code>compartir_plan</code></p></article>
+</div>
+<p class="small">Propietario registrado o agente autorizado por él. El agente propone; la persona confirma antes de publicar, cobrar, reservar o abrir accesos. Sin registro: participar y proponer área temporal de 25 m.</p>
+</section>
+</main>
+</div>
+
+<dialog id="paraMiSheet" aria-labelledby="paraMiTitulo">
+<h2 id="paraMiTitulo">Para mí</h2>
+<p class="small">Solo si quieres afinar. El mapa manda.</p>
+<div class="sheet-options" id="paraMiOptions"></div>
+<button class="btn primary" id="paraMiClose" type="button">Ver el mapa</button>
+</dialog>
+
+<div class="floating">
+<button class="avatarBtn" id="avatarFloat" type="button" aria-label="Cambiar estado de ánimo"></button>
+<button class="nearBtn" id="nearMe" type="button">◎ Cerca de mí</button>
+</div>
+<dialog id="moodSheet" aria-labelledby="moodTitulo">
+<h2 id="moodTitulo">¿Cómo estás hoy?</h2>
+<p class="small">Tu avatar y tu ánimo, sin registro. Se guarda solo en este navegador en la preview y afina recomendaciones.</p>
+<div class="moodGrid" id="moodGrid"></div>
+<p class="small" id="moodText"></p>
+<button class="btn primary" id="moodClose" type="button">Ver mi mapa</button>
+</dialog>
+<nav class="bottomnav" aria-label="Navegación principal">
+<button type="button" data-view="ahora" aria-pressed="true"><span>Ahora</span><span class="nav-badge" data-count="ahora" aria-label="activos en Ahora"></span></button>
+<button type="button" data-view="gana" aria-pressed="false"><span>Gana</span><span class="nav-badge" data-count="gana" aria-label="activos en Gana"></span></button>
+<button type="button" data-view="participa" aria-pressed="false"><span>Participa</span><span class="nav-badge" data-count="participa" aria-label="activos en Participa"></span></button>
+<button type="button" data-view="quiero" aria-pressed="false"><span>Quiero ir</span><span class="nav-badge" data-count="quiero" aria-label="activos en Quiero ir"></span></button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const categories=["Gastronomía","Ocio","Transporte","Comercio","Cultura","Ayuntamiento"];
+const paraMi=["Familia","Jóvenes","Adultos","Gratis"];
+let here={x:380,y:285};
+let areas=[
+{id:1,type:"Gastronomía",name:"Mercado vivo",status:"Abierto ahora según horario demo · actualizado 12:05",reward:"Sello al entrar",action:"Conseguir sello",x:250,y:205,r:72,tags:["Familia","Adultos"],gana:true,participa:false,face:0,source:"Agenda demo",read:"12:05",confidence:"Media",expires:"hoy 20:00"},
+{id:2,type:"Ayuntamiento",name:"Plaza del Ayuntamiento",status:"Pregunta vecinal demo abierta hasta hoy 20:00",reward:"Tu voz cuenta",action:"Participar",x:430,y:180,r:92,tags:["Gratis","Adultos"],gana:false,participa:true,face:0,source:"Agenda demo",read:"12:05",confidence:"Media",expires:"hoy 20:00"},
+{id:3,type:"Cultura",name:"Taller con peques",status:"Empieza en 25 min según agenda demo",reward:"Gratis",action:"Guardar plan",x:585,y:300,r:64,tags:["Gratis","Familia"],gana:false,participa:false,face:0,source:"Agenda demo",read:"12:05",confidence:"Media",expires:"hoy 20:00"},
+{id:4,type:"Comercio",name:"Ruta de tiendas del barrio",status:"3 sellos demo en esta ruta",reward:"Reto: completa 3 sellos",action:"Empezar reto",x:300,y:390,r:88,tags:["Jóvenes","Adultos"],gana:true,participa:false,face:0,source:"Agenda demo",read:"12:05",confidence:"Media",expires:"hoy 20:00"},
+{id:5,type:"Transporte",name:"Parada viva",status:"Próximo bus según horario demo · sin señal en directo",reward:"",action:"Ver cómo llegar",x:520,y:430,r:52,tags:["Gratis","Jóvenes","Adultos"],gana:false,participa:false,face:0,source:"Agenda demo",read:"12:05",confidence:"Media",expires:"hoy 20:00"},
+{id:6,type:"Ocio",name:"Plaza con música",status:"Plan demo hoy 19:00 · fuente agenda",reward:"Experiencia compartible",action:"Quiero ir",x:150,y:330,r:76,tags:["Gratis","Jóvenes","Familia"],gana:true,participa:true,face:0,source:"Agenda demo",read:"12:05",confidence:"Media",expires:"hoy 20:00"}
+];
+let view="ahora",cat=null,activeParaMi=new Set(),selected=1,saved=new Set([3]);
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2600)};
+const distM=a=>Math.round(Math.hypot(a.x-here.x,a.y-here.y)*4);
+const distLabel=a=>{const m=distM(a);return m<1000?m+" m":(m/1000).toFixed(1).replace(".",",")+" km"};
+async function share(title,text){
+ const data={title,text,url:location.href.split("#")[0]+"#"+encodeURIComponent(title)};
+ try{if(navigator.share){await navigator.share(data);toast("Compartido")}else{await navigator.clipboard.writeText(data.title+" — "+data.text+" "+data.url);toast("Enlace copiado")}}
+ catch(e){if(e.name!=="AbortError")toast("No se pudo compartir")}
+}
+function visibleFor(v){
+ const q=$("#search").value.trim().toLowerCase();
+ return areas.filter(a=>{
+  if(v==="gana"&&!a.gana)return false;
+  if(v==="participa"&&!a.participa)return false;
+  if(v==="quiero"&&!saved.has(a.id))return false;
+  if(cat&&a.type!==cat)return false;
+  if([...activeParaMi].some(f=>!a.tags.includes(f)))return false;
+  if(q&&!(a.name+" "+a.type+" "+a.action).toLowerCase().includes(q))return false;
+  return true;
+ }).sort((a,b)=>distM(a)-distM(b));
+}
+function visible(){return visibleFor(view)}
+function updateCounts(){
+ ["ahora","gana","participa","quiero"].forEach(v=>{
+  const n=visibleFor(v).length,b=document.querySelector(`[data-count="${v}"]`);
+  if(!b)return;
+  b.textContent=n||"";
+  b.hidden=n===0;
+  b.setAttribute("aria-label",n+" activos demo");
+ });
+}
+function faceSVG(i){
+ const colors=["#e5484d","#f08c2e","#f5c542","#8fd14f","#1fa463"];
+ const mouths=["M14 31c3-4 13-4 16 0","M14 29h16","M14 27c3 4 13 4 16 0","M13 26c4 6 14 6 18 0","M12 25c5 8 15 8 20 0"];
+ return `<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="${colors[i]}"/><circle cx="15" cy="18" r="2.6" fill="#fff"/><circle cx="29" cy="18" r="2.6" fill="#fff"/><path d="${mouths[i]}" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>`;
+}
+function cardHTML(a,detail=false){
+ const faces=[0,1,2,3,4].map(i=>`<button class="face" type="button" data-face="${a.id}:${i+1}" aria-pressed="${a.face===i+1}" aria-label="Valorar ${i+1} de 5">${faceSVG(i)}</button>`).join("");
+ return `<article class="card ${selected===a.id?"selected":""}" data-card="${a.id}">
+ <div class="card-top"><span class="type">${a.type} · demo</span><span class="dist">${distLabel(a)}</span></div>
+ <h3>${a.name}</h3><div class="status"><span class="live-dot"></span>${a.status}</div>
+ ${a.reward?`<span class="reward">${a.reward}</span>`:""}<div class="source">Fuente: ${a.source||"Demo"} · leído ${a.read||"ahora"} · confianza ${a.confidence||"demo"} · caduca ${a.expires||"al cerrar"}</div>
+ <div class="card-actions">
+  <button class="btn primary" type="button" data-action="${a.id}">${a.action}</button>
+  <button class="btn" type="button" data-save="${a.id}" aria-pressed="${saved.has(a.id)}">${saved.has(a.id)?"✓ Quiero ir":"Quiero ir"}</button>
+  <button class="btn" type="button" data-share="${a.id}">Compartir</button>
+ </div>
+ ${detail?`<p class="small" style="margin:14px 0 0">¿Cómo está? Toca una carita, sin registro.</p><div class="faces">${faces}</div>`:""}
+ </article>`;
+}
+function render(){
+ updateCounts();
+ const list=visible();
+ if(list.length&&!list.some(a=>a.id===selected))selected=list[0].id;
+ $("#count").textContent=list.length?list.length+" áreas demo, ordenadas desde el punto tocado":"Nada con eso. Toca otro punto o quita el filtro.";
+ $("#cards").innerHTML=list.length?list.map(a=>cardHTML(a)).join(""):`<p class="small">Sin resultados demo.</p>`;
+ const sel=areas.find(a=>a.id===selected);
+ $("#selectedCard").innerHTML=sel?cardHTML(sel,true):"";
+ $("#pins").innerHTML=list.map(a=>`<g class="pin ${selected===a.id?"selected":""}" data-pin="${a.id}" tabindex="0" role="button" aria-label="${a.name}, a ${distLabel(a)}">
+ <circle class="radius" cx="${a.x}" cy="${a.y}" r="${a.r}"></circle><circle class="halo" cx="${a.x}" cy="${a.y}" r="24"></circle>
+ <circle class="core" cx="${a.x}" cy="${a.y}" r="23"></circle><text x="${a.x}" y="${a.y+6}">${a.type[0]}</text></g>`).join("");
+ const h=$("#here");
+ h.querySelectorAll("[data-here]").forEach(c=>{c.setAttribute("cx",here.x);c.setAttribute("cy",here.y)});
+ h.querySelectorAll("[data-here-eye]").forEach(c=>{c.setAttribute("cx",here.x+ +c.dataset.hereEye);c.setAttribute("cy",here.y-3)});
+ const smile=h.querySelector(".here-smile");smile.setAttribute("d",`M${here.x-8} ${here.y+5}c5 6 11 6 16 0`);
+ const live=h.querySelector("[data-here-live]");live.setAttribute("cx",here.x+17);live.setAttribute("cy",here.y-17);
+ const t=h.querySelector("text");t.setAttribute("x",here.x);t.setAttribute("y",here.y+45);
+ bindCards();
+}
+function bindCards(){
+ $$("[data-pin]").forEach(p=>{const go=e=>{e.stopPropagation();selected=+p.dataset.pin;render()};p.addEventListener("click",go);p.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(e)}})});
+ $$("[data-card]").forEach(c=>c.addEventListener("click",e=>{if(e.target.closest("button"))return;selected=+c.dataset.card;render()}));
+ $$("[data-save]").forEach(b=>b.onclick=()=>{const id=+b.dataset.save;saved.has(id)?saved.delete(id):saved.add(id);toast(saved.has(id)?"Guardado en Quiero ir":"Quitado de Quiero ir");render()});
+ $$("[data-share]").forEach(b=>b.onclick=()=>{const a=areas.find(x=>x.id==b.dataset.share);share(a.name,a.status+" · "+distLabel(a))});
+ $$("[data-action]").forEach(b=>b.onclick=()=>{const a=areas.find(x=>x.id==b.dataset.action);toast(a.action+": acción demo, sin publicar nada")});
+ $$("[data-face]").forEach(b=>b.onclick=()=>{const[id,v]=b.dataset.face.split(":").map(Number);areas.find(a=>a.id===id).face=v;toast("Gracias. Valoración demo sin registro.");render()});
+}
+$("#map").addEventListener("click",e=>{
+ const r=e.currentTarget.getBoundingClientRect();
+ const scale=Math.max(r.width/760,r.height/560),ox=(r.width-760*scale)/2,oy=(r.height-560*scale)/2;
+ here={x:Math.max(0,Math.min(760,Math.round((e.clientX-r.left-ox)/scale))),y:Math.max(0,Math.min(560,Math.round((e.clientY-r.top-oy)/scale)))};
+ const list=visible();if(list.length)selected=list[0].id;
+ render();toast(list.length?"Cerca de aquí: "+list[0].name+" · "+distLabel(list[0]):"Aquí no hay áreas demo con ese filtro");
+});
+$("#cats").innerHTML=categories.map(x=>`<button class="chip" type="button" data-v="${x}" aria-pressed="false">${x}</button>`).join("");
+$$("#cats .chip").forEach(b=>b.onclick=()=>{cat=cat===b.dataset.v?null:b.dataset.v;$$("#cats .chip").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===cat));render()});
+$("#paraMiOptions").innerHTML=paraMi.map(x=>`<button class="toggle" type="button" data-v="${x}" aria-pressed="false">${x}</button>`).join("");
+$$("#paraMiOptions .toggle").forEach(b=>b.onclick=()=>{const v=b.dataset.v;activeParaMi.has(v)?activeParaMi.delete(v):activeParaMi.add(v);b.setAttribute("aria-pressed",activeParaMi.has(v));render()});
+$("#paraMi").onclick=()=>$("#paraMiSheet").showModal();
+$("#paraMiClose").onclick=()=>$("#paraMiSheet").close();
+$("#search").addEventListener("input",render);
+$("#location").addEventListener("input",render);
+$("#trackCity").addEventListener("input",updateCounts);
+$$(".bottomnav button").forEach(b=>b.onclick=()=>{view=b.dataset.view;$$(".bottomnav button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#listaTitulo").textContent={ahora:"Cerca de aquí",gana:"Gana · sellos y retos",participa:"Participa",quiero:"Quiero ir · mi plan"}[view];render();window.scrollTo({top:0,behavior:"smooth"})});
+$("#shareMap").onclick=()=>share("Áreas vivas cerca de ti","Mapa CitizenVoice demo");
+$("#shareRoute").onclick=()=>share("Mi plan CitizenVoice",[...saved].map(id=>areas.find(a=>a.id===id)?.name).filter(Boolean).join(" → ")||"Ruta demo");
+$("#createTop").onclick=()=>$("#crear-area").scrollIntoView({behavior:"smooth"});
+
+const functions=["Información","Promoción","Muro vivo","Pregunta","Plan / Agenda","Aviso","Reserva / Turno","Reto / Sello"],actions=["Sello","Objeto","Participar","Reservar / Pagar","Solo informar"];
+let chosenType="Ayuntamiento",chosenAction="Participar",chosenFunctions=new Set(["Información","Pregunta"]);
+function optionButtons(el,items,isOn,fn){
+ el.innerHTML=items.map(x=>`<button class="toggle" type="button" data-v="${x}" aria-pressed="${isOn(x)}">${x}</button>`).join("");
+ el.querySelectorAll("button").forEach(b=>b.onclick=()=>fn(b.dataset.v));
+}
+function renderCreator(){
+ optionButtons($("#typeOptions"),categories,x=>x===chosenType,v=>{chosenType=v;renderCreator()});
+ optionButtons($("#functionOptions"),functions,x=>chosenFunctions.has(x),v=>{chosenFunctions.has(v)?chosenFunctions.delete(v):chosenFunctions.add(v);renderCreator()});
+ optionButtons($("#actionOptions"),actions,x=>x===chosenAction,v=>{chosenAction=v;renderCreator()});
+ $("#radiusLabel").textContent=$("#radius").value+" m"+(+$("#radius").value>25?" · registrado":" · sin registro");
+ const seed=($("#areaName").value+chosenType+chosenAction).split("").reduce((s,c)=>s+c.charCodeAt(0),0);
+ $("#qr").innerHTML=Array.from({length:81},(_,i)=>`<i class="${((i*17+seed)%5<2||i<10||i>70)?"on":""}"></i>`).join("");
+}
+["areaName","areaPlace","radius"].forEach(id=>$("#"+id).addEventListener("input",renderCreator));
+$("#confirmArea").onclick=()=>{
+ const id=Math.max(...areas.map(a=>a.id))+1;
+ areas.unshift({id,type:chosenType,name:$("#areaName").value||"Mi área viva",status:"Área demo creada en preview · radio "+$("#radius").value+" m · "+$("#areaPlace").value,reward:chosenAction,action:chosenAction,x:here.x,y:here.y,r:Math.max(34,Math.min(110,+$("#radius").value/3)),tags:["Gratis"],gana:chosenAction==="Sello"||chosenAction==="Objeto",participa:chosenFunctions.has("Pregunta")||chosenFunctions.has("Muro vivo"),face:0,source:"Agenda demo",read:"12:05",confidence:"Media",expires:"hoy 20:00"});
+ selected=id;view="ahora";cat=null;$$("#cats .chip").forEach(x=>x.setAttribute("aria-pressed","false"));$$(".bottomnav button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.view==="ahora"));render();toast("Área demo añadida al mapa. Nada publicado.");window.scrollTo({top:0,behavior:"smooth"});
+};
+$("#shareArea").onclick=()=>share($("#areaName").value,chosenType+" · "+$("#areaPlace").value+" · "+chosenAction);
+$("#aiFill").onclick=()=>{
+ const t=$("#aiText").value.toLowerCase();
+ if(t.includes("ayuntamiento")||t.includes("particip")){chosenType="Ayuntamiento";chosenAction="Participar";chosenFunctions=new Set(["Información","Pregunta","Muro vivo","Aviso"]);$("#areaName").value="Participación en la plaza";$("#areaPlace").value="Plaza del Ayuntamiento";$("#radius").value=25}
+ else if(t.includes("comercio")||t.includes("tienda")||t.includes("promo")){chosenType="Comercio";chosenAction="Sello";chosenFunctions=new Set(["Información","Promoción","Reto / Sello"]);$("#areaName").value="Comercio vivo";$("#radius").value=25}
+ else if(t.includes("cultura")||t.includes("taller")){chosenType="Cultura";chosenAction="Solo informar";chosenFunctions=new Set(["Información","Plan / Agenda"]);$("#areaName").value="Cultura cerca";$("#radius").value=25}
+ else{chosenFunctions=new Set(["Información","Plan / Agenda"]);$("#radius").value=25}
+ renderCreator();
+ const n=$("#aiNotice");n.classList.remove("hidden");
+ n.innerHTML=`<strong>Propuesta preparada, sin publicar.</strong><br>Tipo: ${chosenType} · Sitio: ${$("#areaPlace").value} · Radio: ${$("#radius").value} m · Funciones: ${[...chosenFunctions].join(", ")} · Acción: ${chosenAction}.<br>Revisa los 3 pasos y confirma. En producción iría por API/MCP con tu permiso.`;
+ $("#crear-area").scrollIntoView({behavior:"smooth"});
+};
+// Recuperado de tu /planes: instalación, Cerca de mí, avatar/ánimo, rastreo y pasaporte.
+let deferredInstall=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;showInstall()});
+function showInstall(){
+ const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+ if(standalone||localStorage.getItem("cv_preview_install_closed")==="1")return;
+ $("#installBanner").classList.remove("hidden");
+}
+setTimeout(showInstall,900);
+$("#installClose").onclick=()=>{localStorage.setItem("cv_preview_install_closed","1");$("#installBanner").classList.add("hidden")};
+$("#installBtn").onclick=async()=>{
+ if(deferredInstall){deferredInstall.prompt();const c=await deferredInstall.userChoice;if(c&&c.outcome==="accepted")toast("CitizenVoice añadido a tu pantalla");deferredInstall=null;$("#installBanner").classList.add("hidden");return}
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ const h=$("#installHelp");h.classList.remove("hidden");
+ h.innerHTML=ios?"En iPhone: toca <strong>Compartir</strong> y luego <strong>«Añadir a pantalla de inicio»</strong>.":"En el menú del navegador elige <strong>«Instalar app»</strong> o <strong>«Añadir a pantalla de inicio»</strong>.";
+};
+$("#viewMap").onclick=()=>{document.body.classList.remove("cards-mode");$("#viewMap").setAttribute("aria-pressed","true");$("#viewCards").setAttribute("aria-pressed","false")};
+$("#viewCards").onclick=()=>{document.body.classList.add("cards-mode");$("#viewCards").setAttribute("aria-pressed","true");$("#viewMap").setAttribute("aria-pressed","false")};
+$("#nearMe").onclick=()=>{
+ const fallback=()=>{toast("Sin ubicación: busca tu ciudad");$("#search").focus();$("#location").value="Busca tu ciudad"};
+ if(!navigator.geolocation)return fallback();
+ toast("Buscándote…");
+ navigator.geolocation.getCurrentPosition(pos=>{
+  here={x:380,y:285};$("#location").value="Cerca de mí · "+pos.coords.latitude.toFixed(3)+", "+pos.coords.longitude.toFixed(3);
+  const list=visible();if(list.length)selected=list[0].id;render();
+  toast(list.length?"Cerca de ti: "+list[0].name+" · "+distLabel(list[0]):"Estás aquí. Toca el mapa para explorar");
+ },fallback,{timeout:8000,maximumAge:60000});
+};
+const moods=[["Flojo","planes tranquilos y gratis"],["Regular","cerca y sin complicarte"],["Bien","un poco de todo"],["Contento","ganar sellos y participar"],["¡Guau!","retos y experiencias"]];
+let mood=+(localStorage.getItem("cv_preview_mood")||3);
+function renderMood(){
+ const svg=faceSVG(mood);
+ $("#avatarTop").innerHTML=svg;$("#avatarFloat").innerHTML=svg;
+ $("#moodGrid").innerHTML=moods.map((m,i)=>`<button type="button" data-mood="${i}" aria-pressed="${mood===i}">${faceSVG(i)}${m[0]}</button>`).join("");
+ $("#moodText").textContent="Hoy te proponemos "+moods[mood][1]+". Sin registro.";
+ $$("#moodGrid [data-mood]").forEach(b=>b.onclick=()=>{mood=+b.dataset.mood;localStorage.setItem("cv_preview_mood",mood);renderMood();toast("Ánimo guardado: "+moods[mood][0])});
+}
+["avatarTop","avatarFloat"].forEach(id=>$("#"+id).onclick=()=>$("#moodSheet").showModal());
+$("#moodClose").onclick=()=>$("#moodSheet").close();
+let stamps=+(localStorage.getItem("cv_preview_stamps")||2);
+function renderPassport(){
+ $("#passport").innerHTML=Array.from({length:6},(_,i)=>`<i class="${i<stamps?"ok":""}">${i<stamps?"✓":""}</i>`).join("");
+ $("#passportText").textContent=stamps+" de 6 sellos demo. Con 6, medalla del barrio.";
+}
+$("#trackBtn").onclick=()=>{
+ const city=$("#trackCity").value.trim()||"tu ciudad";
+ const n=$("#trackNotice");n.classList.remove("hidden");
+ n.innerHTML=`<strong>Rastreo demo en ${city}.</strong><br>Fuentes predefinidas → Roi/IA clasifica → ${areas.length} planes/áreas demo en el mapa con fuente, hora, confianza y caducidad. En producción se conectan tus endpoints y webs sin inventar actividad.`;
+ $("#location").value=city+" · rastreo demo";render();window.scrollTo({top:0,behavior:"smooth"});
+};
+$$("[data-recover]").forEach(b=>b.onclick=()=>{
+ const k=b.dataset.recover;
+ if(k==="roi"){$("#aiText").value="Roi, móntame un plan cerca según mi ánimo: "+moods[mood][0];$("#aiFill").click()}
+ if(k==="stamp"){stamps=Math.min(6,stamps+1);localStorage.setItem("cv_preview_stamps",stamps);renderPassport();toast(stamps>=6?"Pasaporte completo demo":"Sello demo añadido")}
+ if(k==="webs")toast("Webs de tu zona: valora con caritas en producción");
+ if(k==="game")toast("Reto demo: 3 sellos esta semana · tesoro cercano en Gana");
+ if(k==="push")toast("Avisos demo: en producción, permiso + pantalla de inicio");
+ if(k==="ics"){
+  const items=[...saved].map(id=>areas.find(a=>a.id===id)).filter(Boolean);
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//CitizenVoice Preview//ES","BEGIN:VEVENT","UID:cv-preview@citizenvoice.es","DTSTAMP:20261216T120000Z","DTSTART:20261216T180000Z","SUMMARY:Mi plan CitizenVoice","DESCRIPTION:"+(items.map(a=>a.name).join(" → ")||"Ruta demo"),"END:VEVENT","END:VCALENDAR"].join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download="mi-plan-citizenvoice.ics";a.click();URL.revokeObjectURL(a.href);toast("Calendario demo descargado");
+ }
+});
+renderMood();renderPassport();
+renderCreator();render();
+</script>
+</body>
+</html>
