@@ -2,7 +2,7 @@
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CitizenVoice · Tu ciudad, viva ahora</title>
-<meta name="description" content="CitizenVoice es la interacción en tiempo real entre el mundo físico, las personas y los agentes IA: descubre planes en tu ciudad, participa en consultas vecinales y vive experiencias phygital.">
+<meta name="description" content="CitizenVoice activa la capa digital de tu ciudad: planes, participación, experiencias y agentes IA conectados con el mundo físico. Gratis, sin app y sin registro.">
 <meta property="og:site_name" content="CitizenVoice">
 <meta property="og:title" content="CitizenVoice · Activa la capa digital de tu ciudad">
 <meta property="og:description" content="Planes en la ciudad, participación vecinal a pie de calle, experiencias phygital y escaparates digitales en tiempo real.">
@@ -42,14 +42,15 @@
         "Participación ciudadana sin registro mediante áreas activas y QR/NFC",
         "Experiencias y rutas interactivas con retos y sellos en comercios locales",
         "Escaparate digital nocturno y promociones flash por proximidad",
-        "Red de verificación física y conexión entre el mundo físico, las personas y los agentes IA"
+        "Categorías de gastronomía, ocio, transporte, comercio, cultura y ayuntamiento",
+        "Agentes IA conectados con personas y espacios activos"
       ],
       "inLanguage": "es",
       "offers": {
         "@type": "Offer",
         "price": "0",
         "priceCurrency": "EUR",
-        "description": "Gratis y sin crear cuenta para ciudadanos"
+        "description": "Gratis, sin app y sin registro para participar"
       }
     },
     {
@@ -839,9 +840,9 @@ button,input,textarea,select{font-family:Inter,system-ui,sans-serif!important}
 /* Visual limpio v3: logo protagonista, verde solo acento y vida sutil */
 .bar{background:rgba(247,245,240,.94)!important;backdrop-filter:blur(14px)}
 .brand{position:relative;font-size:30px!important;font-weight:700!important}
-.brand img{width:54px!important;height:54px!important;filter:drop-shadow(0 10px 18px rgba(17,21,18,.16));animation:cvLogoFloat 4.8s ease-in-out infinite}
+.brand img,.brand .cv-logo{width:54px!important;height:54px!important;flex:0 0 auto;filter:drop-shadow(0 10px 18px rgba(17,21,18,.16));animation:cvLogoFloat 4.8s ease-in-out infinite}
 .brand b{color:#1F7A4D}
-.brand::after{content:"";position:absolute;left:43px;top:3px;width:9px;height:9px;border-radius:50%;background:#1F7A4D;box-shadow:0 0 0 0 rgba(31,122,77,.35);animation:cvLivePulse 2.2s infinite}
+.brand::after{content:none}
 @keyframes cvLogoFloat{50%{transform:translateY(-2px) rotate(-2deg)}}
 @keyframes cvLivePulse{70%{box-shadow:0 0 0 9px rgba(31,122,77,0)}100%{box-shadow:0 0 0 0 rgba(31,122,77,0)}}
 .cv-live-kicker{display:inline-flex;align-items:center;gap:9px;background:#fff;border:1px solid #E5E7E2;border-radius:999px;padding:8px 13px;font-weight:800;font-size:14px;margin-bottom:20px}
@@ -857,8 +858,8 @@ button,input,textarea,select{font-family:Inter,system-ui,sans-serif!important}
 .drawn-badge i{animation:cvLivePulse 2.2s infinite}
 .card,.eco-card,.hc{transition:transform .22s,box-shadow .22s!important}
 .card:hover,.eco-card:hover,.hc:hover{transform:translateY(-3px);box-shadow:0 22px 48px rgba(17,21,18,.10)!important}
-@media(max-width:700px){.brand{font-size:22px!important}.brand img{width:42px!important;height:42px!important}.brand::after{left:33px}.cv-cta-row{max-width:none}.hero-top{align-items:flex-start!important;text-align:left!important}.hero-left{text-align:left!important}.tagline,.trust.tf{justify-content:flex-start!important}}
-@media(prefers-reduced-motion:reduce){.brand img,.brand::after,.cv-live-kicker i,.cnode,.drawn-badge i{animation:none!important}}
+@media(max-width:700px){.brand{font-size:22px!important}.brand img,.brand .cv-logo{width:42px!important;height:42px!important}.cv-cta-row{max-width:none}.hero-top{align-items:flex-start!important;text-align:left!important}.hero-left{text-align:left!important}.tagline,.trust.tf{justify-content:flex-start!important}}
+@media(prefers-reduced-motion:reduce){.brand img,.brand .cv-logo,.brand::after,.cv-live-kicker i,.cnode,.drawn-badge i{animation:none!important}.cv-float,.cv-active-ring,.cv-eyes,.cv-live-pulse{animation:none!important}}
 
 /* Regla permanente: botones equivalentes, mismo tamaño dentro de su grupo */
 .cv-cta-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important}
@@ -868,19 +869,107 @@ button,input,textarea,select{font-family:Inter,system-ui,sans-serif!important}
 .cv-types{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important}
 .cv-types a{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:44px!important;min-height:44px!important;box-sizing:border-box!important;text-align:center!important}
 .hc .act{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important;align-items:stretch!important}
+/* Logo final: forma original, círculo activo vivo */
+.cv-logo{display:block;overflow:visible}
+.cv-float{animation:cvFloat 4.8s ease-in-out infinite}
+.cv-active-ring{transform-box:fill-box;transform-origin:center;animation:cvRing 2.6s ease-out infinite}
+.cv-eyes{transform-box:fill-box;transform-origin:center;animation:cvBlink 5.2s infinite}
+.cv-live-pulse{transform-box:fill-box;transform-origin:center;animation:cvPulse 2.2s ease-out infinite}
+@keyframes cvFloat{50%{transform:translateY(-3px)}}
+@keyframes cvRing{0%{opacity:.5;transform:scale(.94)}70%,100%{opacity:0;transform:scale(1.04)}}
+@keyframes cvBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+@keyframes cvPulse{0%{opacity:.55;transform:scale(.55)}70%,100%{opacity:0;transform:scale(1.5)}}
+footer .cv-logo{width:40px;height:42px;flex:0 0 auto}
+
 .hc .act .btn,.qb .btn{width:100%!important;height:48px!important;min-height:48px!important;box-sizing:border-box!important}
 .qb{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;align-items:stretch!important}
 @media(max-width:560px){.soft-pills{grid-template-columns:repeat(2,minmax(0,1fr))!important}.cv-types{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 
 /* panel */
 .fn[aria-pressed="true"]{border-color:#1F7A4D!important;background:#EEF7F0!important}.cv-group{grid-column:1/-1;font-weight:900;letter-spacing:.08em;text-transform:uppercase;font-size:12px;color:#1F7A4D;padding:14px 2px 2px}.cv-users{background:#EFE8DC;border:1px solid #E5E7E2;border-radius:24px;padding:16px;margin:14px 0;color:#111512;line-height:1.6}.cv-users b{color:#111512}
+
+/* Feedback Joan: landing clara en 3 bloques, sin redundancia */
+nav .links a.cta{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:48px!important;min-height:48px!important;padding:0 18px!important;line-height:1!important;text-align:center!important;box-sizing:border-box!important}
+nav .links a.cta svg{display:block;flex:0 0 auto;align-self:center}
+.city-hero-dock{display:none!important}
+.cv-three{display:grid;gap:18px;margin:18px 0 34px}
+.cv-block{background:#fff;border:1px solid #E5E7E2;border-radius:30px;padding:26px;box-shadow:0 16px 44px rgba(16,22,19,.05)}
+.cv-kicker{color:#1F7A4D;font-weight:950;text-transform:uppercase;letter-spacing:.13em;font-size:12px;margin-bottom:10px}
+.cv-block h2{font-size:clamp(32px,4.5vw,52px);line-height:.98;margin:0 0 12px}
+.cv-block p{color:#6B736D;line-height:1.65;margin:0;max-width:780px}
+.cv-who{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+.cv-who div{background:#F7F5F0;border:1px solid #E5E7E2;border-radius:24px;padding:18px;min-height:132px;box-sizing:border-box}
+.cv-who b{display:block;font-size:19px;margin-bottom:7px}.cv-who span{color:#6B736D;line-height:1.55;font-size:14px}
+.cv-block .cv-types{margin-top:20px}
+.cv-block .cv-cta-row{margin-top:20px;max-width:620px}
+@media(max-width:900px){.cv-who{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cv-block{padding:22px}.cv-who{grid-template-columns:1fr}.cv-who div{min-height:0}}
+
+/* Cierre landing: toda la información en 3 bloques legibles por personas y agentes IA */
+.cv-mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;max-width:560px;margin:12px 0 4px}
+.cv-mini a{display:inline-flex;align-items:center;justify-content:center;width:100%;height:44px;min-height:44px;padding:8px 10px;box-sizing:border-box;border-radius:999px;background:#fff;border:1px solid #E5E7E2;color:#111512;font-size:13px;font-weight:900;line-height:1.1;text-align:center;text-decoration:none;box-shadow:0 8px 22px rgba(17,21,18,.06);animation:cvMiniPop 3.6s ease-in-out infinite}
+.cv-mini a:nth-child(2){animation-delay:.45s}.cv-mini a:nth-child(3){animation-delay:.9s}.cv-mini a:nth-child(4){animation-delay:1.35s}
+.cv-mini a:hover{transform:translateY(-2px);border-color:#1F7A4D}
+@keyframes cvMiniPop{0%,78%,100%{transform:translateY(0) scale(1)}86%{transform:translateY(-4px) scale(1.025)}93%{transform:translateY(0) scale(1)}}
+.cv-main{display:grid;gap:26px;margin:22px 0 36px}
+.cv-part{background:rgba(255,255,255,.72);border:1px solid #E5E7E2;border-radius:34px;padding:28px;box-shadow:0 18px 50px rgba(16,22,19,.05)}
+.cv-part>header{max-width:860px;margin-bottom:22px}
+.cv-part>header h2{font-size:clamp(36px,5vw,58px);line-height:.98;margin:0 0 12px}
+.cv-part>header p{color:#6B736D;font-size:17px;line-height:1.65;margin:0}
+.cv-part .cv-types{margin-top:20px}
+.cv-part section{scroll-margin-top:90px}
+.cv-part .rv{margin-top:26px}
+.cv-part .cv-cta-row{margin-top:20px;max-width:620px}
+.act-pair{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;align-items:stretch!important}
+.act-pair .btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:52px!important;min-height:52px!important;box-sizing:border-box!important;text-align:center!important}
+.role-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;align-items:stretch!important}
+.role-tabs button{width:100%!important;height:52px!important;min-height:52px!important;box-sizing:border-box!important}
+.eco-card a{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+@media(max-width:700px){.cv-mini{grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}.cv-part{padding:20px;border-radius:28px}.role-tabs{grid-template-columns:1fr}.role-tabs button{height:48px!important;min-height:48px!important}}
+@media(prefers-reduced-motion:reduce){.cv-mini a{animation:none!important}}
+
+/* Corrección Joan: 3 pasos claros y toggles dentro del botón */
+#tour .cv-steps{align-items:stretch}
+#tour .cv-steps>li{display:flex;flex-direction:column;min-width:0}
+#tour .cv-step-box{height:auto!important;min-height:236px;flex:1}
+#tour .cv-step-note{margin-top:12px!important;font-size:13.5px!important;line-height:1.5;color:#b9c9bd!important}
+#tour .v2{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:1fr;gap:8px!important;padding:12px!important;overflow:hidden}
+#tour .tl{width:100%;height:100%;min-height:64px;padding:8px 6px;gap:5px;font-size:13px;line-height:1.15;text-align:center;overflow:hidden}
+#tour .tl i{width:34px;height:34px;border-radius:11px;font-size:20px;flex:none}
+#tour .tl.on{transform:none}
+#tour .v3{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:1fr;gap:8px!important;padding:12px!important;overflow:hidden}
+#tour .fn{position:relative;width:100%;height:100%;min-height:50px;padding:8px 42px 8px 10px!important;gap:0!important;overflow:hidden;border-radius:16px!important;font-size:12.5px!important;line-height:1.15;text-align:left}
+#tour .fn-label{display:block;min-width:0;overflow-wrap:anywhere}
+#tour .fn u{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:26px!important;height:16px!important;margin:0!important;flex:none;overflow:hidden}
+#tour .fn u::after{left:2px;top:2px;width:12px;height:12px}
+#tour .fn.on u::after{left:12px!important}
+#tour .cv-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px;padding:12px;background:#091a10;border-radius:18px;box-shadow:inset 0 0 0 1px #ffffff1f;overflow:hidden}
+#tour .cv-action{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:50px;padding:8px;border-radius:16px;background:#ffffff10;border:1.5px solid #ffffff1f;color:#e9efdc;font:800 13px Inter,sans-serif;line-height:1.15;text-align:center;cursor:pointer;overflow:hidden}
+#tour .cv-action-qr{background:#1F7A4D;border-color:#4ade80;color:#fff}
+#tour .cv-action:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:560px){#tour .cv-step-box{min-height:220px}#tour .fn{font-size:11.5px!important;padding-right:40px!important}#tour .tl{font-size:12px}}
 </style>
 </head><body><script>window.IC=window.IC||function(){return""}</script>
 <script src="/ic.js"></script>
 <script>document.documentElement.classList.add('js')</script>
 
 <div class="bar" id="bar"><div class="wrap"><nav aria-label="Principal">
-  <a class="brand" href="#"><img src="logo.png" alt="" width="44" height="44"><span class="bt"><span>Citizen<b>Voice</b></span><span class="mf5" id="mf" aria-hidden="true"></span></span></a>
+  <a class="brand" href="#" aria-label="CitizenVoice, inicio"><svg class="cv-logo" viewBox="0 0 320 340" role="img" aria-label="CitizenVoice" focusable="false"><g class="cv-float">
+    <!-- Forma exterior original: gran círculo/bocadillo con cola inferior derecha -->
+    <path d="M160 12C80 12 16 76 16 156c0 80 64 144 144 144h25v26c0 8 9 12 16 7 44-31 103-85 103-177C304 76 240 12 160 12Z" fill="#17452E"/>
+    <!-- Círculo interior activo -->
+    <circle cx="160" cy="156" r="102" fill="#F7F3EA"/>
+    <circle cx="160" cy="156" r="91" fill="none" stroke="#1F7A4D" stroke-width="3" opacity=".28"/>
+    <circle class="cv-active-ring" cx="160" cy="156" r="91" fill="none" stroke="#1F7A4D" stroke-width="3"/>
+    <g class="cv-eyes" fill="#17452E">
+      <circle cx="122" cy="146" r="15"/>
+      <circle cx="198" cy="146" r="15"/>
+    </g>
+    <path d="M105 196c25 30 85 30 110 0" fill="none" stroke="#1FA463" stroke-width="17" stroke-linecap="round"/>
+    <!-- Punto en directo sobre el círculo activo -->
+    <circle class="cv-live-pulse" cx="232" cy="84" r="15" fill="none" stroke="#1FA463" stroke-width="4"/>
+    <circle cx="232" cy="84" r="13" fill="#1FA463" stroke="#F7F3EA" stroke-width="5"/>
+  </g></svg><span class="bt"><span>Citizen<b>Voice</b></span><span class="mf5" id="mf" aria-hidden="true"></span></span></a>
   <div class="links">
     <a class="act-nav dsk" href="#contacto" data-preset="Ayuntamiento / Administración">Activa tu ciudad</a>
     <a class="act-nav dsk" href="#contacto" data-preset="Empresa / Comercio">Activa tu negocio</a>
@@ -906,7 +995,7 @@ button,input,textarea,select{font-family:Inter,system-ui,sans-serif!important}
         <span class="tg3">Comparte<span class="fd" data-i="2" aria-hidden="true"></span></span>
       </p>
 
-      <p class="hero-subclaim">La interacción en tiempo real entre el mundo físico, las personas y los agentes IA. Sin app y sin registro.</p><div class="cv-cta-row"><a class="p" href="/planes">Qué hago ahora cerca</a><a class="s" href="/panel">Crear un área</a></div>
+      <p class="hero-subclaim">La interacción en tiempo real entre el mundo físico, las personas y los agentes IA. <strong>Gratis, sin app y sin registro.</strong></p><div class="cv-cta-row"><a class="p cv-near" href="/planes?cerca=1">Qué hago ahora cerca</a><a class="s" href="/planes#crear-area">Crear un área</a></div><nav class="cv-mini" aria-label="Accesos rápidos de CitizenVoice"><a href="/planes">Planes</a><a href="/planes?tab=retos">Retos</a><a href="#que-es">Experiencias</a><a href="#para-quien">Agente IA conectado</a></nav>
     </div>
 
     <div class="hero-bottom">
@@ -929,13 +1018,6 @@ button,input,textarea,select{font-family:Inter,system-ui,sans-serif!important}
   <!-- Resultados dinámicos del buscador de ciudades de la web -->
   <div class="city-ac" id="city-ac" role="listbox" hidden></div>
 </div>
-      <div class="soft-pills" aria-label="Explorar por tipo">
-        <a href="/planes?t=agenda" data-t="agenda" style="--c:#234E36"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M8 3v4M16 3v4"/><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 12h3"/></svg>Ahora</a>
-        <a href="/planes?t=retos" data-t="retos" style="--c:#1F7A4D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path d="M6 5h11l-2.5 3.5L17 12H6"/></svg>Gana</a>
-        <a href="/planes?t=near" data-t="near" style="--c:#16A34A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>Participa</a>
-        <a href="/planes?t=ruta" data-t="ruta" style="--c:#111512"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>Agentes IA<em>Nuevo</em></a>
-      </div>
-      <ul class="trust tf"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Gratis</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Sin registros</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>En 20 segundos</li></ul>
     </div>
   </div>
 
@@ -982,14 +1064,10 @@ button,input,textarea,select{font-family:Inter,system-ui,sans-serif!important}
   </div>
 </header>
 
-<section class="cv-band" aria-label="Explorar CitizenVoice"><div class="cv-types"><a href="/planes">Gastronomía</a><a href="/planes">Ocio</a><a href="/planes">Transporte</a><a href="/planes">Comercio</a><a href="/planes">Cultura</a><a href="/planes">Ayuntamiento</a></div><div class="cv-grid"><div><b>Ahora</b><span>Qué pasa cerca y empieza pronto.</span></div><div><b>Gana</b><span>Sellos, retos, promos y objetos.</span></div><div><b>Participa</b><span>Preguntas, muro, incidencias y votos.</span></div><div><b>Quiero ir</b><span>Mi plan, rutas y cómo llegar.</span></div></div><p><b>3 usuarios:</b> no registrado participa sin cuenta; registrado crea y gestiona con responsabilidad; agente IA actúa con permiso y confirmación. Sin app, ubicación solo con permiso y datos agregados.</p></section>
-<span id="crear"></span><section class="mkband rv" hidden aria-label="Crea tu área"><div class="wrap"><div class="in">
-  <div><h2>Crea tu área en un minuto</h2><p>Marca un punto, elige qué activar y comparte el QR. Quien participa no instala nada ni se registra.</p><a class="mk-btn" href="#contacto" data-preset="Empresa / Comercio">Crear mi área</a></div>
-  <ol><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg><b>Marca el punto</b><span>Plaza, local, campus o evento</span></li>
-  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><b>Elige qué activar</b><span>Promo, reto, votación, aviso…</span></li>
-  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>Comparte el QR</b><span>Y mira la actividad en directo</span></li></ol>
-</div></div></section>
-
+<main class="cv-main" id="contenido" aria-label="CitizenVoice explicado en tres bloques">
+<section class="cv-part" id="que-es" aria-labelledby="que-es-titulo">
+<header><div class="cv-kicker">1 · Qué es / qué hace</div><h2 id="que-es-titulo">Tu ciudad, viva ahora.</h2><p>CitizenVoice es la capa digital de un lugar físico: un área activa en una plaza, calle, comercio, campus o ayuntamiento donde descubres planes, participas, ganas con retos y sellos, y un agente IA conectado entiende qué pasa allí. Gratis, sin app y sin registro para participar.</p>
+<nav class="cv-types" aria-label="Categorías de CitizenVoice"><a href="/planes">Gastronomía</a><a href="/planes">Ocio</a><a href="/planes">Transporte</a><a href="/planes">Comercio</a><a href="/planes">Cultura</a><a href="/planes">Ayuntamiento</a></nav></header>
 <!-- SECCIÓN SEMÁNTICA PARA MOTORES DE IA Y DESCUBRIMIENTO -->
 <section id="ecosistema" class="rv">
   <h2>Todo lo que ocurre en la capa digital de tu ciudad</h2>
@@ -1022,14 +1100,6 @@ button,input,textarea,select{font-family:Inter,system-ui,sans-serif!important}
   </div>
 </section>
 
-<section id="tour" class="tour"><div class="wrap"><span class="eb">Cómo funciona</span><h2>Activa tu área en 3 pasos</h2>
-<ol class="s3">
-<li><b>1</b><h3>Dónde</h3><p>Dibuja tu área sobre el mapa de tu ciudad.</p><div class="v v1" aria-hidden="true"><svg viewBox="0 0 100 62" preserveAspectRatio="none"><g fill="#ffffff12"><rect x="3" y="3" width="26" height="20" rx="3"/><rect x="36" y="3" width="28" height="20" rx="3"/><rect x="71" y="3" width="26" height="20" rx="3"/><rect x="3" y="33" width="26" height="26" rx="3"/><rect x="36" y="33" width="28" height="26" rx="3"/><rect x="71" y="33" width="26" height="26" rx="3"/></g></svg><div class="dr"><i class="h a"></i><i class="h b"></i><i class="h c"></i><i class="h d"></i><em>Área dibujada · 120 m</em></div><svg class="cur" viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l16 9-7 2-3 7z" fill="#fff" stroke="#0b0f0c" stroke-width="1.5" stroke-linejoin="round"/></svg></div></li>
-<li><b>2</b><h3>Qué tipo de área</h3><p>Elige el espacio que quieres activar.</p><div class="v v2" id="v2"><button type="button" class="tl"><i style="--c:#f59e0b">🏪</i>Comercio</button><button type="button" class="tl"><i style="--c:#16A34A">🌳</i>Plaza</button><button type="button" class="tl"><i style="--c:#8b5cf6">🎟️</i>Evento</button><button type="button" class="tl"><i style="--c:#38bdf8">🎓</i>Campus</button></div></li>
-<li><b>3</b><h3>Qué funciones</h3><p>Se activan con un toque. Hay muchas más.</p><div class="v v3" id="v3"><button type="button" class="fn"><i>⭐</i>Valorar<u></u></button><button type="button" class="fn"><i>⚡</i>Promo flash<u></u></button><button type="button" class="fn"><i>⏱️</i>Cola virtual<u></u></button><button type="button" class="fn"><i>🏪</i>Escaparate 24 h<u></u></button><button type="button" class="fn"><i>🏆</i>Retos con sellos<u></u></button><button type="button" class="fn"><i>💬</i>Chat del lugar<u></u></button></div></li></ol>
-<h3 class="h3b">Y así se vive en la ciudad</h3>
-<div class="tw"><div class="cm" id="cm" aria-label="Una persona recorre la ciudad y entra en áreas activas"></div><div class="ph" aria-hidden="true"><div class="ps" id="ps"></div></div></div>
-<p class="mas">Y mucho más: reservas, menú del día, avisos, eventos, encuestas, sorteos, retos de barrio…</p></div></section>
 <section id="opciones" class="rv" hidden><h2>¿Cómo se valora o usa?</h2><p class="sub">Te acercas, Roi te saluda y eliges con una carita. Así de simple.</p>
 <div class="hw"><div class="hph" id="hph" aria-hidden="true"><div class="hnt"></div>
  <div class="hscr hs0"><svg class="hmap" viewBox="0 0 260 480" preserveAspectRatio="xMidYMid slice"><rect width="260" height="480" fill="#eef3e3"/><path d="M-10 120 L270 90 M-10 300 L270 330 M80 -10 L110 490 M190 -10 L170 490" stroke="#fff" stroke-width="12" fill="none"/><path d="M-10 120 L270 90 M-10 300 L270 330 M80 -10 L110 490 M190 -10 L170 490" stroke="#d8dfc9" stroke-width="1.5" fill="none"/><rect x="120" y="150" width="60" height="50" rx="8" fill="#cfe3b8"/><rect x="20" y="340" width="52" height="60" rx="8" fill="#dfe7cf"/><rect x="200" y="360" width="46" height="70" rx="8" fill="#dfe7cf"/><circle class="hzn" cx="150" cy="260" r="52" fill="#1f9d6b" fill-opacity=".18" stroke="#1f9d6b" stroke-width="2"/><circle class="hzr" cx="150" cy="260" r="52" fill="none" stroke="#1f9d6b" stroke-width="2"/></svg>
@@ -1041,17 +1111,41 @@ button,input,textarea,select{font-family:Inter,system-ui,sans-serif!important}
 </div>
 <ol class="hst" id="hst"><li data-s="0"><b>1</b><div><h3>Abre el mapa o llega a una Zona activa</h3><p>Roi detecta dónde estás y te avisa al entrar en una Zona activa. O marcas tú un sitio, un proyecto o una web.</p></div></li><li data-s="2"><b>2</b><div><h3>Una carita y sigues</h3><p>Toca un sitio, elige tu carita y, si quieres, una etiqueta o un comentario. Sin cuentas. Y pasa al siguiente: las rutas suman puntos solas.</p></div></li><li data-s="3"><b>3</b><div><h3>Llega a quien decide</h3><p>Resumen semanal para tu ayuntamiento, empresa o universidad. Y puedes charlar con quien está cerca.</p></div></li></ol></div></section>
 
+</section>
+<section class="cv-part" id="para-quien" aria-labelledby="para-quien-titulo">
+<header><div class="cv-kicker">2 · Para quién / qué gana cada uno</div><h2 id="para-quien-titulo">Útil para quien está allí y para quien lo activa.</h2><p>El vecino decide y opina en segundos; el comercio atrae y fideliza; el ayuntamiento, campus o empresa escucha y responde; y el agente IA conecta el mundo físico con su cliente.</p></header>
 <section id="para" class="rv"><h2>¿Para quién es?</h2><p class="sub">Pasa el cursor o toca para ver qué resolvemos.</p>
 <div class="aud">
 <article tabindex="0" aria-expanded="false"><div class="ic" style="background:#fde9d6">🏛️</div><h3>Ayuntamientos y barrios</h3><p class="ay"><b>Te ayudamos a</b> saber qué piensan tus vecinos, zona a zona.</p><p class="ay"><b>Solucionamos</b> las quejas dispersas y las decisiones sin datos.</p><ul class="bl"><li>Participación ciudadana activa a pie de calle</li><li>Mapa de bienestar por zonas</li><li>Respuestas oficiales: «Tú dijiste, nosotros hicimos»</li></ul></article>
 <article tabindex="0" aria-expanded="false"><div class="ic" style="background:#fbf0c5">🏪</div><h3>Comercio local y eventos</h3><p class="ay"><b>Te ayudamos a</b> llevar vecinos a tu puerta con rutas y ventajas.</p><p class="ay"><b>Solucionamos</b> la falta de visibilidad y de opiniones reales.</p><ul class="bl"><li>Áreas activas junto a tu comercio</li><li>Rutas y cápsulas de sitio</li><li>Escaparate digital y ventajas por proximidad</li></ul></article>
-<article tabindex="0" aria-expanded="false"><div class="ic" style="background:#e9efdc">🎓</div><h3>Empresas, campus e instituciones</h3><p class="ay"><b>Te ayudamos a</b> medir el bienestar diario y recoger ideas con un QR.</p><p class="ay"><b>Solucionamos</b> el silencio: nadie rellena encuestas, pero todos pulsan una carita.</p><ul class="bl"><li>Bienestar diario con las 5 caritas</li><li>Ideas y mejoras con un QR</li><li>Oficinas, campus, centros públicos y webs</li></ul></article></div>
-
+<article tabindex="0" aria-expanded="false"><div class="ic" style="background:#e9efdc">🎓</div><h3>Empresas, campus e instituciones</h3><p class="ay"><b>Te ayudamos a</b> medir el bienestar diario y recoger ideas con un QR.</p><p class="ay"><b>Solucionamos</b> el silencio: nadie rellena encuestas, pero todos pulsan una carita.</p><ul class="bl"><li>Bienestar diario con las 5 caritas</li><li>Ideas y mejoras con un QR</li><li>Oficinas, campus, centros públicos y webs</li></ul></article>
+<article tabindex="0" aria-expanded="false"><div class="ic" style="background:#eef3ef">🙂</div><h3>Vecinos y visitantes</h3><p class="ay"><b>Te ayudamos a</b> decidir qué hacer ahora cerca y participar en segundos.</p><p class="ay"><b>Solucionamos</b> no saber qué pasa en tu barrio ni cómo opinar sin registrarte.</p><ul class="bl"><li>Planes y experiencias cerca de ti</li><li>Consultas y valoración con una carita</li><li>Retos, rutas y sellos dentro de Gana</li></ul></article>
+<article tabindex="0" aria-expanded="false"><div class="ic" style="background:#e9efdc">🤖</div><h3>Agentes IA conectados</h3><p class="ay"><b>Te ayudamos a</b> conectar personas y espacios activos en tiempo real.</p><p class="ay"><b>Solucionamos</b> que el agente no sepa qué ocurre en el mundo físico.</p><ul class="bl"><li>Información visible y estructurada de cada área</li><li>Creación y mantenimiento con permiso del cliente</li><li>Planes, participación y estado del lugar</li></ul></article>
+</div>
 <div class="act-pair">
   <a class="btn" href="#contacto" data-preset="Ayuntamiento / Administración">Activa tu ciudad</a>
   <a class="btn g" href="#contacto" data-preset="Empresa / Comercio">Activa tu empresa</a>
 </div></section>
 
+</section>
+<section class="cv-part" id="como-se-activa" aria-labelledby="como-se-activa-titulo">
+<header><div class="cv-kicker">3 · Cómo se activa / empieza ya</div><h2 id="como-se-activa-titulo">Empieza sin registro.</h2><p>Busca qué hacer cerca con tu ubicación o define tu área en tres pasos dentro del mapa: tipo de área, sitio y radio; funciones; y acción principal con QR/NFC. Después comparte el QR/NFC: quien lo escanea participa sin instalar nada.</p>
+<div class="cv-cta-row"><a class="p cv-near" href="/planes?cerca=1">Qué hago ahora cerca</a><a class="s" href="/planes#crear-area">Crear un área</a></div></header>
+<span id="crear"></span><section class="mkband rv" hidden aria-label="Crea tu área"><div class="wrap"><div class="in">
+  <div><h2>Crea tu área en un minuto</h2><p>Marca un punto, elige qué activar y comparte el QR. Quien participa no instala nada ni se registra.</p><a class="mk-btn" href="#contacto" data-preset="Empresa / Comercio">Crear mi área</a></div>
+  <ol><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg><b>Marca el punto</b><span>Plaza, local, campus o evento</span></li>
+  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><b>Elige qué activar</b><span>Promo, reto, votación, aviso…</span></li>
+  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>Comparte el QR</b><span>Y mira la actividad en directo</span></li></ol>
+</div></div></section>
+
+<section id="tour" class="tour"><div class="wrap"><span class="eb">Cómo funciona</span><h2>Activa tu área en 3 pasos</h2>
+<ol class="s3 cv-steps" aria-label="Activar un área en tres pasos">
+<li><b>1</b><h3>Tipo de área, sitio y radio</h3><p>Elige qué quieres activar y marca el punto en el mapa con su radio.</p><div class="v v2 cv-step-box" id="v2" role="group" aria-label="Tipos de área"><button type="button" class="tl"><i style="--c:#f59e0b">🍽️</i>Gastronomía</button><button type="button" class="tl"><i style="--c:#8b5cf6">🎟️</i>Ocio</button><button type="button" class="tl"><i style="--c:#38bdf8">🚌</i>Transporte</button><button type="button" class="tl"><i style="--c:#16A34A">🏪</i>Comercio</button><button type="button" class="tl"><i style="--c:#e11d48">🎭</i>Cultura</button><button type="button" class="tl"><i style="--c:#64748b">🏛️</i>Ayuntamiento</button></div><p class="cv-step-note">También barrio, campus o empresa. Radio según el lugar: local, plaza, barrio o ciudad.</p></li>
+<li><b>2</b><h3>Funciones</h3><p>Enciende solo lo que necesites. Todo lo demás queda apagado.</p><div class="v v3 cv-step-box" id="v3" role="group" aria-label="Funciones del área"><button type="button" class="fn"><span class="fn-label">Información</span><u aria-hidden="true"></u></button><button type="button" class="fn"><span class="fn-label">Promoción</span><u aria-hidden="true"></u></button><button type="button" class="fn"><span class="fn-label">Muro vivo</span><u aria-hidden="true"></u></button><button type="button" class="fn"><span class="fn-label">Pregunta</span><u aria-hidden="true"></u></button><button type="button" class="fn"><span class="fn-label">Plan / agenda</span><u aria-hidden="true"></u></button><button type="button" class="fn"><span class="fn-label">Aviso / incidencia</span><u aria-hidden="true"></u></button><button type="button" class="fn"><span class="fn-label">Reserva / turno</span><u aria-hidden="true"></u></button><button type="button" class="fn"><span class="fn-label">Reto / sello</span><u aria-hidden="true"></u></button></div><p class="cv-step-note">Valorar, cola virtual, escaparate, chat, votación y más, según el área.</p></li>
+<li><b>3</b><h3>Acción principal y QR</h3><p>Una acción manda. Al guardar, se crea el QR/NFC para compartir.</p><div class="v cv-actions cv-step-box" role="group" aria-label="Acción principal"><button type="button" class="cv-action">Sello</button><button type="button" class="cv-action">Objeto</button><button type="button" class="cv-action">Participar / votar</button><button type="button" class="cv-action">Reservar / pagar</button><button type="button" class="cv-action">Solo informar</button><a class="cv-action cv-action-qr" href="/planes#crear-area">Activar y QR</a></div><p class="cv-step-note">Sin registro puedes definirla; el QR/NFC es la puerta física del área.</p></li></ol>
+<h3 class="h3b">Y así se vive en la ciudad</h3>
+<div class="tw"><div class="cm" id="cm" aria-label="Una persona recorre la ciudad y entra en áreas activas"></div><div class="ph" aria-hidden="true"><div class="ps" id="ps"></div></div></div>
+<p class="mas">Y mucho más: reservas, menú del día, avisos, eventos, encuestas, sorteos, retos de barrio…</p></div></section>
 <section class="rv" id="qr3"><div class="qrs"><h2>Crea tu área activa y ponle su QR</h2><p class="sub">El área es el punto de la ciudad que activas: valoración, promo, reto o consulta. El QR es su puerta física: quien lo escanea participa sin instalar nada.</p>
 <ol class="q3"><li><b>1</b><div><h3>Define tu punto</h3><p>Indica el nombre del local, plaza o proyecto y el mensaje que verá quien escanee.</p></div></li><li><b>2</b><div><h3>Descarga tu tarjeta QR</h3><p>Genera al instante tu QR con el logotipo de CitizenVoice, listo para imprimir o compartir.</p></div></li><li><b>3</b><div><h3>Pendiente de activación</h3><p>Tu QR ya es tuyo: validamos el punto en el mapa y te enviamos tu código para activarlo y editar promociones o consultas.</p></div></li></ol>
 <p class="qa2"><button class="btn" id="qtog" type="button" aria-expanded="false">Crear mi área ahora</button></p>
@@ -1141,7 +1235,24 @@ button,input,textarea,select{font-family:Inter,system-ui,sans-serif!important}
   </div>
 </section>
 
-<footer><img src="logo.png" alt=""><span>CitizenVoice · Valora. Comparte. TU bienestar importa. · <a href="#contacto">Contacto</a> · <a href="privacy.html">Privacidad</a> · <a href="/panel">Panel de organizaciones</a></span></footer>
+</section>
+</main>
+<footer><svg class="cv-logo" viewBox="0 0 320 340" role="img" aria-label="CitizenVoice" focusable="false"><g class="cv-float">
+    <!-- Forma exterior original: gran círculo/bocadillo con cola inferior derecha -->
+    <path d="M160 12C80 12 16 76 16 156c0 80 64 144 144 144h25v26c0 8 9 12 16 7 44-31 103-85 103-177C304 76 240 12 160 12Z" fill="#17452E"/>
+    <!-- Círculo interior activo -->
+    <circle cx="160" cy="156" r="102" fill="#F7F3EA"/>
+    <circle cx="160" cy="156" r="91" fill="none" stroke="#1F7A4D" stroke-width="3" opacity=".28"/>
+    <circle class="cv-active-ring" cx="160" cy="156" r="91" fill="none" stroke="#1F7A4D" stroke-width="3"/>
+    <g class="cv-eyes" fill="#17452E">
+      <circle cx="122" cy="146" r="15"/>
+      <circle cx="198" cy="146" r="15"/>
+    </g>
+    <path d="M105 196c25 30 85 30 110 0" fill="none" stroke="#1FA463" stroke-width="17" stroke-linecap="round"/>
+    <!-- Punto en directo sobre el círculo activo -->
+    <circle class="cv-live-pulse" cx="232" cy="84" r="15" fill="none" stroke="#1FA463" stroke-width="4"/>
+    <circle cx="232" cy="84" r="13" fill="#1FA463" stroke="#F7F3EA" stroke-width="5"/>
+  </g></svg><span>CitizenVoice · Valora. Comparte. TU bienestar importa. · <a href="#contacto">Contacto</a> · <a href="privacy.html">Privacidad</a> · <a href="/panel">Panel de organizaciones</a></span></footer>
 </div>
 
 <nav class="dock" id="dock" aria-label="Atajos">
@@ -1503,4 +1614,7 @@ function auto(sel,ms,step){const els=[...document.querySelectorAll(sel)];if(!els
 auto('#v2 .tl',2200,(a,i)=>a.forEach((e,k)=>e.classList.toggle('on',k===i)));
 auto('#v3 .fn',1400,(a,i,m)=>{if(m){a[i].classList.toggle('on');return}a[i].classList.toggle('on')});
 })();</script>
+<script>
+document.addEventListener('click',function(e){var a=e.target.closest('.cv-near');if(!a)return;e.preventDefault();var go=function(u){location.href=u};if(!navigator.geolocation){go('/planes?cerca=1');return}navigator.geolocation.getCurrentPosition(function(p){go('/planes?cerca=1&lat='+encodeURIComponent(p.coords.latitude)+'&lng='+encodeURIComponent(p.coords.longitude))},function(){go('/planes?cerca=1')},{timeout:6000,maximumAge:300000})});
+</script>
 </body></html>
