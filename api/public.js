@@ -53,7 +53,7 @@ async function seo(req, res, { sitemap, c, l, hub }) {
   const pl0 = await db.select('places?select=name,description,lat,lng,kind,org_id&active=eq.true&limit=500'), pl = (Array.isArray(pl0) ? pl0 : []).filter(p => p.lat != null && p.lng != null);
   const cityOf = p => CITIES.map(x => ({ x, d: km(x[2], x[3], p.lat, p.lng) })).filter(z => z.d <= z.x[4]).sort((a, b) => a.d - b.d)[0];
   if (sitemap) {
-    const u = [SITE + '/', SITE + '/mapa', SITE + '/municipios', SITE + '/planes', SITE + '/participacion-ciudadana', SITE + '/empresas'];
+    const u = [SITE + '/', SITE + '/municipios', SITE + '/planes', SITE + '/participacion-ciudadana', SITE + '/empresas'];
     CITIES.forEach(x => { if (pl.some(p => km(x[2], x[3], p.lat, p.lng) <= x[4])) u.push(SITE + '/mapa/' + x[0]); });
     pl.forEach(p => { const z = cityOf(p); if (z) u.push(SITE + '/mapa/' + z.x[0] + '/' + slug(p.name)); });
     res.setHeader('Content-Type', 'application/xml; charset=utf-8'); res.setHeader('Cache-Control', 's-maxage=3600');
@@ -81,7 +81,7 @@ async function seo(req, res, { sitemap, c, l, hub }) {
   const canon = SITE + '/mapa/' + city[0] + (place ? '/' + slug(place.name) : ''), thin = !place && !inCity.length && rs.length < 3;
   const rel = CITIES.filter(x => x !== city && pl.some(p => km(x[2], x[3], p.lat, p.lng) <= x[4])).map(x => ({ x, d: km(city[2], city[3], x[2], x[3]) })).sort((a, b) => a.d - b.d).slice(0, 6).map(z => z.x);
   const list = place ? [] : inCity.slice(0, 40);
-  const mapUrl = '/mapa?lat=' + cen[0].toFixed(4) + '&lng=' + cen[1].toFixed(4) + '&near=1', vUrl = place ? '/v?t=place&n=' + encodeURIComponent(place.name) + '&s=seo' : mapUrl;
+  const mapUrl = '/planes?lat=' + cen[0].toFixed(4) + '&lng=' + cen[1].toFixed(4), vUrl = place ? '/v?t=place&n=' + encodeURIComponent(place.name) + '&s=seo' : mapUrl;
   const ld = place ? { '@context': 'https://schema.org', '@type': 'Place', name: place.name, description: place.description || undefined, geo: { '@type': 'GeoCoordinates', latitude: place.lat, longitude: place.lng }, url: canon } : { '@context': 'https://schema.org', '@type': 'WebPage', name: title, url: canon, about: { '@type': 'City', name: city[1] } };
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(canon)}">${thin ? '<meta name="robots" content="noindex,follow">' : '<meta name="robots" content="index,follow,max-image-preview:large">'}<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${SITE}/og.png"><meta property="og:type" content="website"><link rel="icon" href="/favicon.png"><script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 <style>body{margin:0;background:#faf6ea;color:#26331f;font:17px/1.5 system-ui,sans-serif}main{max-width:640px;margin:0 auto;padding:20px 16px 60px}a{color:#0b6e44}h1{font-size:28px;line-height:1.2;margin:.4em 0}.b{display:block;text-align:center;background:#139556;color:#fff;border-radius:16px;padding:15px;font-weight:800;text-decoration:none;margin:18px 0}.c{background:#fff;border-radius:18px;padding:14px 16px;margin:12px 0;box-shadow:0 2px 10px rgba(0,0,0,.06)}ul{padding:0;list-style:none}li{padding:9px 0;border-bottom:1px solid #eee}small{color:#667}</style></head><body><main>
@@ -514,7 +514,7 @@ async function plan(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'content-type,x-api-key');
     if (req.method === 'OPTIONS') return res.status(204).end();
     if (req.method !== 'POST') return res.status(405).json({ ok: false });
-    if (db.limited(req, 5)) return res.status(429).json({ ok: false, why: 'Demasiadas propuestas seguidas. Prueba en unos minutos.' });
+    if (db.limited(req, 20)) return res.status(429).json({ ok: false, why: 'Vas muy rápido. Espera un minuto y vuelve a enviarla.' });
     if (!sbU() || !sbK()) return res.status(200).json({ ok: false, why: 'Propuestas no disponibles ahora.' });
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
     const tareas = (Array.isArray(b.tareas) ? b.tareas : []).slice(0, 6).map(x => T(x, 160)).filter(Boolean), texto = (T(b.texto, 800) + (tareas.length ? '. Tareas concretas para los usuarios: ' + tareas.map((x, i) => (i + 1) + ') ' + x).join(' ') : '')).slice(0, 1200), la = +b.lat, lo = +b.lng, email = T(b.email, 120);
@@ -544,7 +544,14 @@ async function plan(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     const la = +q.lat, lo = +q.lng, km = Math.min(30, Math.max(1, +q.km || 8)); if (!isFinite(la) || !isFinite(lo) || !sbU() || !sbK()) return res.status(200).json({ ok: true, areas: [] });
     const d = km / 111, r = await sb('GET', 'area_props?select=id,nombre,lugar,lat,lng,radio,f,origin,texto&status=eq.approved&lat=gte.' + (la - d) + '&lat=lte.' + (la + d) + '&lng=gte.' + (lo - d * 1.4) + '&lng=lte.' + (lo + d * 1.4) + '&limit=40');
-    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300'); return res.status(200).json({ ok: true, areas: Array.isArray(r.j) ? r.j : [] });
+    let areas = Array.isArray(r.j) ? r.j : [];
+    try { // áreas creadas desde el panel (tabla places con configuración [[zv:…]])
+      const pl = await db.select('places?select=id,name,kind,description,lat,lng,radius_m,shape,info&active=eq.true&limit=400');
+      (Array.isArray(pl) ? pl : []).forEach(p => { const m = String(p.info || '').match(/\[\[zv:(\{[\s\S]*?\})\]\]/); if (!m) return; let z = {}; try { z = JSON.parse(m[1]) } catch (e) { } const v = z.v2 || {};
+        let a0 = p.lat, o0 = p.lng; if ((a0 == null || o0 == null) && Array.isArray(p.shape) && p.shape.length) { a0 = p.shape.reduce((t, x) => t + (+x[0] || 0), 0) / p.shape.length; o0 = p.shape.reduce((t, x) => t + (+x[1] || 0), 0) / p.shape.length }
+        if (a0 == null || o0 == null || kmd(la, lo, +a0, +o0) > km) return; areas.push({ id: 'pl-' + p.id, nombre: p.name, lugar: p.description || '', lat: +a0, lng: +o0, radio: v.r || p.radius_m || 40, f: v.f || null, origin: 'panel', texto: '' }) });
+    } catch (e) { }
+    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300'); return res.status(200).json({ ok: true, areas: areas.slice(0, 60) });
   }
   if (q.plan === 'agentprop') { // agente proactivo: lee los planes reales de la zona y propone Áreas Digitales listas para revisar y activar
     const city = T(q.city, 80), la = +q.lat, lo = +q.lng; if (!city || !isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false });
