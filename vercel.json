@@ -25,6 +25,20 @@
       "destination": "/planes.html"
     },
     {
+      "source": "/planes2",
+      "destination": "/planes2.html"
+    },
+    {
+      "source": "/v",
+      "has": [
+        {
+          "type": "query",
+          "key": "g"
+        }
+      ],
+      "destination": "/planes2.html"
+    },
+    {
       "source": "/v",
       "destination": "/valorar.html"
     },
@@ -122,6 +136,11 @@
     }
   },
   "redirects": [
+    {
+      "source": "/mapa",
+      "destination": "/planes",
+      "permanent": false
+    },
     {
       "source": "/empresas.html",
       "destination": "/#contacto",

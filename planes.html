@@ -1207,7 +1207,7 @@ function chatSala(R,el){if(!el)return;if(ls.get('roi_chat')!=='1'){el.innerHTML=
  ld();f.onsubmit=async e=>{e.preventDefault();const i=f.querySelector('input'),t=i.value.trim();if(t.length<2)return;i.value='';try{const r=await fetch('/api/public?plan=sala',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sala:R.id,anon:anon(),nick:ls.get('roi_nick')||'',texto:t})});const j=await r.json();if(!j.ok)toast(j.error||'No se ha podido enviar');ld()}catch(x){toast('Sin conexión')}};
  el.querySelector('#cof').onclick=e=>{e.preventDefault();ls.set('roi_chat','0');chatSala(R,el)}}
 /* ---- cofres del tesoro ---- */
-async function loadCofres(){if(S.lat==null)return;const k=S.lat.toFixed(2)+','+S.lng.toFixed(2);if(S.cofK===k)return;S.cofK=k;try{const[r,r2]=await Promise.all([fetch('/api/public?plan=cofre&lat='+S.lat+'&lng='+S.lng),fetch('/api/public?plan=props&lat='+S.lat+'&lng='+S.lng).catch(()=>null)]),j=await r.json();let ap=[];try{const j2=r2&&await r2.json();ap=((j2&&j2.areas)||[]).filter(x=>x.lat!=null).map(x=>{const m=String(x.texto||'').match(/^\[([^\]]+)\]/),tg=m&&ZT.includes(m[1])?m[1]:ZT[0];return{id:'ap:'+x.id,tag:tg,t:x.nombre||'Área activa',p:x.lugar||String(x.texto||'').replace(/^\[[^\]]*\]\s*(Activar:)?\s*/,'').slice(0,140),la:+x.lat,lo:+x.lng,ap:1}})}catch(e){}S.cofres=(j.ok?j.cofres:[]).concat(ap);drawMap();try{if(S.tb==='retos')render()}catch(e){}}catch(e){}}
+async function loadCofres(){if(S.lat==null)return;const k=S.lat.toFixed(2)+','+S.lng.toFixed(2);if(S.cofK===k)return;S.cofK=k;try{const[r,r2]=await Promise.all([fetch('/api/public?plan=cofre&lat='+S.lat+'&lng='+S.lng),fetch('/api/public?plan=props&lat='+S.lat+'&lng='+S.lng).catch(()=>null)]),j=await r.json();let ap=[];try{const j2=r2&&await r2.json();ap=((j2&&j2.areas)||[]).filter(x=>x.lat!=null).map(x=>{const m=String(x.texto||'').match(/^\[([^\]]+)\]/),fk=x.f?Object.keys(x.f):[],tg=m&&ZT.includes(m[1])?m[1]:(fk.some(k=>/promo|reto|cofre|pay|btn/.test(k))?ZT[1]:ZT[0]);return{id:'ap:'+x.id,tag:tg,t:x.nombre||'Área activa',p:x.lugar||String(x.texto||'').replace(/^\[[^\]]*\]\s*(Activar:)?\s*/,'').slice(0,140),la:+x.lat,lo:+x.lng,ap:1}})}catch(e){}S.cofres=(j.ok?j.cofres:[]).concat(ap);drawMap();try{if(S.tb==='retos')render()}catch(e){}}catch(e){}}
 function cofresAll(){let org=S.cofres||[],out=org.slice();if(S.lat==null)return out;const wk=(()=>{const d=new Date(),y=new Date(d.getFullYear(),0,1);return d.getFullYear()+'w'+Math.floor((d-y)/6048e5)})(),hsh=x=>{let h=0;for(const c of x)h=(h*31+c.charCodeAt(0))>>>0;return h};const G=[['Participación vecinal',['park','play','zoo'],'Valora cómo está el espacio con las 5 caritas y apoya las mejoras que piden otros vecinos.'],['Diversión y Cápsula',['rest','cafe','bar','ice','fun','shop','pool'],'Abre la cápsula del sitio: lee las notas, deja la tuya y descubre ventajas en locales cercanos.'],['Cultura y Planes hoy',['lib','mus','cine','tur'],'Descubre una curiosidad del lugar, mira los planes culturales de hoy y sella tu parada con «Estoy aquí».']],all=S.items.concat(S.eatItems||[]).filter(x=>x.name&&!x.anon),used=new Set();for(const [tag,cats,txt] of G){let pool=[];for(const RR of [1500,3000,6000]){pool=all.filter(x=>x.d<=RR&&cats.includes(x.k)&&!used.has(x.name)&&out.every(o=>km(+o.la,+o.lo,x.la,x.lo)>.3));if(pool.length)break}if(!pool.length)continue;pool.sort((a,b)=>a.d-b.d);const top=pool.slice(0,3).map(x=>({x,h:hsh(wk+x.name)})).sort((a,b)=>a.h-b.h)[0].x;used.add(top.name);out.push({id:'sd:'+slug(tag)+':'+slug(top.name)+':'+wk,seed:1,tag,t:tag+' · '+top.name,p:txt,la:top.la,lo:top.lo})}return out}
 function cofreNear(){const L=cofresAll().map(c=>({...c,d:km(S.me?S.me[0]:S.lat,S.me?S.me[1]:S.lng,c.la,c.lo)})).sort((a,b)=>a.d-b.d);return L[0]}
 function abierto(id){try{return(JSON.parse(ls.get('roi_cof')||'{}'))[id]}catch(e){return 0}}
@@ -1411,31 +1411,11 @@ window.retosV74=function(rt){
  const keep=[S.reto,S.rtype],TY=['oci','cul','gas'],hd=(a,b)=>rt.insertAdjacentHTML('beforeend','<div class="fy"><b>'+a+'</b><span>'+b+'</span></div>');
  const sel=S.rPicked&&TY.includes(S.rtype)?S.rtype:null;
  let on=0;
- if(mine){
-   S.reto=mine;S.rtype='mine';
-   const c=retoCard();
-   S.reto=keep[0];S.rtype=keep[1];
-   if(c){
-     hd('En curso','tu reto');on=1;
-     c.id='retoM';c.classList.add('pinned');
-     c.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
-     const qb=document.createElement('button');qb.type='button';qb.className='tb f qt78';qb.textContent='Quitar';qb.onclick=e=>{e.stopPropagation();try{ls.set('roi_mine','');if(S.rtype==='mine')S.rtype='oci'}catch(x){}render()};c.append(qb);
-     if(keep[1]!=='mine')c.onclick=e=>{if(!e.target.closest('button,a,input')){S.rPicked=true;S.rtype='mine';loadReto()}};
-     rt.append(c);
-   }
- }
- if(sel){
-   S.reto=keep[1]===sel?keep[0]:mkReto(sel);S.rtype=sel;
-   const c=retoCard();
-   S.reto=keep[0];S.rtype=keep[1];
-   if(c){
-     if(!on)hd('En curso',RTY[sel].t);
-     c.classList.add('prop');
-     const rh=c.querySelector('.rh b');if(rh)rh.textContent=RTY[sel].t;
-     c.querySelectorAll('.rty,.chg').forEach(x=>x.remove());
-     rt.append(c);
-   }
- }
+ const cur=(R,ty,rmFn)=>{const sl=RT.g()[R.id]||{},done=R.stops.filter(z=>sl[z.id]).length,d=document.createElement('div');d.className='card pc rc78 cur83';d.style.setProperty('--c','#16A34A');
+   d.innerHTML='<div class="ic">'+ico('trophy',28)+'</div><div class="bd"><h4>'+esc(R.t||R.titulo||'Mi reto')+'</h4><div class="meta"><span class="kb83">En curso</span> '+done+'/'+R.stops.length+' sellos</div><div class="stl83">'+R.stops.map((x,n)=>'<button type="button" tabindex="-1" class="'+(sl[x.id]?'ok':'')+'">'+(sl[x.id]?'✓':n+1)+'</button><span>'+esc(x.n)+'</span>').join('')+'</div><div class="acts"><a class="tb" target="_blank" rel="noopener" href="'+rutaUrl(R.stops.map(x=>({la:x.la,lo:x.lo})))+'">'+ico('nav')+'Cómo llegar</a><button class="tb pri" type="button" data-c>'+ico('play')+'Continuar</button><button class="tb f" type="button" data-q aria-label="Quitar" title="Quitar">'+ico('x')+'</button></div></div>';
+   d.querySelector('[data-c]').onclick=()=>{S.rPicked=true;S.rtype=ty;loadReto()};d.querySelector('[data-q]').onclick=rmFn;return d};
+ if(mine&&mine.stops&&mine.stops.length){on=1;hd('En curso','tu reto');rt.append(cur(mine,'mine',()=>{try{ls.set('roi_mine','');if(S.rtype==='mine')S.rtype='oci'}catch(x){}render()}))}
+ if(sel){const R0=keep[1]===sel?keep[0]:mkReto(sel);if(R0&&R0.stops){if(!on)hd('En curso',RTY[sel].t);R0.t=R0.t||RTY[sel].t;rt.append(cur(R0,sel,()=>{S.rPicked=false;render()}))}}
  hd('Para empezar','3 paradas cada una');
  const RTT={oci:['out','fun','fes'],cul:['cul','mus'],gas:['eat']};TY.filter(t=>t!==sel&&RTY[t]&&(S.type==='all'||RTT[t].includes(S.type))).forEach(t=>{
    const d=document.createElement('div');d.className='card pc rc78';d.style.setProperty('--c','#139556');
