@@ -159,4 +159,5 @@ $('propose').onclick=async()=>{
     $('msg').textContent='No se ha podido enviar desde aquí. Revisa apiBase/CORS o entra desde citizenvoice.es.';
   }
 };
+try{const cv=JSON.parse(localStorage.getItem('cv_convert')||'null');if(cv){document.getElementById('name').value=cv.name||'';const k=document.getElementById('kind');if([...k.options].some(o=>o.value===cv.category||o.text===cv.category))k.value=cv.category;document.getElementById('coords').textContent='Sitio elegido en el mapa: '+(cv.lat?.toFixed?.(5)||'')+', '+(cv.lng?.toFixed?.(5)||'')+'. Revisa y confirma antes de enviar.';localStorage.removeItem('cv_convert')}}catch(e){}
 </script></body></html>

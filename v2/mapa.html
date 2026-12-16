@@ -1,282 +1,228 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CitizenVoice — Áreas vivas cerca de ti</title>
+<meta name="description" content="Mapa vivo de planes, gastronomía, comercio, cultura y participación cerca de ti. Gratis, sin app y sin registro.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="assets/app.css">
 <script src="assets/config.js"></script><script src="assets/api.js"></script><script src="assets/data.js"></script></head>
-<body><div class="map-shell">
-<div class="map-top">
+<body class="map-page"><div class="map-shell v22">
+<header class="map-top">
+  <div class="brand-row">
+    <a class="map-brand" href="index.html"><img src="assets/logo.svg" alt=""><span>Citizen<b>Voice</b></span></a>
+    <nav class="top-actions" aria-label="Acciones">
+      <a class="top-action" href="index.html#contacto"><span aria-hidden="true">✉</span>Contactar</a>
+      <a class="top-action" href="usuario.html#crear"><span aria-hidden="true">＋</span>Crear área</a>
+      <button class="top-action" id="installBtn" type="button"><span aria-hidden="true">⇩</span>Instalar</button>
+    </nav>
+  </div>
   <div class="map-row">
-    <button class="avatar" id="avatar" aria-label="Avatar y estado de ánimo">😊</button>
-    <div class="search" id="place">📍 València · tu zona ahora</div>
-    <button class="near" id="near">Cerca de mí</button>
+    <button class="near jump" id="near" type="button"><span class="near-dot"></span>Cerca de mí</button>
+    <label class="searchbox"><span aria-hidden="true">⌕</span><input id="search" autocomplete="off" placeholder="Busca un sitio, calle o ciudad"><span id="searchResults" class="search-results" hidden></span></label>
+    <button class="avatar-btn" id="avatarBtn" type="button" aria-label="Tu avatar y estado de ánimo"></button>
   </div>
-  <div class="cats" id="cats">
-    <button class="cat on" data-cat="Todo">Todo</button><button class="cat" data-cat="Gastronomía">Gastronomía</button>
-    <button class="cat" data-cat="Ocio">Ocio</button><button class="cat" data-cat="Transporte">Transporte</button>
-    <button class="cat" data-cat="Comercio">Comercio</button><button class="cat" data-cat="Cultura">Cultura</button>
+  <div class="cat-row">
+    <div class="cats" id="cats" role="tablist" aria-label="Categorías"></div>
+    <button class="fine-btn" id="fineBtn" type="button" aria-label="Filtros finos">⚙</button>
   </div>
-</div>
+  <div class="fine-panel" id="finePanel" hidden>
+    <div class="fine-chips" id="fineChips"></div>
+    <div class="service-row">
+      <button class="small-btn" id="demoServices" type="button">Ver servicios · demo</button>
+      <button class="small-btn" id="shareService" type="button">Compartir mi servicio</button>
+    </div>
+    <p>Bus, limpieza o policía solo se muestran en real si la entidad autorizada publica su posición. La demo va etiquetada y no es actividad real.</p>
+  </div>
+  <div class="avatar-panel" id="avatarPanel" hidden></div>
+</header>
 
 <main class="map-main">
-  <div class="map-wrap"><div id="map" aria-label="Mapa vivo CitizenVoice"></div></div>
-  <aside class="side-list" id="sideList">
+  <div class="map-wrap"><div id="map" aria-label="Mapa vivo CitizenVoice"></div>
+    <div class="meal-chip" id="mealChip" hidden></div>
+  </div>
+
+  <button class="roi-float" id="roiFloat" type="button" aria-label="Hablar con Roi">
+    <span class="roi-bubble" id="roiBubble">Toca el mapa y te enseño qué pasa cerca.</span>
+    <span class="roi-body"><img src="assets/logo.svg" alt=""><i></i></span>
+  </button>
+
+  <aside class="side-list sheet-half" id="sheet" aria-label="Listado cercano">
+    <button class="sheet-handle" id="sheetHandle" type="button" aria-label="Desplegar o recoger el listado"><span></span><b id="sheetState">Listado</b></button>
     <div class="side-head">
-      <p class="eyebrow" id="layerEyebrow">Ahora cerca</p>
-      <h2 id="listTitle">Cargando vida cerca…</h2>
-      <p id="listSub">Toca el mapa para mover tu zona. Las tarjetas se ordenan por actividad y cercanía.</p>
+      <div><p class="eyebrow" id="layerEyebrow">Ahora cerca</p><h2 id="listTitle">Cargando vida cerca…</h2><p id="listSub">Mapa primero. Toca un punto o despliega el listado.</p></div>
+      <div class="points-box" title="Propuesta local hasta activar recompensas reales"><b id="points">0</b><span>/ 1000 pts</span><i><em id="pointsBar"></em></i></div>
     </div>
-
-    <section class="roi" aria-label="Pídele un plan a Roi">
-      <p class="eyebrow">Pídele un plan a Roi</p>
-      <div class="roi-row">
-        <input id="roiText" placeholder="Con peques, gratis y cerca">
-        <button class="small-btn dark" id="roiBtn">Crear plan</button>
-      </div>
-      <div class="roi-result" id="roiResult">Roi usa el endpoint existente si responde; si no, recomienda con los datos reales cargados en esta zona.</div>
-    </section>
-
-    <div id="cards"></div>
+    <div id="cards" class="cards"></div>
   </aside>
 </main>
 
-<nav class="bottom">
-  <button class="nav" data-layer="ahora">Ahora <span id="cAhora" hidden></span></button>
-  <button class="nav" data-layer="gana">Gana <span id="cGana" hidden></span></button>
-  <button class="nav" data-layer="participa">Participa <span id="cParticipa" hidden></span></button>
-  <button class="nav" data-layer="quiero">Quiero ir <span id="cQuiero" hidden></span></button>
+<nav class="bottom app-nav" aria-label="Secciones">
+  <button class="nav" data-layer="ahora" type="button"><span class="nav-ico">◎</span>Ahora cerca<em id="cAhora" hidden></em></button>
+  <button class="nav" data-layer="gana" type="button"><span class="nav-ico">★</span>Gana algo<em id="cGana" hidden></em></button>
+  <button class="nav" data-layer="participa" type="button"><span class="nav-ico">◉</span>Participa<em id="cParticipa" hidden></em></button>
+  <button class="nav" data-layer="quiero" type="button"><span class="nav-ico">♡</span>Quiero ir<em id="cQuiero" hidden></em></button>
 </nav>
+</div>
+
+<div class="roi-panel" id="roiPanel" hidden role="dialog" aria-label="Preguntar a Roi">
+  <div class="roi-card">
+    <button class="close-x" id="roiClose" type="button" aria-label="Cerrar">×</button>
+    <div class="roi-head"><img src="assets/logo.svg" alt=""><div><b>Roi</b><span>Tu guía de la zona</span></div></div>
+    <div class="roi-result" id="roiResult">Pregúntame un plan: “con peques y gratis”, “esmorzar cerca” o “qué puedo ganar aquí”.</div>
+    <div class="roi-row"><input id="roiText" placeholder="¿Qué te apetece ahora?"><button class="small-btn dark" id="roiBtn" type="button">Preguntar</button></div>
+  </div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const cfg=window.CV_CONFIG, qs=new URLSearchParams(location.search);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let center=[parseFloat(qs.get('lat'))||cfg.center[0], parseFloat(qs.get('lng'))||cfg.center[1]];
-let layer=['ahora','gana','participa','quiero'].includes(location.hash.slice(1))?location.hash.slice(1):'ahora';
-let category='Todo', items=[], markers=new Map(), selectedId=null, radiusCircle=null, loadSeq=0;
-const saved=new Set(JSON.parse(localStorage.getItem('cv_quiero_ir')||'[]'));
-const checks=JSON.parse(localStorage.getItem('cv_checks')||'{}');
-const ratings=JSON.parse(localStorage.getItem('cv_ratings')||'{}');
+const cfg=window.CV_CONFIG,qs=new URLSearchParams(location.search);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let center=[parseFloat(qs.get("lat"))||cfg.center[0],parseFloat(qs.get("lng"))||cfg.center[1]];
+let userPos=null,layer=["ahora","gana","participa","quiero"].includes(location.hash.slice(1))?location.hash.slice(1):"ahora";
+let category="Todo",fine=new Set(),items=[],osmItems=[],selectedId=null,loadSeq=0,sheetMode="half",demoOn=false,serviceWatch=null;
+const saved=new Set(store("cv_quiero_ir",[])),checks=store("cv_checks",{}),ratings=store("cv_ratings",{}),opinions=store("cv_opinions",{});
+let points=Number(localStorage.getItem("cv_points")||0);
+const CATS=["Todo","Gastronomía","Ocio","Transporte","Comercio","Cultura","Ayuntamiento"];
+const FINE=["Familia","Jóvenes","Adultos","Gratis"];
+const CAT_ICON={"Gastronomía":"🍴","Ocio":"✦","Transporte":"🚌","Comercio":"🛍","Cultura":"🏛","Ayuntamiento":"⬢","Todo":"◎"};
+const LAYER_LABEL={ahora:"Ahora cerca",gana:"Gana algo",participa:"Participa",quiero:"Quiero ir"};
+const map=L.map("map",{zoomControl:false,attributionControl:true}).setView(center,15);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+let markerLayer=L.layerGroup().addTo(map),serviceLayer=L.layerGroup().addTo(map),radiusCircle=null;
+const proximity=L.circle(center,{radius:cfg.proximityMeters,color:"#1f7a4d",weight:2,dashArray:"6 8",fillColor:"#1f7a4d",fillOpacity:.04}).addTo(map);
+const me=L.circleMarker(center,{radius:10,color:"#fff",weight:3,fillColor:"#111512",fillOpacity:1}).addTo(map);
 
-const map=L.map('map',{zoomControl:false}).setView(center,15);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
-const proximity=L.circle(center,{radius:cfg.proximityMeters,color:'#1f7a4d',weight:2,dashArray:'6 8',fillColor:'#1f7a4d',fillOpacity:.05}).addTo(map);
-const me=L.circleMarker(center,{radius:11,color:'#fff',weight:3,fillColor:'#111512',fillOpacity:1}).addTo(map);
-
-const iconFor=i=>{
-  if(i.functions.includes('check')&&i.category==='Transporte')return'🚌';
-  if(i.functions.includes('gana'))return'🏅';
-  if(i.functions.includes('agenda'))return'🗓️';
-  if(i.functions.some(f=>['pregunta','muro','avisos'].includes(f)))return'🗳️';
-  if(i.functions.includes('check'))return'✓';
-  return'●';
-};
-const functionLabel={informacion:'Información',agenda:'Agenda',avisos:'Avisos',muro:'Muro',pregunta:'Pregunta',gana:'Gana',reserva:'Reserva',ruta:'Ruta',check:'CHECK'};
-const visibleItems=()=>items.filter(i=>i.layers.includes(layer)&&(category==='Todo'||i.category===category)).slice(0,cfg.maxCards||80);
-
-function setBadge(id,n){const el=document.getElementById(id);el.hidden=!n;el.textContent=n||'';}
-function updateCounts(){
-  const base=items.filter(i=>category==='Todo'||i.category===category);
-  setBadge('cAhora',base.filter(i=>i.layers.includes('ahora')).length);
-  setBadge('cGana',base.filter(i=>i.layers.includes('gana')).length);
-  setBadge('cParticipa',base.filter(i=>i.layers.includes('participa')).length);
-  setBadge('cQuiero',base.filter(i=>i.layers.includes('quiero')).length);
-  document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.layer===layer));
-}
-
-function checkButtons(item){
-  if(!item.functions.includes('check')) return '';
-  const transport=item.category==='Transporte';
-  const labels=transport?['✓ Estoy aquí','◷ Estoy esperando','🚌 Ha llegado','● Hay cola']:['✓ Estoy aquí','● Está abierto','◷ Hay cola','✓ Confirmo estado'];
-  const savedCheck=checks[item.id];
-  const status=savedCheck?`CHECK: ${esc(savedCheck.label)} · ${new Date(savedCheck.at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})} · caduca en 30 min`:'';
-  return `<div class="check-grid">${labels.map(l=>`<button class="small-btn" data-check="${esc(l)}" data-id="${esc(item.id)}">${esc(l)}</button>`).join('')}</div>
-  <div class="check-status ${status?'show':''}" id="check-${CSS.escape(item.id)}">${status}</div>`;
-}
-
-function cardHtml(item){
-  const tags=[...item.functions.map(f=>functionLabel[f]||f),...item.notes].slice(0,5);
-  const meta=[item.category,item.distanceLabel,item.dateLabel,item.place].filter(Boolean).join(' · ');
-  const faces=['😍','😊','😐','🙁','😖'].map((f,idx)=>`<button class="face ${ratings[item.id]===idx?'on':''}" data-rate="${idx}" data-id="${esc(item.id)}" aria-label="Valorar ${idx+1}">${f}</button>`).join('');
-  return `<article class="place-card ${item.id===selectedId?'sel':''}" id="card-${CSS.escape(item.id)}" data-card="${esc(item.id)}" tabindex="0">
-    <div class="place-top"><div><div class="meta">${esc(meta)}</div><h3>${esc(item.name)}</h3></div><div class="meta">${esc(iconFor(item))}</div></div>
-    ${item.description?`<p>${esc(item.description.slice(0,220))}</p>`:''}
-    <div class="tags">${tags.map(t=>`<span class="tag ${t==='CHECK'?'':'grey'}">${esc(t)}</span>`).join('')}</div>
-    <div class="card-actions">
-      <button class="small-btn dark" data-action="here" data-id="${esc(item.id)}">Estoy aquí</button>
-      <button class="small-btn ${saved.has(item.id)?'done':''}" data-action="save" data-id="${esc(item.id)}">${saved.has(item.id)?'✓ Quiero ir':'Quiero ir'}</button>
-      <button class="small-btn" data-action="share" data-id="${esc(item.id)}">Compartir</button>
-    </div>
-    ${checkButtons(item)}
-    <div class="faces" aria-label="Valorar con caritas">${faces}</div>
-  </article>`;
-}
-
-function renderCards(){
-  const list=visibleItems();
-  const titles={ahora:'Ahora cerca de ti',gana:'Gana cerca de ti',participa:'Participa cerca de ti',quiero:'Quiero ir'};
-  layerEyebrow.textContent=titles[layer];
-  listTitle.textContent=list.length?`${list.length} ${list.length===1?'lugar vivo':'lugares vivos'}`:'Nada activo en esta vista';
-  listSub.textContent=list.length?'Ordenado por actividad y cercanía. Toca una tarjeta o un pin para sincronizarlos.':'Prueba otra capa, categoría o toca otro punto del mapa.';
-  cards.innerHTML=list.length?list.map(cardHtml).join(''):'<div class="empty">No inventamos actividad. Cuando la API declare funciones reales, aparecerán aquí y en los contadores.</div>';
-  bindCards();
-}
-
-function clearMarkers(){markers.forEach(m=>m.remove());markers.clear();}
-function drawPins(){
-  clearMarkers();
-  const list=visibleItems().filter(i=>i.lat&&i.lng);
-  const zoom=map.getZoom();
-  // Agrupación simple por celda cuando hay densidad o estamos lejos.
-  if(zoom<14 || list.length>(cfg.maxPins||60)){
-    const cells=new Map();
-    list.forEach(i=>{
-      const key=`${Math.round(i.lat*80)}|${Math.round(i.lng*80)}`;
-      if(!cells.has(key))cells.set(key,[]);
-      cells.get(key).push(i);
-    });
-    cells.forEach(group=>{
-      if(group.length===1){addPin(group[0]);return;}
-      const lat=group.reduce((a,i)=>a+i.lat,0)/group.length;
-      const lng=group.reduce((a,i)=>a+i.lng,0)/group.length;
-      const m=L.marker([lat,lng],{icon:L.divIcon({className:'',html:`<div class="cluster-pin">${group.length}</div>`,iconSize:[48,48],iconAnchor:[24,24]})})
-        .addTo(map).on('click',()=>map.setView([lat,lng],Math.min(17,zoom+2)));
-      markers.set('cluster-'+lat+'-'+lng,m);
-    });
-    return;
-  }
-  list.slice(0,cfg.maxPins||60).forEach(addPin);
-}
-function addPin(item){
-  const short=item.name.length>28?item.name.slice(0,27)+'…':item.name;
-  const html=`<div class="cv-pin ${item.functions.length?'live':''}"><i></i>${iconFor(item)} ${esc(short)}</div>`;
-  const m=L.marker([item.lat,item.lng],{icon:L.divIcon({className:'',html,iconSize:null})})
-    .addTo(map).on('click',()=>selectItem(item.id,true));
-  markers.set(item.id,m);
-}
-function selectItem(id,scroll=false){
-  selectedId=id;
-  const item=items.find(i=>i.id===id);
-  document.querySelectorAll('.place-card').forEach(c=>c.classList.toggle('sel',c.dataset.card===id));
-  if(radiusCircle)radiusCircle.remove();
-  if(item?.lat&&item?.lng){
-    radiusCircle=L.circle([item.lat,item.lng],{radius:item.radius_m||150,color:'#1f7a4d',weight:2,fillColor:'#1f7a4d',fillOpacity:.08}).addTo(map);
-  }
-  if(scroll)document.getElementById('card-'+CSS.escape(id))?.scrollIntoView({behavior:'smooth',block:'center'});
-}
-function bindCards(){
-  document.querySelectorAll('[data-card]').forEach(card=>{
-    card.onclick=e=>{if(!e.target.closest('button'))selectItem(card.dataset.card,false);};
-  });
-  document.querySelectorAll('[data-action]').forEach(btn=>btn.onclick=async e=>{
-    e.stopPropagation();
-    const item=items.find(i=>i.id===btn.dataset.id); if(!item)return;
-    selectItem(item.id,false);
-    if(btn.dataset.action==='here'){doCheck(item,'✓ Estoy aquí');}
-    if(btn.dataset.action==='save'){
-      saved.has(item.id)?saved.delete(item.id):saved.add(item.id);
-      localStorage.setItem('cv_quiero_ir',JSON.stringify([...saved])); renderCards(); selectItem(item.id,false);
-    }
-    if(btn.dataset.action==='share'){
-      const text=`${item.name} · ${item.category}${item.distanceLabel?' · '+item.distanceLabel:''} en CitizenVoice`;
-      try{ if(navigator.share)await navigator.share({title:item.name,text,url:location.href});
-           else {await navigator.clipboard.writeText(text+' '+location.href); btn.textContent='✓ Copiado';} }catch(err){}
-    }
-  });
-  document.querySelectorAll('[data-check]').forEach(btn=>btn.onclick=e=>{
-    e.stopPropagation();
-    const item=items.find(i=>i.id===btn.dataset.id); if(item)doCheck(item,btn.dataset.check);
-  });
-  document.querySelectorAll('[data-rate]').forEach(btn=>btn.onclick=e=>{
-    e.stopPropagation();
-    ratings[btn.dataset.id]=Number(btn.dataset.rate);
-    localStorage.setItem('cv_ratings',JSON.stringify(ratings)); renderCards(); selectItem(btn.dataset.id,false);
-  });
-}
-function doCheck(item,label){
-  checks[item.id]={label,at:Date.now(),expires:Date.now()+30*60*1000,mode:'persona-zona-aproximada'};
-  localStorage.setItem('cv_checks',JSON.stringify(checks));
-  renderCards(); selectItem(item.id,false);
-}
-
-async function load(){
-  const seq=++loadSeq;
-  listTitle.textContent='Cargando vida cerca…';
-  try{
-    const result=await CV_DATA.loadNearby(center,cfg.city);
-    if(seq!==loadSeq)return;
-    items=result.items;
-    updateCounts(); renderCards(); drawPins();
-    const first=visibleItems()[0]; if(first)selectItem(first.id,false);
-    if(result.coverage?.level) listSub.textContent=`Cobertura ${result.coverage.level}. Ordenado por actividad y cercanía.`;
-  }catch(e){
-    if(seq!==loadSeq)return;
-    items=[]; updateCounts(); renderCards(); drawPins();
-    listSub.textContent='No he podido leer las APIs existentes desde aquí. Dentro de citizenvoice.es usan el mismo dominio.';
-  }
-}
-
-map.on('click',e=>{
-  center=[e.latlng.lat,e.latlng.lng];
-  proximity.setLatLng(center); me.setLatLng(center);
-  place.textContent='📍 Zona elegida en el mapa';
-  load();
-});
-map.on('zoomend',drawPins);
-document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{
-  layer=b.dataset.layer; history.replaceState(null,'','#'+layer);
-  updateCounts(); renderCards(); drawPins();
-  const first=visibleItems()[0]; if(first)selectItem(first.id,false);
-});
-document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('.cat').forEach(x=>x.classList.remove('on')); b.classList.add('on');
-  category=b.dataset.cat; updateCounts(); renderCards(); drawPins();
-});
-near.onclick=()=>{
-  if(!navigator.geolocation){place.textContent='📍 Busca tu ciudad';return;}
-  navigator.geolocation.getCurrentPosition(p=>{
-    center=[p.coords.latitude,p.coords.longitude];
-    map.setView(center,16); proximity.setLatLng(center); me.setLatLng(center);
-    place.textContent='📍 Cerca de ti'; load();
-  },()=>place.textContent='📍 Busca tu ciudad',{timeout:8000});
-};
-avatar.onclick=()=>{
-  const moods=['😊','😄','😎','😴','🥵','🤩'];
-  avatar.textContent=moods[(moods.indexOf(avatar.textContent)+1)%moods.length];
-  localStorage.setItem('cv_mood',avatar.textContent);
-};
-avatar.textContent=localStorage.getItem('cv_mood')||'😊';
-
-function localRoi(msg){
-  const q=msg.toLowerCase();
-  let pool=visibleItems().length?visibleItems():items;
-  if(/peque|niñ|familia/.test(q))pool=pool.filter(i=>/parque|museo|biblioteca|cultura|ocio|taller/i.test(i.name+' '+i.category+' '+i.description));
-  if(/gratis/.test(q))pool=pool.filter(i=>/gratis|free/i.test(i.name+' '+i.description));
-  if(/comer|gastr|mercado|cafe|café/.test(q))pool=pool.filter(i=>i.category==='Gastronomía'||i.category==='Comercio');
-  if(/particip|opinar|barrio/.test(q))pool=pool.filter(i=>i.layers.includes('participa'));
-  const picks=(pool.length?pool:items).slice(0,3);
-  if(!picks.length)return 'Todavía no hay datos cargados en esta zona para recomendar sin inventar.';
-  return `<b>Plan básico con datos de tu zona:</b><ol>${picks.map(i=>`<li><b>${esc(i.name)}</b> · ${esc([i.category,i.distanceLabel,i.dateLabel].filter(Boolean).join(' · '))}</li>`).join('')}</ol>`;
-}
-roiBtn.onclick=async()=>{
-  const msg=roiText.value.trim()||'Qué puedo hacer ahora cerca';
-  roiResult.textContent='Roi está preparando tu plan…';
-  const ctx={
-    ciudad:cfg.city,lat:center[0],lng:center[1],fecha:new Date().toISOString().slice(0,10),
-    lugares:items.slice(0,30).map(i=>({nombre:i.name,tipo:i.category,m:i.distance,funciones:i.functions})),
-    eventos:items.filter(i=>i.functions.includes('agenda')).slice(0,8).map(i=>({titulo:i.name,fecha:i.dateLabel,lugar:i.place}))
-  };
-  try{
-    const j=await CV_API.roiChat(msg,ctx);
-    const pasos=j?.plan?.pasos;
-    if(j?.ok&&Array.isArray(pasos)&&pasos.length){
-      roiResult.innerHTML=`<b>Roi te propone:</b><ol>${pasos.map(p=>`<li>${esc(typeof p==='string'?p:(p.titulo||p.nombre||p.texto||JSON.stringify(p)))}</li>`).join('')}</ol>`;
-      return;
-    }
-    throw new Error(j?.why||'sin plan');
-  }catch(e){
-    roiResult.innerHTML=localRoi(msg)+'<br><span>Roi IA no ha respondido; esto es recomendación local con datos cargados.</span>';
-  }
-};
-load();
+function distM(a,b){if(!a||!b||b[0]==null)return null;const R=6371000,r=x=>x*Math.PI/180,dLa=r(b[0]-a[0]),dLo=r(b[1]-a[1]);const h=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLo/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))}
+function fmtD(m){return m==null?"":m<1000?m+" m":(m/1000).toFixed(m<10000?1:0).replace(".",",")+" km"}
+function mealContext(){const h=new Date().getHours();if(h>=7&&h<12)return{k:"esmorzar",label:"Hora de esmorzar valencià",hint:"bares y cafeterías para empezar"};if(h>=12&&h<16)return{k:"comida",label:"Hora de comer",hint:"menú y cocina cerca"};if(h>=16&&h<20)return{k:"tarde",label:"Tarde de merienda y paseo",hint:"cafés, helados y planes tranquilos"};if(h>=20&&h<24)return{k:"cena",label:"Hora de cenar",hint:"cenas y ambiente cerca"};return{k:"noche",label:"De noche, con calma",hint:"solo lo que conste abierto"}}
+function slogan(i){if(i.description)return i.description;if(i.category==="Gastronomía")return mealContext().hint;if(i.functions.includes("agenda"))return "Plan para guardar e ir";if(i.functions.includes("check"))return "Marca Check al llegar";return i.place||"Lugar vivo cerca de ti"}
+function whenLabel(i){if(i.dateLabel)return i.dateLabel;if(i.opening)return "Horario: "+i.opening;if(i.freshLabel)return i.freshLabel;return "Cerca de ti"}
+function isFresh(i){return i.freshAt&&(Date.now()-i.freshAt<45*60000)||checks[i.id]&&(Date.now()-checks[i.id].at<30*60000)}
+function allItems(){const m=new Map();[...items,...osmItems].forEach(i=>{const k=i.id;if(!m.has(k)||i.score>m.get(k).score)m.set(k,i)});return [...m.values()]}
+function visibleItems(){let list=allItems().filter(i=>i.layers.includes(layer));if(category!=="Todo")list=list.filter(i=>i.category===category);if(fine.size)list=list.filter(i=>[...fine].every(f=>i.audience?.includes(f)||(f==="Gratis"&&i.free)));if(layer==="quiero")list=list.filter(i=>saved.has(i.id)||i.layers.includes("quiero"));return list.sort((a,b)=>(mealBoost(b)-mealBoost(a))||b.score-a.score||(a.distance??1e9)-(b.distance??1e9)).slice(0,cfg.maxCards||80)}
+function mealBoost(i){return category==="Gastronomía"&&i.category==="Gastronomía"?30:0}
+function counts(){const a=allItems();return{ahora:a.filter(i=>i.layers.includes("ahora")).length,gana:a.filter(i=>i.layers.includes("gana")).length,participa:a.filter(i=>i.layers.includes("participa")).length,quiero:saved.size}}
+function faceSVG(v,on){const cols=["#e4572e","#f2a541","#f6d743","#7ac74f","#1f7a4d"],mouth=["M8 21q4-4 8 0","M8 20h8","M8 19q4 2 8 0","M8 18q4 4 8 0","M7 17q5 6 10 0"][v];return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="${cols[v]}" opacity="${on?1:.82}"/><circle cx="8.5" cy="10" r="1.3" fill="#111512"/><circle cx="15.5" cy="10" r="1.3" fill="#111512"/><path d="${mouth}" stroke="#111512" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg>`}
+function avatarSVG(){const g=localStorage.getItem("cv_avatar")||"chica",mood=Number(localStorage.getItem("cv_mood")||3);return `<span class="avatar-face ${g}">${faceSVG(mood,true)}<i>${g==="chica"?"♀":"♂"}</i></span>`}
+function renderAvatar(){$("avatarBtn").innerHTML=avatarSVG();const g=localStorage.getItem("cv_avatar")||"chica",mood=Number(localStorage.getItem("cv_mood")||3);
+ $("avatarPanel").innerHTML=`<b>Tu avatar</b><div class="avatar-choices"><button data-g="chica" class="${g==="chica"?"on":""}">Chica</button><button data-g="chico" class="${g==="chico"?"on":""}">Chico</button></div><b>¿Cómo estás?</b><div class="faces">${[0,1,2,3,4].map(v=>`<button class="face ${mood===v?"on":""}" data-mood="${v}" aria-label="Ánimo ${v+1}">${faceSVG(v,mood===v)}</button>`).join("")}</div>`;
+ $("avatarPanel").querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{localStorage.setItem("cv_avatar",b.dataset.g);renderAvatar()});
+ $("avatarPanel").querySelectorAll("[data-mood]").forEach(b=>b.onclick=()=>{localStorage.setItem("cv_mood",b.dataset.mood);renderAvatar();roiSay("Guardado. Te propongo planes según tu ánimo y la zona.")});}
+function renderCats(){$("cats").innerHTML=CATS.map(c=>`<button type="button" class="cat ${category===c?"on":""}" data-cat="${c}"><span>${CAT_ICON[c]}</span>${c}</button>`).join("");
+ $("cats").querySelectorAll(".cat").forEach(b=>b.onclick=()=>selectCategory(b.dataset.cat));
+ $("fineChips").innerHTML=FINE.map(f=>`<button type="button" class="fine-chip ${fine.has(f)?"on":""}" data-fine="${f}">${f}</button>`).join("");
+ $("fineChips").querySelectorAll(".fine-chip").forEach(b=>b.onclick=()=>{fine.has(b.dataset.fine)?fine.delete(b.dataset.fine):fine.add(b.dataset.fine);renderCats();render()});}
+async function selectCategory(c){category=c;renderCats();const mc=mealContext();$("mealChip").hidden=c!=="Gastronomía";$("mealChip").textContent=mc.label+" · "+mc.hint;
+ if(c!=="Todo"){roiSay("Buscando "+c.toLowerCase()+" cerca…");try{osmItems=await CV_DATA.loadOsm(center,c);roiSay(osmItems.length?`Hay ${osmItems.length} sitios de ${c.toLowerCase()} en el mapa.`:"No han salido sitios extra; te enseño lo que ya consta.")}catch(e){roiSay("No pude cargar sitios extra ahora; sigo con los datos de CitizenVoice.")}}
+ render()}
+function pinIcon(i){const fresh=isFresh(i),label=map.getZoom()>=16||fresh||i.id===selectedId;return L.divIcon({className:"cv-divicon",html:`<div class="cv-pin2 ${fresh?"fresh":""} ${i.id===selectedId?"sel":""}" title="${esc(i.name)}"><span>${CAT_ICON[i.category]||"◎"}</span>${label?`<b>${esc(i.promo||i.name)}</b>`:""}${fresh?`<i></i>`:""}</div>`,iconSize:null,iconAnchor:[18,18]})}
+function renderPins(list){markerLayer.clearLayers();const zoom=map.getZoom(),cell=zoom<14?.012:zoom<16?.004:0;const groups=new Map();
+ list.filter(i=>i.lat&&i.lng).slice(0,cfg.maxPins||90).forEach(i=>{const k=cell?Math.round(i.lat/cell)+":"+Math.round(i.lng/cell):i.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)});
+ groups.forEach(g=>{if(g.length>1&&zoom<16){const lat=g.reduce((s,i)=>s+i.lat,0)/g.length,lng=g.reduce((s,i)=>s+i.lng,0)/g.length;
+   L.marker([lat,lng],{icon:L.divIcon({className:"cv-divicon",html:`<div class="cluster-pin">${g.length}</div>`,iconSize:[44,44],iconAnchor:[22,22]})}).addTo(markerLayer).on("click",()=>{map.setView([lat,lng],Math.min(17,zoom+2));setSheet("half")});}
+  else g.forEach(i=>L.marker([i.lat,i.lng],{icon:pinIcon(i)}).addTo(markerLayer).on("click",()=>selectItem(i.id,true)))});
+ if(radiusCircle){map.removeLayer(radiusCircle);radiusCircle=null}
+ const sel=list.find(i=>i.id===selectedId);if(sel?.lat)radiusCircle=L.circle([sel.lat,sel.lng],{radius:sel.radius_m||120,color:"#1f7a4d",weight:2,fillColor:"#1f7a4d",fillOpacity:.07}).addTo(map);}
+function detailHTML(i){const c=checks[i.id],op=opinions[i.id]||{};
+ return `<div class="detail">
+  <p>${esc(i.description||slogan(i))}</p>
+  <div class="meta-line">${esc(i.category)} · ${esc(whenLabel(i))}${i.distanceLabel?" · "+esc(i.distanceLabel):""}${i.sourceLabel?" · "+esc(i.sourceLabel):""}</div>
+  ${c?`<div class="check-status show">✓ ${esc(c.label)} · ${new Date(c.at).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})} · caduca en 30 min</div>`:""}
+  <div class="check-grid">
+    <button class="small-btn dark" data-act="check" data-mode="Estoy aquí">✓ Estoy aquí</button>
+    <button class="small-btn" data-act="check" data-mode="Estoy esperando">◷ Estoy esperando</button>
+    <button class="small-btn" data-act="check" data-mode="Ha llegado / Está abierto">● Ha llegado / abierto</button>
+    <button class="small-btn" data-act="check" data-mode="Hay cola">◐ Hay cola</button>
+  </div>
+  <div class="card-actions">
+    <button class="small-btn ${saved.has(i.id)?"done":""}" data-act="want">${saved.has(i.id)?"♥ Guardado":"♡ Quiero ir"}</button>
+    <button class="small-btn" data-act="share">Compartir</button>
+    <a class="small-btn link-btn" href="usuario.html#crear">¿Es tu negocio?</a>
+  </div>
+  <button class="convert-link" data-act="convert">Convertir en área activa</button>
+  <div class="faces" aria-label="Valora con caritas">${[0,1,2,3,4].map(v=>`<button class="face ${ratings[i.id]===v?"on":""}" data-act="rate" data-v="${v}" aria-label="Valoración ${v+1}">${faceSVG(v,ratings[i.id]===v)}</button>`).join("")}</div>
+  <label class="opinion-label">Opina escribiendo o hablando</label>
+  <textarea class="opinion" rows="2" placeholder="Qué has visto aquí…">${esc(op.text||"")}</textarea>
+  <div class="card-actions">
+    <button class="small-btn" data-act="voice">🎙 Hablar</button>
+    <input class="opinion-email" type="email" placeholder="Email opcional para avisarte" value="${esc(op.email||"")}">
+    <button class="small-btn dark" data-act="opinion">Enviar opinión</button>
+  </div>
+  <p class="tiny">Opinión, Check, caritas y puntos quedan en este dispositivo hasta conectar el backend. El email solo se usaría para responderte si hay avances.</p>
+ </div>`}
+function render(){const list=visibleItems(),c=counts();
+ document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("on",b.dataset.layer===layer));
+ [["cAhora",c.ahora],["cGana",c.gana],["cParticipa",c.participa],["cQuiero",c.quiero]].forEach(([id,n])=>{$(id).hidden=!n;$(id).textContent=n||""});
+ $("layerEyebrow").textContent=LAYER_LABEL[layer]+(category!=="Todo"?" · "+category:"");
+ $("listTitle").textContent=list.length?list.length+" cerca de ti":"Nada consta aquí todavía";
+ $("listSub").textContent=category==="Gastronomía"?mealContext().label+". Sin inventar ofertas: solo lo que consta.":"Toca el mapa para mover tu zona. Toca una tarjeta para ver Check y acciones.";
+ $("points").textContent=points;$("pointsBar").style.width=Math.min(100,points/10)+"%";
+ $("cards").innerHTML=list.length?list.map(i=>`<article class="place-card slim ${i.id===selectedId?"sel":""}" data-id="${esc(i.id)}" tabindex="0">
+   <div class="slim-row"><span class="slim-ico">${CAT_ICON[i.category]||"◎"}</span><div class="slim-main"><h3>${esc(i.name)}</h3><p>${esc(slogan(i))}</p><span>${esc(whenLabel(i))}${i.distanceLabel?" · "+esc(i.distanceLabel):""}${isFresh(i)?" · ● en directo":""}</span></div><b class="chev">${i.id===selectedId?"⌄":"›"}</b></div>
+   ${i.id===selectedId?detailHTML(i):""}</article>`).join(""):`<div class="empty">Aquí no consta actividad en esta vista. Mueve el mapa, pulsa Cerca de mí o crea el área para darle vida.</div>`;
+ $("cards").querySelectorAll(".place-card").forEach(card=>{card.onclick=e=>{if(e.target.closest("button,a,textarea,input"))return;selectItem(card.dataset.id,false)}});
+ $("cards").querySelectorAll("[data-act]").forEach(el=>el.onclick=e=>{e.stopPropagation();handleAction(el,el.closest(".place-card").dataset.id)});
+ renderPins(list)}
+function selectItem(id,fromPin){selectedId=selectedId===id&&!fromPin?null:id;const i=allItems().find(x=>x.id===id);if(i?.lat&&fromPin){setSheet("half");roiSay(i.promo?`Promo en ${i.name}: ${i.promo}`:`Estás mirando ${i.name}. Puedes hacer Check o guardarlo en Quiero ir.`)}render();if(selectedId)setTimeout(()=>document.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:"nearest",behavior:"smooth"}),50)}
+function addPoints(n,why){points=Math.min(1000,points+n);localStorage.setItem("cv_points",points);roiSay(`+${n} puntos por ${why}. Llevas ${points}/1000. Al llegar, recompensa fácil de enviar cuando activemos condiciones reales.`)}
+async function ensurePos(){if(userPos)return userPos;return new Promise(res=>{if(!navigator.geolocation)return res(null);navigator.geolocation.getCurrentPosition(p=>{userPos=[p.coords.latitude,p.coords.longitude];res(userPos)},()=>res(null),{enableHighAccuracy:true,timeout:8000})})}
+async function handleAction(el,id){const i=allItems().find(x=>x.id===id);if(!i)return;const act=el.dataset.act;
+ if(act==="want"){saved.has(id)?saved.delete(id):saved.add(id);save("cv_quiero_ir",[...saved]);render();return}
+ if(act==="rate"){ratings[id]=Number(el.dataset.v);save("cv_ratings",ratings);addPoints(5,"valorar");render();return}
+ if(act==="share"){const text=`${i.name} · ${slogan(i)} · CitizenVoice`;try{navigator.share?await navigator.share({title:i.name,text,url:location.href}):await navigator.clipboard.writeText(text+" "+location.href);roiSay("Compartido.")}catch(e){}return}
+ if(act==="convert"){localStorage.setItem("cv_convert",JSON.stringify({name:i.name,category:i.category,lat:i.lat,lng:i.lng}));location.href="usuario.html#crear";return}
+ if(act==="voice"){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const ta=el.closest(".detail").querySelector(".opinion");if(!SR){roiSay("Tu navegador no permite dictar aquí; escribe tu opinión.");return}const r=new SR();r.lang="es-ES";r.onresult=e=>ta.value=e.results[0][0].transcript;r.start();return}
+ if(act==="opinion"){const d=el.closest(".detail");opinions[id]={text:d.querySelector(".opinion").value.trim(),email:d.querySelector(".opinion-email").value.trim(),at:Date.now()};save("cv_opinions",opinions);addPoints(10,"opinar");roiSay("Opinión guardada en este dispositivo hasta conectar el envío real.");render();return}
+ if(act==="check"){const pos=await ensurePos();const need=Math.max(50,Math.min(i.radius_m||100,150));
+   if(pos&&i.lat){const d=distM(pos,[i.lat,i.lng]);if(d>need){roiSay(`Estás a ${fmtD(d)} de ${i.name}. Acércate a menos de ${need} m para activar el Check y ganar puntos.`);alert(`Estás a ${fmtD(d)}. Acércate a menos de ${need} m para activar esta área.`);return}}
+   checks[id]={label:el.dataset.mode,at:Date.now(),source:pos?"GPS del dispositivo":"sin GPS confirmado"};save("cv_checks",checks);addPoints(20,"Check");render()}}
+function setSheet(mode){sheetMode=mode;$("sheet").className="side-list sheet-"+mode;$("sheetState").textContent=mode==="peek"?"Mapa":mode==="half"?"Listado":"Listado completo";setTimeout(()=>map.invalidateSize(),260)}
+$("sheetHandle").onclick=()=>setSheet(sheetMode==="peek"?"half":sheetMode==="half"?"full":"peek");
+let dragY=null;$("sheetHandle").addEventListener("pointerdown",e=>dragY=e.clientY);$("sheetHandle").addEventListener("pointerup",e=>{if(dragY==null)return;const dy=e.clientY-dragY;if(dy<-35)setSheet(sheetMode==="peek"?"half":"full");if(dy>35)setSheet(sheetMode==="full"?"half":"peek");dragY=null});
+document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>{layer=b.dataset.layer;history.replaceState(null,"","#"+layer);if(sheetMode==="peek")setSheet("half");render()});
+$("fineBtn").onclick=()=>$("finePanel").hidden=!$("finePanel").hidden;
+$("avatarBtn").onclick=()=>$("avatarPanel").hidden=!$("avatarPanel").hidden;
+function moveCenter(c,label){center=c;proximity.setLatLng(c);me.setLatLng(c);map.setView(c,Math.max(map.getZoom(),15));load(label)}
+map.on("click",e=>{selectedId=null;moveCenter([e.latlng.lat,e.latlng.lng],"Zona tocada en el mapa")});
+map.on("zoomend",()=>renderPins(visibleItems()));
+$("near").onclick=async()=>{roiSay("Buscando tu posición…");const p=await ensurePos();if(p){moveCenter(p,"Cerca de ti");roiSay("Ya estás en el centro. Elige categoría o toca un pin.")}else{roiSay("No pude ubicarte. Busca tu calle o ciudad arriba.");$("search").focus()}};
+let searchTimer;$("search").addEventListener("input",e=>{clearTimeout(searchTimer);const q=e.target.value.trim();if(q.length<3){$("searchResults").hidden=true;return}
+ searchTimer=setTimeout(async()=>{try{const r=await CV_API.searchPlace(q);$("searchResults").innerHTML=r.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.label)}</button>`).join("");$("searchResults").hidden=!r.length;
+  $("searchResults").querySelectorAll("button").forEach(b=>b.onclick=()=>{const x=r[Number(b.dataset.i)];$("search").value=x.label;$("searchResults").hidden=true;moveCenter([x.lat,x.lng],x.label)})}catch(err){$("searchResults").hidden=true}},350)});
+function roiSay(t){$("roiBubble").textContent=t}
+const roiLines=()=>["Toca el mapa y te enseño qué pasa cerca.","Pulsa Cerca de mí y elige Gastronomía si tienes hambre.",mealContext().label+": te ordeno lo cercano sin inventar ofertas.","Si ves un pin parpadeando, hay Check o promo reciente.","Despliega el listado o deja el mapa protagonista, tú mandas."];
+let roiIdx=0;setInterval(()=>{if($("roiPanel").hidden)roiSay(roiLines()[roiIdx++%roiLines().length])},6500);
+$("roiFloat").onclick=()=>{$("roiPanel").hidden=false;$("roiText").focus()};
+$("roiClose").onclick=()=>$("roiPanel").hidden=true;
+$("roiPanel").addEventListener("click",e=>{if(e.target.id==="roiPanel")$("roiPanel").hidden=true});
+async function askRoi(){const q=$("roiText").value.trim();if(!q)return;$("roiResult").textContent="Roi está mirando la zona…";
+ try{const r=await CV_API.roiChat(q,{city:cfg.city,lat:center[0],lng:center[1],category,layer});const pasos=r?.plan?.pasos||r?.pasos||[];
+  if(pasos.length){$("roiResult").innerHTML="<ol>"+pasos.map(p=>"<li>"+esc(typeof p==="string"?p:p.texto||p.title||p.nombre||JSON.stringify(p))+"</li>").join("")+"</ol>";return}throw new Error("sin plan")}
+ catch(e){const list=visibleItems().slice(0,3);$("roiResult").innerHTML=list.length?`Con lo que consta cerca, te propongo:<ol>${list.map(i=>`<li><b>${esc(i.name)}</b> · ${esc(slogan(i))}${i.distanceLabel?" · "+esc(i.distanceLabel):""}</li>`).join("")}</ol>`:"Aquí no consta suficiente actividad. Mueve el mapa o pulsa Cerca de mí."}}
+$("roiBtn").onclick=askRoi;$("roiText").addEventListener("keydown",e=>{if(e.key==="Enter")askRoi()});
+let deferredInstall=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e});
+$("installBtn").onclick=async()=>{if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null}else alert("Para instalar CitizenVoice: en iPhone, Compartir → Añadir a pantalla de inicio. En Android, menú ⋮ → Instalar app / Añadir a pantalla de inicio.")};
+/* Servicios en movimiento: demo etiquetada + adaptador real autorizado */
+const serviceDefs=[{type:"bus",icon:"🚌",label:"Bus · demo",dx:.004,dy:.002},{type:"limpieza",icon:"🧹",label:"Limpieza · demo",dx:-.003,dy:.003},{type:"policia",icon:"🛡",label:"Policía · demo",dx:.002,dy:-.004}];
+let demoMarkers=[],demoTimer=null;
+function serviceIcon(s){return L.divIcon({className:"cv-divicon",html:`<div class="service-pin"><span>${s.icon}</span><b>${esc(s.label)}</b></div>`,iconSize:null,iconAnchor:[20,20]})}
+async function toggleDemo(){demoOn=!demoOn;$("demoServices").textContent=demoOn?"Ocultar servicios · demo":"Ver servicios · demo";serviceLayer.clearLayers();demoMarkers=[];clearInterval(demoTimer);if(!demoOn)return;
+ if(cfg.servicePositionsUrl){try{const real=await CV_API.servicePositions();(real||[]).forEach(s=>L.marker([s.lat,s.lng],{icon:serviceIcon({icon:s.icon||"◎",label:s.label||s.type})}).addTo(serviceLayer));roiSay("Servicios autorizados cargados desde el adaptador real.");return}catch(e){}}
+ let t=0;demoMarkers=serviceDefs.map(s=>({s,m:L.marker([center[0]+s.dy,center[1]+s.dx],{icon:serviceIcon(s)}).addTo(serviceLayer)}));
+ demoTimer=setInterval(()=>{t+=.35;demoMarkers.forEach(({s,m})=>m.setLatLng([center[0]+s.dy+Math.sin(t+s.dx*100)*.0016,center[1]+s.dx+Math.cos(t+s.dy*100)*.0022]))},900);
+ roiSay("Demo de servicios en movimiento. En real, solo entidades autorizadas publican posición.")}
+$("demoServices").onclick=toggleDemo;
+$("shareService").onclick=()=>{const type=prompt("Tipo de servicio: bus, limpieza o policia. Policía/servicios oficiales solo con autorización de la entidad.","bus");if(!type)return;
+ if(serviceWatch){navigator.geolocation.clearWatch(serviceWatch);serviceWatch=null;$("shareService").textContent="Compartir mi servicio";return}
+ const icon=type==="bus"?"🚌":type==="limpieza"?"🧹":"🛡";let marker=null;
+ serviceWatch=navigator.geolocation?.watchPosition(p=>{const c=[p.coords.latitude,p.coords.longitude];if(!marker)marker=L.marker(c,{icon:serviceIcon({icon,label:type+" · compartiendo"})}).addTo(serviceLayer);else marker.setLatLng(c);roiSay("Compartiendo tu servicio en este dispositivo. Para verlo otros usuarios falta backend autorizado con caducidad.")},()=>alert("No pude obtener tu ubicación."),{enableHighAccuracy:true});
+ $("shareService").textContent="Dejar de compartir"};
+async function load(label){const seq=++loadSeq;$("listTitle").textContent="Cargando vida cerca…";if(label)roiSay(label+". Cargando lo cercano…");
+ const cached=CV_DATA.getCached(center);if(cached?.items?.length){items=cached.items;render()}
+ try{const data=await CV_DATA.loadNearby(center,cfg.city);if(seq!==loadSeq)return;items=data.items;CV_DATA.saveCached(center,items);
+  if(category!=="Todo"){try{osmItems=await CV_DATA.loadOsm(center,category)}catch(e){}}
+  render();const n=visibleItems().length;roiSay(n?`Hay ${n} cosas en esta vista. Toca una tarjeta o un pin.`:"Aquí consta poco todavía. Prueba Cerca de mí o crea un área.")}
+ catch(e){if(seq===loadSeq&&!items.length){$("listTitle").textContent="No pude cargar la zona";$("cards").innerHTML=`<div class="empty">La API no respondió. El mapa sigue usable: mueve la zona o pulsa Cerca de mí para reintentar.</div>`}}}
+renderCats();renderAvatar();setSheet(innerWidth<761?"peek":"half");load("Tu zona");
 </script></body></html>

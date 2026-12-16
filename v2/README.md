@@ -56,3 +56,39 @@ Si pruebas desde GitHub Pages u otro dominio, pon `apiBase: "https://www.citizen
 
 ## Reglas visuales
 Inter, beige/blanco, tinta casi negra, verde solo acento/en directo, botones iguales, toggles dentro, mapa protagonista en móvil, círculos con icono, sin chincheta roja y nada de actividad inventada.
+
+## v2.2 — /planes móvil y motor rápido
+
+### Mapa móvil
+- Mapa protagonista a pantalla completa; arriba logo + CitizenVoice y Contactar / Crear área / Instalar iguales.
+- Cerca de mí a la izquierda del buscador, saltando; buscador Photon; avatar chica/chico con carita SVG de colores y ánimo.
+- Categorías en una línea con scroll horizontal + filtro fino Familia/Jóvenes/Adultos/Gratis.
+- Sheet inferior desplegable: mapa / listado medio / listado completo, con handle táctil y arrastre.
+- Abajo app-nav elegante: Ahora cerca, Gana algo, Participa, Quiero ir, iguales, con iconos y contadores reales.
+- Tarjetas finas: icono, título, slogan/qué es, hora/día y distancia. Detalle al tocar: Check, Quiero ir, compartir, ¿Es tu negocio?, Convertir en área activa, caritas SVG de colores, opinión texto/voz y email opcional.
+- Pins por categoría; clustering al alejar; nombre/promo al acercar, seleccionar o si hay señal fresca; pulso si Check/promo reciente.
+- Gastronomía por horas sin inventar oferta: esmorzar valencià, comida, tarde/merienda, cena. Sitios extra desde OpenStreetMap/Overpass con caché 6 h y límite 80.
+- Gana local: Check +20, opinar +10, valorar +5, progreso a 1000. Es propuesta local: no prometer premio real hasta backend, condiciones, antifraude y envío definidos.
+- Check con distancia: si estás a 120 m y el radio útil es menor, avisa y no da puntos.
+- Servicios en movimiento: demo etiquetada bus/limpieza/policía + compartir mi servicio local. Real solo con `servicePositionsUrl` autorizado en `assets/config.js`: JSON `[{type,label,icon,lat,lng,updated_at,expires_at}]`. Policía/servicios oficiales solo si publica la entidad; usuario normal aproximado, temporal y con permiso.
+
+### Motor rápido y precarga nocturna
+Objetivo: el mapa abre instantáneo; nunca esperar a rastrear webs en el móvil.
+
+1. **Fuentes/APIs**: CitizenVoice API v1, agenda/eventos/sitios propios, webs predefinidas por ciudad, OpenStreetMap/Overpass, transporte oficial si hay feed, ayuntamientos/turismo/cultura/mercado/campus.
+2. **Normalizar**: nombre corto, slogan/beneficio, categoría, funciones reales, lat/lng, radio, hora/día, precio/gratis, audiencia, fuente, URL, confianza, caducidad.
+3. **Deduplicar**: mismo sitio/plan por nombre+coordenadas+fecha; conservar la fuente más fiable y fusionar funciones declaradas.
+4. **IA clasifica/enriquece**: categoría, audiencia, frase atractiva, momento del día, área sugerida y tarjeta; no inventar promo, cola, horario ni recompensa si la fuente no lo dice.
+5. **JSON/cache por ciudad**: publicar `cache/valencia.json`, `cache/alicante.json`, etc. y/o respuesta API cacheada con ETag. El front ya usa caché local stale-while-revalidate: pinta caché y refresca detrás.
+6. **Mapa instantáneo**: primera pintura con caché/JSON de ciudad; después refresco progresivo por zona, categoría y zoom. Overpass solo bajo demanda por categoría y cacheado.
+7. **Alcance inicial**: València, Alicante, Castelló, Elche, Torrent, Gandia, Benidorm, Sagunto, Alcoy y Orihuela; luego municipios piloto.
+
+**Qué puede hacer Muse cada noche como agente de Joan:** revisar fuentes, detectar planes/áreas interesantes, preparar propuestas, limpiar duplicados evidentes, redactar slogans, crear áreas en revisión y dejar un informe de cambios para que Joan apruebe. Es trabajo de agente personal, con límites de uso y revisión humana.
+
+**Qué debe correr en servidor CitizenVoice para público 24/7:** cron/cola de ingesta, conectores por fuente, base de datos, deduplicación, IA por lotes con coste controlado, publicación de JSON/cache, persistencia de Check/puntos/opiniones, posiciones de servicios autorizadas, push, moderación, auditoría y permisos de propietario/agente. Muse no es backend público ilimitado para todos los visitantes.
+
+### Límites backend v2.2
+- Check, puntos, caritas, opinión/email, Quiero ir y compartir servicio quedan locales hasta persistencia backend.
+- Si `functions` sigue vacío, Gana/Participa solo crecen con funciones declaradas o derivaciones honestas.
+- Recompensa 1000 puntos necesita condiciones, stock/envío, antifraude QR/NFC o validación y responsable.
+- Posiciones reales de bus/limpieza/policía necesitan acuerdo/feed autorizado, caducidad y privacidad.
