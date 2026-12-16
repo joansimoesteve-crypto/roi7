@@ -1,4 +1,4 @@
-# CitizenVoice v2.1 — carpeta independiente
+# CitizenVoice v2.3 — carpeta independiente
 
 Carpeta nueva para probar sin pisar lo actual. No crea backend ni APIs nuevas: apunta a las que CitizenVoice ya tiene.
 
@@ -92,3 +92,14 @@ Objetivo: el mapa abre instantáneo; nunca esperar a rastrear webs en el móvil.
 - Si `functions` sigue vacío, Gana/Participa solo crecen con funciones declaradas o derivaciones honestas.
 - Recompensa 1000 puntos necesita condiciones, stock/envío, antifraude QR/NFC o validación y responsable.
 - Posiciones reales de bus/limpieza/policía necesitan acuerdo/feed autorizado, caducidad y privacidad.
+
+
+## v2.3 — premium y filtros reales
+- Iconos SVG lineales coherentes, sin emojis; pins circulares blancos con icono tinta y pulso verde solo si hay señal fresca.
+- Cero scroll lateral: categorías en rejilla 7 columnas en PC y 4+3 en móvil, con botón de filtros integrado.
+- Filtros combinables y reales: categoría + Familia/Jóvenes/Adultos/Gratis + Ahora/Gana/Participa/Quiero ir, con contadores y estado vacío con limpiar filtros.
+- Clasificador por etiquetas OSM y nombre/descripción: museo=cultura, tienda de ropa=comercio, parada=transporte, bar/restaurante=gastronomía, ayuntamiento=ayuntamiento. Cada tarjeta dice qué es.
+- Ficha con Ver tienda/sitio si hay web, Cómo llegar, Quiero ir destacado al guardar y Check.
+- Valoración dinámica en modal al pulsar Valorar, al hacer Check o cuando Roi detecta que estás dentro: caritas de colores, comentario texto/voz y email opcional.
+- Avatar usuario chica/chico con ánimo y Roi con `mascota-cara.webp`/`chica-cara.webp` del dominio, fallback logo.
+- Límites: Check, puntos, caritas, opinión/email y Quiero ir siguen locales hasta backend; servicios reales necesitan feed autorizado; si `functions` viene vacío no se inventan promos/sellos.
