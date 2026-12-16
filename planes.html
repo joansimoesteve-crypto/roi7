@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta name="cv-ver" content="v92">
+<meta name="cv-ver" content="v93">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Planes cerca de ti: qué hacer hoy — CitizenVoice</title>
@@ -56,7 +56,6 @@ button, input, textarea, select {
   color: inherit;
 }
 
-/* Animaciones exclusivas para estado "en directo" y Roi vivo */
 @keyframes livePulse {
   0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 0 rgba(31, 122, 77, 0.42); }
   50% { transform: scale(1.12); opacity: 0.88; box-shadow: 0 0 0 7px rgba(31, 122, 77, 0); }
@@ -123,7 +122,6 @@ button, input, textarea, select {
   animation: livePulse 2.4s ease-in-out infinite;
 }
 
-/* Estructura principal */
 .app {
   position: fixed;
   inset: 0;
@@ -132,7 +130,6 @@ button, input, textarea, select {
   overflow-x: clip;
 }
 
-/* Cabecera superior con Logo Vivo + Generar área + Instalar + Contacto + Tú */
 .hd {
   flex: none;
   display: flex;
@@ -237,7 +234,6 @@ button, input, textarea, select {
   min-height: 0;
 }
 
-/* Mapa */
 #map {
   position: absolute;
   inset: 0;
@@ -255,7 +251,6 @@ button, input, textarea, select {
   color: var(--mut) !important;
 }
 
-/* Barra de búsqueda flotante */
 .map-top {
   position: absolute;
   top: 14px;
@@ -417,9 +412,7 @@ button, input, textarea, select {
   white-space: nowrap;
 }
 
-/* =========================================================
-   ROI VIVO: Avatar oficial CitizenVoice flotando en el mapa
-   ========================================================= */
+/* ROI VIVO */
 .roi-fab-stage {
   position: fixed;
   right: 16px;
@@ -567,7 +560,6 @@ button, input, textarea, select {
   filter: drop-shadow(0 14px 28px rgba(17, 21, 18, 0.18));
 }
 
-/* 7 estados expresivos de Roi */
 .roi-float { animation: roiFloat 4.8s ease-in-out infinite; }
 .roi-ring { transform-box: fill-box; transform-origin: center; animation: roiRing 2.8s ease-out infinite; }
 .roi-eyes { transform-box: fill-box; transform-origin: center; animation: roiLook 7s ease-in-out infinite; }
@@ -731,7 +723,7 @@ button, input, textarea, select {
 
 .grab {
   flex: none;
-  height: 26px;
+  height: 28px;
   display: grid;
   place-items: center;
   cursor: grab;
@@ -742,7 +734,7 @@ button, input, textarea, select {
   width: 42px;
   height: 4px;
   border-radius: 999px;
-  background: rgba(17, 21, 18, 0.18);
+  background: rgba(17, 21, 18, 0.20);
 }
 
 @media (min-width: 980px) {
@@ -792,7 +784,6 @@ button, input, textarea, select {
   color: var(--mut);
 }
 
-/* 4 pestañas simétricas: misma longitud y altura */
 .nav-grid {
   flex: none;
   display: grid;
@@ -852,7 +843,6 @@ button, input, textarea, select {
 .pane { display: none; }
 .pane.on { display: block; }
 
-/* Tarjeta de Decisión Única (4 pasos claros) */
 .decision-card {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -903,15 +893,10 @@ button, input, textarea, select {
   color: var(--accent);
 }
 
-/* Grupos de botones uniformes: misma longitud y altura */
 .btn-group {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 10px;
-}
-
-.btn-group.g3 {
-  grid-template-columns: repeat(3, 1fr);
 }
 
 .btn-group.g1 {
@@ -1044,7 +1029,6 @@ button, input, textarea, select {
   color: var(--mut);
 }
 
-/* Modales unificados */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1159,7 +1143,6 @@ button, input, textarea, select {
   margin: 0 0 6px 2px;
 }
 
-/* Chat con Roi */
 .roi-chat {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1243,7 +1226,6 @@ button, input, textarea, select {
 </head>
 <body>
 <div class="app">
-  <!-- Cabecera con Logo Vivo + Generar área + Instalar + Contacto + Tú -->
   <header class="hd">
     <a class="brand" href="/">
       <svg class="logo-vivo" id="logoVivo" viewBox="0 0 320 340" aria-hidden="true">
@@ -1279,7 +1261,6 @@ button, input, textarea, select {
   <div class="main">
     <div id="map"></div>
 
-    <!-- Buscador y actividad en directo sobre el mapa -->
     <div class="map-top">
       <form class="search-box" id="searchForm">
         <span class="city-tag" id="cityTag" hidden>
@@ -1301,7 +1282,6 @@ button, input, textarea, select {
       </button>
     </div>
 
-    <!-- ROI VIVO: Avatar oficial CitizenVoice flotando en el mapa -->
     <div class="roi-fab-stage" id="roiStage">
       <div class="roi-bubble" id="roiBubble" role="status" aria-live="polite">
         <div class="rb-top">
@@ -1346,7 +1326,6 @@ button, input, textarea, select {
       </div>
     </div>
 
-    <!-- Hoja de decisión única -->
     <section class="sheet" id="sheet">
       <div class="grab" id="grab" aria-label="Mover panel"><i></i></div>
 
@@ -1413,7 +1392,7 @@ button, input, textarea, select {
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" async onload="window.__initLeaflet && window.__initLeaflet()"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer onload="window.__initLeaflet && window.__initLeaflet()"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -1422,6 +1401,15 @@ button, input, textarea, select {
     get: k => { try { return localStorage.getItem(k); } catch { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }
   };
+
+  function safeParse(key, fallback) {
+    try {
+      const v = ls.get(key);
+      return v ? JSON.parse(v) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
 
   const km = (a, b, c, d) => {
     const R = 6371, t = x => x * Math.PI / 180;
@@ -1440,6 +1428,15 @@ button, input, textarea, select {
     cal: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>'
   };
 
+  /* Declaradas arriba para evitar Temporal Dead Zone */
+  let map = null;
+  let layerSites = null;
+  let layerAreas = null;
+  let tapMarker = null;
+  let roiTimer = null;
+  let sheetState = 'half';
+  let loadSeq = 0;
+
   const S = {
     lat: 39.4699,
     lng: -0.3763,
@@ -1450,11 +1447,11 @@ button, input, textarea, select {
     items: [],
     events: [],
     areas: [],
-    customAreas: JSON.parse(ls.get('cv_custom_areas_v92') || '[]'),
-    route: JSON.parse(ls.get('cv_route_v92') || '[]'),
-    stamps: JSON.parse(ls.get('cv_stamps_v92') || '{}'),
-    pts: parseInt(ls.get('cv_pts_v92') || '0', 10),
-    you: JSON.parse(ls.get('cv_you_v92') || '{"name":"Tú","mood":"Explorando"}'),
+    customAreas: safeParse('cv_custom_areas_v93', []),
+    route: safeParse('cv_route_v93', []),
+    stamps: safeParse('cv_stamps_v93', {}),
+    pts: parseInt(ls.get('cv_pts_v93') || '0', 10) || 0,
+    you: safeParse('cv_you_v93', { name: 'Tú', mood: 'Explorando' }),
     roiIdx: 0,
     deferredInstall: null
   };
@@ -1465,11 +1462,11 @@ button, input, textarea, select {
   });
 
   function saveState() {
-    ls.set('cv_custom_areas_v92', JSON.stringify(S.customAreas));
-    ls.set('cv_route_v92', JSON.stringify(S.route));
-    ls.set('cv_stamps_v92', JSON.stringify(S.stamps));
-    ls.set('cv_pts_v92', String(S.pts));
-    ls.set('cv_you_v92', JSON.stringify(S.you));
+    ls.set('cv_custom_areas_v93', JSON.stringify(S.customAreas));
+    ls.set('cv_route_v93', JSON.stringify(S.route));
+    ls.set('cv_stamps_v93', JSON.stringify(S.stamps));
+    ls.set('cv_pts_v93', String(S.pts));
+    ls.set('cv_you_v93', JSON.stringify(S.you));
     $('ptsLabel').textContent = `${S.you.name} · ${S.pts} XP`;
   }
 
@@ -1482,10 +1479,6 @@ button, input, textarea, select {
     });
   }
 
-  /* =========================================================
-     CONTROLADOR DE ROI VIVO (7 estados + posiciones seguras)
-     ========================================================= */
-  let roiTimer = null;
   function setRoiState(state) {
     $('roiWrap').dataset.state = state || 'idle';
   }
@@ -1509,9 +1502,7 @@ button, input, textarea, select {
     }
 
     clearTimeout(roiTimer);
-    roiTimer = setTimeout(() => {
-      setRoiState('idle');
-    }, 5200);
+    roiTimer = setTimeout(() => setRoiState('idle'), 5200);
   }
 
   $('roiClose').onclick = () => {
@@ -1568,8 +1559,6 @@ button, input, textarea, select {
     }
   });
 
-  /* Sheet móvil arrastrable + encogimiento seguro de Roi */
-  let sheetState = 'half';
   function setSheet(st) {
     sheetState = st;
     const h = st === 'peek' ? 206 : st === 'half' ? Math.round(innerHeight * 0.50) : Math.round(innerHeight * 0.84);
@@ -1578,9 +1567,37 @@ button, input, textarea, select {
     if (map) setTimeout(() => map.invalidateSize(), 280);
   }
   setSheet('half');
-  $('grab').onclick = () => setSheet(sheetState === 'peek' ? 'half' : sheetState === 'half' ? 'full' : 'peek');
 
-  /* Navegación de 4 pestañas */
+  (() => {
+    const grab = $('grab');
+    let startY = 0, startH = 0, moved = false;
+    grab.addEventListener('pointerdown', e => {
+      startY = e.clientY;
+      startH = $('sheet').getBoundingClientRect().height;
+      moved = false;
+      grab.setPointerCapture(e.pointerId);
+      $('sheet').style.transition = 'none';
+    });
+    grab.addEventListener('pointermove', e => {
+      if (!grab.hasPointerCapture(e.pointerId)) return;
+      const dy = startY - e.clientY;
+      if (Math.abs(dy) > 6) moved = true;
+      const nh = Math.max(180, Math.min(innerHeight * 0.88, startH + dy));
+      document.documentElement.style.setProperty('--sheet-h', Math.round(nh) + 'px');
+    });
+    grab.addEventListener('pointerup', e => {
+      if (!grab.hasPointerCapture(e.pointerId)) return;
+      grab.releasePointerCapture(e.pointerId);
+      $('sheet').style.transition = '';
+      if (!moved) {
+        setSheet(sheetState === 'peek' ? 'half' : sheetState === 'half' ? 'full' : 'peek');
+        return;
+      }
+      const cur = $('sheet').getBoundingClientRect().height / innerHeight;
+      setSheet(cur < 0.34 ? 'peek' : cur < 0.68 ? 'half' : 'full');
+    });
+  })();
+
   function switchTab(t) {
     S.tab = t;
     document.querySelectorAll('#navTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
@@ -1609,7 +1626,6 @@ button, input, textarea, select {
     $('heroSub').textContent = subs[S.tab];
   }
 
-  /* Áreas + Sitios */
   function buildAreas(la, lo, city) {
     const base = [
       { id: 'a1', tag: 'Participación vecinal', title: `Plaza y entorno de ${city}`, desc: 'Valora el estado del espacio público y apoya mejoras del barrio.', dLa: 0.0024, dLo: -0.0028, r: 170 },
@@ -1656,7 +1672,6 @@ button, input, textarea, select {
     ];
   }
 
-  let loadSeq = 0;
   async function loadZone(la, lo, label) {
     const seq = ++loadSeq;
     S.lat = la;
@@ -1770,12 +1785,6 @@ button, input, textarea, select {
     } catch {}
   }
 
-  /* Mapa Leaflet */
-  let map = null;
-  let layerSites = null;
-  let layerAreas = null;
-  let tapMarker = null;
-
   window.__initLeaflet = () => {
     if (map || !window.L) return;
     map = L.map('map', { zoomControl: false, scrollWheelZoom: true }).setView([S.lat, S.lng], 14);
@@ -1815,6 +1824,8 @@ button, input, textarea, select {
 
     drawMap();
   };
+
+  if (window.L) window.__initLeaflet();
 
   function drawAreas() {
     if (!map || !layerAreas) return;
@@ -1898,7 +1909,6 @@ button, input, textarea, select {
     });
   }
 
-  /* Renderizado de decisión única */
   function renderDecisionCard(el, cfg) {
     el.innerHTML = `
       <div class="step-flow">
@@ -2102,9 +2112,6 @@ button, input, textarea, select {
     });
   }
 
-  /* =========================================================
-     MODALES: Generar Área, Instalar, Contacto, Tú, Valorar
-     ========================================================= */
   function createModal(html) {
     const old = document.querySelector('.modal-backdrop');
     if (old) old.remove();
@@ -2118,7 +2125,6 @@ button, input, textarea, select {
     return m;
   }
 
-  /* 1. Botón Generar Área */
   function openGenAreaModal(la, lo) {
     const center = map ? map.getCenter() : { lat: la, lng: lo };
     roiSay('Vamos a dibujar un área nueva justo en este punto del mapa.', 'escucha');
@@ -2206,7 +2212,6 @@ button, input, textarea, select {
   }
   $('btnGenArea').onclick = () => openGenAreaModal(S.lat, S.lng);
 
-  /* 2. Botón Instalar */
   $('btnInstall').onclick = async () => {
     if (S.deferredInstall) {
       S.deferredInstall.prompt();
@@ -2240,7 +2245,6 @@ button, input, textarea, select {
     m.querySelector('#instOk').onclick = () => m.remove();
   };
 
-  /* 3. Botón Contacto */
   $('btnContact').onclick = () => {
     const m = createModal(`
       <div class="modal-head">
@@ -2274,7 +2278,6 @@ button, input, textarea, select {
     };
   };
 
-  /* 4. Avatar Tú (distinto de Roi, con nombre y ánimo) */
   $('btnYou').onclick = () => {
     const m = createModal(`
       <div class="modal-head">
@@ -2308,7 +2311,6 @@ button, input, textarea, select {
     };
   };
 
-  /* 5. Valoración con caritas */
   function faceSvg(idx) {
     const colors = ['#E05A54', '#E88E3C', '#DFC048', '#78B856', '#1F7A4D'];
     const mouths = [
@@ -2420,7 +2422,6 @@ button, input, textarea, select {
     };
   }
 
-  /* 6. Modal de Área Activa (comprueba distancia real para Check) */
   function openAreaModal(ar) {
     const m = createModal(`
       <div class="modal-head">
@@ -2472,7 +2473,6 @@ button, input, textarea, select {
     };
   }
 
-  /* Buscador y GPS */
   $('clearCity').onclick = () => {
     $('cityTag').hidden = true;
     $('qInput').value = '';
@@ -2531,7 +2531,6 @@ button, input, textarea, select {
     }
   };
 
-  /* Chat con Roi */
   $('chatForm').onsubmit = e => {
     e.preventDefault();
     const inp = $('chatInput');
@@ -2552,7 +2551,6 @@ button, input, textarea, select {
     }, 650);
   };
 
-  /* Arranque */
   saveState();
   $('cityTag').hidden = false;
   $('cityTagTxt').textContent = S.city;
