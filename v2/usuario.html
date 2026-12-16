@@ -1,10 +1,21 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CitizenVoice — Tu área</title><link rel="stylesheet" href="assets/app.css"><script src="assets/config.js"></script><script src="assets/api.js"></script></head>
+<title>CitizenVoice — Tu área</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/config.js"></script><script src="assets/api.js"></script><script src="assets/data.js"></script></head>
 <body><div class="wrap">
 <header><a class="brand" href="index.html"><img src="assets/logo.svg" alt="">Citizen<span>Voice</span></a><a class="pill" href="mapa.html">Ver mapa</a></header>
 <p class="eyebrow" style="margin-top:42px">Usuario · comercio · ayuntamiento · agente IA</p>
 <h1>Dar vida hoy, <em>sin complicarte.</em></h1>
-<p class="lead">Configura rápido en 3 pasos. Después actualiza con botones de un toque: aviso, actividad, estado, pregunta o recompensa.</p>
+<p class="lead">Cuéntaselo a la IA o configúralo en 3 pasos. Después actualiza con botones de un toque: aviso, actividad, estado, pregunta, recompensa o CHECK.</p>
+
+<section>
+<p class="eyebrow">Configúralo con IA</p><h2>Dilo en una frase.</h2>
+<p class="lead">Ejemplo: “Panadería en el barrio, 2x1 en café por las mañanas, muro vecinal y CHECK de cola”. Rellenamos el formulario localmente para que lo revises; nada se publica sin tu confirmación.</p>
+<label>Describe tu sitio o parada</label>
+<textarea id="aiText" rows="3" placeholder="Mercado municipal con agenda de talleres, ruta de sellos, pregunta vecinal y CHECK de llegada"></textarea>
+<div class="actions" style="margin-top:14px"><button class="btn dark" id="aiFill">Rellenar con IA</button><button class="btn" id="aiExample">Ver ejemplo</button></div>
+<p id="aiMsg" class="lead" style="font-size:16px">La IA propone, tú revisas y guardas. Lo que no cuentes quedará en blanco, sin inventar.</p>
+</section>
 
 <section id="crear"><p class="eyebrow">Paso 1</p><h2>Dónde y qué es.</h2>
 <label>Nombre del área</label><input id="name" placeholder="Mercado del barrio">
@@ -13,21 +24,38 @@
 <div class="actions" style="margin-top:16px"><button class="btn" id="locate">Usar mi ubicación</button><a class="btn" href="mapa.html">Elegir en el mapa</a></div>
 <p id="coords" class="lead" style="font-size:16px">Ubicación pendiente.</p></section>
 
-<section><p class="eyebrow">Paso 2</p><h2>Qué vida tiene.</h2><p class="lead">Encendemos solo lo que produce una acción hoy.</p>
+<section><p class="eyebrow">Paso 2</p><h2>Qué vida tiene.</h2><p class="lead">9 funciones limpias. Encendemos solo lo que produce una acción hoy.</p>
 <div class="funcs" id="funcs">
-<button class="func on" data-f="informacion"><span>Información<small>Info / escaparate / web</small></span><span class="toggle"></span></button>
-<button class="func on" data-f="agenda"><span>Agenda<small>Plan / actividades</small></span><span class="toggle"></span></button>
-<button class="func on" data-f="avisos"><span>Avisos<small>Aviso / incidencia</small></span><span class="toggle"></span></button>
-<button class="func on" data-f="muro"><span>Muro<small>Solo estando allí</small></span><span class="toggle"></span></button>
-<button class="func on" data-f="pregunta"><span>Pregunta<small>Voz / votación</small></span><span class="toggle"></span></button>
-<button class="func on" data-f="gana"><span>Gana<small>Promo / reto / check-in / ruleta</small></span><span class="toggle"></span></button>
+<button class="func on" data-f="informacion"><span>Información<small>Ficha viva / escaparate / web</small></span><span class="toggle"></span></button>
+<button class="func on" data-f="agenda"><span>Agenda<small>Planes y actividades</small></span><span class="toggle"></span></button>
+<button class="func on" data-f="avisos"><span>Avisos<small>Aviso / incidencia con caducidad</small></span><span class="toggle"></span></button>
+<button class="func on" data-f="muro"><span>Muro<small>Conversación estando allí</small></span><span class="toggle"></span></button>
+<button class="func on" data-f="pregunta"><span>Pregunta<small>Voz / caritas / votación</small></span><span class="toggle"></span></button>
+<button class="func on" data-f="gana"><span>Gana<small>Promo / reto / sello / ruleta</small></span><span class="toggle"></span></button>
 <button class="func" data-f="reserva"><span>Reserva<small>Turno / acceso / pago</small></span><span class="toggle"></span></button>
 <button class="func on" data-f="ruta"><span>Ruta<small>Parada y progreso</small></span><span class="toggle"></span></button>
-</div></section>
+<button class="func on" data-f="check"><span>CHECK<small>Presencia y estado en sitio/parada</small></span><span class="toggle"></span></button>
+</div>
+
+<div class="card" style="margin-top:16px" id="checkModes">
+<h3>Modos CHECK permitidos</h3>
+<p>Persona: temporal, anónimo y zona aproximada. Servicio autorizado: posición precisa solo si la publica la entidad/conductor autorizado, caducidad corta y sin datos personales del conductor.</p>
+<div class="funcs" id="checkFunc">
+<button class="func on" data-check-mode="estoy-aqui"><span>✓ Estoy aquí<small>Presencia suave</small></span><span class="toggle"></span></button>
+<button class="func on" data-check-mode="esperando"><span>◷ Estoy esperando<small>Parada / turno</small></span><span class="toggle"></span></button>
+<button class="func on" data-check-mode="estado"><span>● Confirmo estado<small>Abierto / cola / llegada</small></span><span class="toggle"></span></button>
+<button class="func" data-check-mode="servicio"><span>🚌 Soy el servicio<small>Solo autorizado</small></span><span class="toggle"></span></button>
+</div>
+<label>Caducidad del CHECK</label>
+<select id="checkTtl"><option value="15">15 minutos</option><option value="30" selected>30 minutos</option><option value="60">60 minutos</option></select>
+</div>
+</section>
 
 <section><p class="eyebrow">Paso 3</p><h2>Acción principal y salida.</h2>
-<label>Acción que manda en la tarjeta</label><select id="action"><option>Ver ahora</option><option>Participar</option><option>Ganar sello</option><option>Reservar</option><option>Seguir avisos</option><option>Solo informar</option></select>
-<label>Qué ocurre aquí, en una frase</label><textarea id="text" rows="3" placeholder="Mercado abierto, ruta de sellos y pregunta vecinal cada semana."></textarea>
+<label>Acción que manda en la tarjeta</label>
+<select id="action"><option>Ver ahora</option><option>Participar</option><option>Ganar sello</option><option>Reservar</option><option>Seguir avisos</option><option>CHECK: Estoy aquí</option><option>Solo informar</option></select>
+<label>Qué ocurre aquí, en una frase</label>
+<textarea id="text" rows="3" placeholder="Mercado abierto, ruta de sellos, pregunta vecinal y CHECK de llegada."></textarea>
 <div class="actions" style="margin-top:16px"><button class="btn dark" id="propose">Enviar a revisión</button><button class="btn" id="draft">Guardar borrador</button></div>
 <p id="msg" class="lead" style="font-size:16px">Sin registro nace pendiente de revisión. Registrado/agente autorizado publica con confirmación.</p></section>
 
@@ -36,21 +64,99 @@
 <button class="func"><span>📣 Publicar aviso<small>Caduca solo</small></span><span class="toggle"></span></button>
 <button class="func"><span>🗓️ Añadir actividad<small>Salta cuando toca</small></span><span class="toggle"></span></button>
 <button class="func"><span>● Cambiar estado<small>Abierto, cola, cierre</small></span><span class="toggle"></span></button>
+<button class="func"><span>✓ CHECK ahora<small>Estoy aquí / ha llegado</small></span><span class="toggle"></span></button>
 <button class="func"><span>🏅 Activar recompensa<small>Sello, promo o reto</small></span><span class="toggle"></span></button>
+<button class="func"><span>🗳️ Lanzar pregunta<small>Respuesta visible</small></span><span class="toggle"></span></button>
 </div>
-<div class="note" style="margin-top:22px"><p>Check-in suave estando allí. <span>QR/NFC para canjear, reservar, pagar o entrar.</span></p></div>
+<div class="note" style="margin-top:22px"><p>CHECK suave estando allí. <span>QR/NFC para canjear, reservar, pagar o entrar. Servicio preciso solo autorizado.</span></p></div>
 </section>
 </div>
 <script>
 let lat=CV_CONFIG.center[0],lng=CV_CONFIG.center[1];
-document.querySelectorAll('#funcs .func').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
-locate.onclick=()=>navigator.geolocation?.getCurrentPosition(p=>{lat=p.coords.latitude;lng=p.coords.longitude;coords.textContent=`Ubicación lista: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;},()=>coords.textContent='No he podido leer tu ubicación.');
-draft.onclick=()=>{localStorage.setItem('cv_area_draft',JSON.stringify({name:name.value,kind:kind.value,radius:radius.value,action:action.value,text:text.value,lat,lng,functions:[...document.querySelectorAll('#funcs .func.on')].map(x=>x.dataset.f)}));msg.textContent='Borrador guardado en este dispositivo.'};
-propose.onclick=async()=>{
-  const functions=[...document.querySelectorAll('#funcs .func.on')].map(x=>x.dataset.f);
-  const texto=`${name.value||'Nueva área'} (${kind.value}, radio ${radius.value} m). Funciones: ${functions.join(', ')}. Acción principal: ${action.value}. ${text.value}`;
-  msg.textContent='Enviando a revisión…';
-  try{const r=await CV_API.proposeArea({texto,lat,lng,city:CV_CONFIG.city,tareas:['Revisar funciones','Confirmar responsable','Generar QR/NFC']});msg.textContent='Recibida y pendiente de revisión. '+(r.id?('ID '+r.id):'');}
-  catch(e){msg.textContent='No se ha podido enviar desde aquí. Revisa apiBase/CORS o entra desde citizenvoice.es.';}
+const $=id=>document.getElementById(id);
+document.querySelectorAll('#funcs .func,#checkFunc .func').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
+$('locate').onclick=()=>navigator.geolocation?.getCurrentPosition(
+  p=>{lat=p.coords.latitude;lng=p.coords.longitude;$('coords').textContent=`Ubicación lista: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;},
+  ()=>$('coords').textContent='No he podido leer tu ubicación.');
+
+function setFunctions(list){
+  document.querySelectorAll('#funcs .func').forEach(b=>b.classList.toggle('on',list.includes(b.dataset.f)));
+}
+function parseDescription(raw){
+  const s=raw.toLowerCase();
+  const has=(...words)=>words.some(w=>s.includes(w));
+  let kind='Comercio';
+  if(has('ayuntamiento','plaza del ayuntamiento','municipal','participación vecinal','participacion vecinal'))kind='Ayuntamiento';
+  else if(has('parada','bus','autobús','autobus','metro','tram','transporte'))kind='Transporte';
+  else if(has('museo','biblioteca','teatro','concierto','cultura','palau'))kind='Cultura';
+  else if(has('panadería','panaderia','café','cafe','restaurante','bar ','gastronomía','gastronomia'))kind='Gastronomía';
+  else if(has('parque','ocio','taller','familia','peques'))kind='Ocio';
+
+  const functions=new Set(['informacion','check']);
+  if(has('agenda','actividad','taller','concierto','plan','programa'))functions.add('agenda');
+  if(has('aviso','incidencia','cierre','obra'))functions.add('avisos');
+  if(has('muro','mensajes','conversación','conversacion'))functions.add('muro');
+  if(has('pregunta','encuesta','votación','votacion','opinar','participa'))functions.add('pregunta');
+  if(has('promo','oferta','2x1','sello','reto','premio','ruleta','descuento'))functions.add('gana');
+  if(has('reserva','turno','cita','entrada','acceso','pago','bizum'))functions.add('reserva');
+  if(has('ruta','parada','pasaporte','recorrido'))functions.add('ruta');
+
+  let action='Ver ahora';
+  if(functions.has('gana'))action='Ganar sello';
+  else if(functions.has('pregunta'))action='Participar';
+  else if(functions.has('reserva'))action='Reservar';
+  else if(kind==='Transporte')action='CHECK: Estoy aquí';
+
+  let name='';
+  const quoted=raw.match(/[“"]([^”"]{3,60})[”"]/);
+  if(quoted)name=quoted[1];
+  else{
+    const m=raw.match(/^(?:quiero|crea|crear|un|una)?\s*([^,.]{3,55}?)(?:\s+con\s+|\s+en\s+|\s+para\s+|$)/i);
+    if(m)name=m[1].trim().replace(/^(un|una)\s+/i,'');
+    name=name?name.charAt(0).toUpperCase()+name.slice(1):'';
+  }
+  return {name,kind,functions:[...functions],action,text:raw.trim()};
+}
+$('aiExample').onclick=()=>{
+  $('aiText').value='Panadería del barrio con 2x1 en café por las mañanas, muro vecinal, pregunta de la semana y CHECK de cola';
+  $('aiFill').click();
+};
+$('aiFill').onclick=()=>{
+  const raw=$('aiText').value.trim();
+  if(!raw){$('aiMsg').textContent='Cuéntame el sitio en una frase y te relleno el formulario.';return;}
+  const p=parseDescription(raw);
+  if(p.name)$('name').value=p.name;
+  $('kind').value=p.kind;
+  $('action').value=p.action;
+  $('text').value=p.text;
+  setFunctions(p.functions);
+  document.querySelector('[data-check-mode="servicio"]')?.classList.toggle('on',p.kind==='Transporte');
+  $('aiMsg').textContent=`Propuesta lista para revisar: ${p.kind}, funciones ${p.functions.join(', ')} y acción “${p.action}”. Nada publicado todavía.`;
+  document.getElementById('crear').scrollIntoView({behavior:'smooth'});
+};
+
+function collect(){
+  return {
+    name:$('name').value,kind:$('kind').value,radius:$('radius').value,action:$('action').value,
+    text:$('text').value,lat,lng,
+    functions:[...document.querySelectorAll('#funcs .func.on')].map(x=>x.dataset.f),
+    checkModes:[...document.querySelectorAll('#checkFunc .func.on')].map(x=>x.dataset.checkMode),
+    checkTtlMinutes:Number($('checkTtl').value)
+  };
+}
+$('draft').onclick=()=>{
+  localStorage.setItem('cv_area_draft',JSON.stringify(collect()));
+  $('msg').textContent='Borrador guardado en este dispositivo.';
+};
+$('propose').onclick=async()=>{
+  const d=collect();
+  const texto=`${d.name||'Nueva área'} (${d.kind}, radio ${d.radius} m). Funciones: ${d.functions.join(', ')}. CHECK modos: ${d.checkModes.join(', ')}; caducidad ${d.checkTtlMinutes} min. Acción principal: ${d.action}. ${d.text}`;
+  $('msg').textContent='Enviando a revisión…';
+  try{
+    const r=await CV_API.proposeArea({texto,lat,lng,city:CV_CONFIG.city,tareas:['Revisar funciones y CHECK','Confirmar responsable','Generar QR/NFC']});
+    $('msg').textContent='Recibida y pendiente de revisión. '+(r.id?('ID '+r.id):'');
+  }catch(e){
+    $('msg').textContent='No se ha podido enviar desde aquí. Revisa apiBase/CORS o entra desde citizenvoice.es.';
+  }
 };
 </script></body></html>

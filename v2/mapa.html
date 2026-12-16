@@ -1,71 +1,282 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CitizenVoice — Áreas vivas cerca de ti</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="assets/app.css"><script src="assets/config.js"></script><script src="assets/api.js"></script></head>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/config.js"></script><script src="assets/api.js"></script><script src="assets/data.js"></script></head>
 <body><div class="map-shell">
 <div class="map-top">
-  <div class="map-row"><button class="avatar" id="avatar" aria-label="Avatar y ánimo">😊</button><div class="search" id="place">📍 València · tu zona ahora</div><button class="near" id="near">Cerca de mí</button></div>
-  <div class="cats" id="cats"><button class="cat on">Todo</button><button class="cat">Comercio</button><button class="cat">Cultura</button><button class="cat">Ocio</button><button class="cat">Transporte</button><button class="cat">Ayuntamiento</button></div>
+  <div class="map-row">
+    <button class="avatar" id="avatar" aria-label="Avatar y estado de ánimo">😊</button>
+    <div class="search" id="place">📍 València · tu zona ahora</div>
+    <button class="near" id="near">Cerca de mí</button>
+  </div>
+  <div class="cats" id="cats">
+    <button class="cat on" data-cat="Todo">Todo</button><button class="cat" data-cat="Gastronomía">Gastronomía</button>
+    <button class="cat" data-cat="Ocio">Ocio</button><button class="cat" data-cat="Transporte">Transporte</button>
+    <button class="cat" data-cat="Comercio">Comercio</button><button class="cat" data-cat="Cultura">Cultura</button>
+  </div>
 </div>
-<div style="position:relative;min-height:0"><div id="map"></div>
-<article class="sheet" id="sheet"><p class="eyebrow" id="sheetType">Ahora cerca</p><h2 id="sheetTitle">Buscando vida cerca de ti…</h2><p id="sheetText">Toca el mapa para mover tu zona. El listado amplio de ciudad vive en Quiero ir.</p>
-<div class="actions"><button class="btn dark" id="check">✓ Estoy aquí</button><button class="btn" id="save">Quiero ir</button></div></article>
+
+<main class="map-main">
+  <div class="map-wrap"><div id="map" aria-label="Mapa vivo CitizenVoice"></div></div>
+  <aside class="side-list" id="sideList">
+    <div class="side-head">
+      <p class="eyebrow" id="layerEyebrow">Ahora cerca</p>
+      <h2 id="listTitle">Cargando vida cerca…</h2>
+      <p id="listSub">Toca el mapa para mover tu zona. Las tarjetas se ordenan por actividad y cercanía.</p>
+    </div>
+
+    <section class="roi" aria-label="Pídele un plan a Roi">
+      <p class="eyebrow">Pídele un plan a Roi</p>
+      <div class="roi-row">
+        <input id="roiText" placeholder="Con peques, gratis y cerca">
+        <button class="small-btn dark" id="roiBtn">Crear plan</button>
+      </div>
+      <div class="roi-result" id="roiResult">Roi usa el endpoint existente si responde; si no, recomienda con los datos reales cargados en esta zona.</div>
+    </section>
+
+    <div id="cards"></div>
+  </aside>
+</main>
+
+<nav class="bottom">
+  <button class="nav" data-layer="ahora">Ahora <span id="cAhora" hidden></span></button>
+  <button class="nav" data-layer="gana">Gana <span id="cGana" hidden></span></button>
+  <button class="nav" data-layer="participa">Participa <span id="cParticipa" hidden></span></button>
+  <button class="nav" data-layer="quiero">Quiero ir <span id="cQuiero" hidden></span></button>
+</nav>
 </div>
-<nav class="bottom"><button class="nav on" data-layer="ahora">Ahora <span id="cAhora">·</span></button><button class="nav" data-layer="gana">Gana <span id="cGana">·</span></button><button class="nav" data-layer="participa">Participa <span id="cParticipa">·</span></button><button class="nav" data-layer="quiero">Quiero ir <span id="cQuiero">·</span></button></nav>
-</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const cfg=window.CV_CONFIG, qs=new URLSearchParams(location.search);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let center=[parseFloat(qs.get('lat'))||cfg.center[0], parseFloat(qs.get('lng'))||cfg.center[1]];
-let layer=location.hash.replace('#','')||'ahora', selected=null, markers=[];
+let layer=['ahora','gana','participa','quiero'].includes(location.hash.slice(1))?location.hash.slice(1):'ahora';
+let category='Todo', items=[], markers=new Map(), selectedId=null, radiusCircle=null, loadSeq=0;
+const saved=new Set(JSON.parse(localStorage.getItem('cv_quiero_ir')||'[]'));
+const checks=JSON.parse(localStorage.getItem('cv_checks')||'{}');
+const ratings=JSON.parse(localStorage.getItem('cv_ratings')||'{}');
+
 const map=L.map('map',{zoomControl:false}).setView(center,15);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
 const proximity=L.circle(center,{radius:cfg.proximityMeters,color:'#1f7a4d',weight:2,dashArray:'6 8',fillColor:'#1f7a4d',fillOpacity:.05}).addTo(map);
 const me=L.circleMarker(center,{radius:11,color:'#fff',weight:3,fillColor:'#111512',fillOpacity:1}).addTo(map);
-let radiusCircle=null;
-const iconFor=a=>{const f=(a.functions||[]).join(' '); if(/reto|promo|ruleta|gana/.test(f))return'🏅'; if(/voz|vota|muro|pregunta/.test(f))return'🗳️'; if(/plan|agenda/.test(f))return'🗓️'; if(/aviso/.test(f))return'📣'; return'●'};
-const layerFor=a=>{const f=(a.functions||[]).join(' '); const out=['ahora']; if(/reto|promo|ruleta|gana/.test(f))out.push('gana'); if(/voz|vota|muro|pregunta|aviso/.test(f))out.push('participa'); out.push('quiero'); return out};
-function showArea(a){
-  selected=a;
-  document.getElementById('sheetType').textContent=(a.kind||'Área viva')+' · '+(a.functions?.length?a.functions.join(' · '):'actividad cerca');
-  document.getElementById('sheetTitle').textContent=a.name||a.title||'Área CitizenVoice';
-  document.getElementById('sheetText').textContent=a.description||'Entra, participa o guárdala en Quiero ir.';
-  if(radiusCircle) radiusCircle.remove();
-  if(a.lat&&a.lng) radiusCircle=L.circle([a.lat,a.lng],{radius:a.radius_m||150,color:'#1f7a4d',weight:2,fillColor:'#1f7a4d',fillOpacity:.08}).addTo(map);
+
+const iconFor=i=>{
+  if(i.functions.includes('check')&&i.category==='Transporte')return'🚌';
+  if(i.functions.includes('gana'))return'🏅';
+  if(i.functions.includes('agenda'))return'🗓️';
+  if(i.functions.some(f=>['pregunta','muro','avisos'].includes(f)))return'🗳️';
+  if(i.functions.includes('check'))return'✓';
+  return'●';
+};
+const functionLabel={informacion:'Información',agenda:'Agenda',avisos:'Avisos',muro:'Muro',pregunta:'Pregunta',gana:'Gana',reserva:'Reserva',ruta:'Ruta',check:'CHECK'};
+const visibleItems=()=>items.filter(i=>i.layers.includes(layer)&&(category==='Todo'||i.category===category)).slice(0,cfg.maxCards||80);
+
+function setBadge(id,n){const el=document.getElementById(id);el.hidden=!n;el.textContent=n||'';}
+function updateCounts(){
+  const base=items.filter(i=>category==='Todo'||i.category===category);
+  setBadge('cAhora',base.filter(i=>i.layers.includes('ahora')).length);
+  setBadge('cGana',base.filter(i=>i.layers.includes('gana')).length);
+  setBadge('cParticipa',base.filter(i=>i.layers.includes('participa')).length);
+  setBadge('cQuiero',base.filter(i=>i.layers.includes('quiero')).length);
+  document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.layer===layer));
 }
-function draw(areas){
-  markers.forEach(m=>m.remove()); markers=[];
-  const counts={ahora:0,gana:0,participa:0,quiero:0};
-  areas.forEach(a=>{
-    if(!a.lat||!a.lng)return;
-    const layers=layerFor(a); layers.forEach(l=>counts[l]++);
-    if(!layers.includes(layer))return;
-    const html=`<div class="cv-pin ${a.functions?.length?'live':''}"><i></i>${iconFor(a)} ${a.name||a.title||'Área'}</div>`;
-    const m=L.marker([a.lat,a.lng],{icon:L.divIcon({className:'',html,iconSize:null})}).addTo(map).on('click',()=>showArea(a));
-    markers.push(m);
+
+function checkButtons(item){
+  if(!item.functions.includes('check')) return '';
+  const transport=item.category==='Transporte';
+  const labels=transport?['✓ Estoy aquí','◷ Estoy esperando','🚌 Ha llegado','● Hay cola']:['✓ Estoy aquí','● Está abierto','◷ Hay cola','✓ Confirmo estado'];
+  const savedCheck=checks[item.id];
+  const status=savedCheck?`CHECK: ${esc(savedCheck.label)} · ${new Date(savedCheck.at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})} · caduca en 30 min`:'';
+  return `<div class="check-grid">${labels.map(l=>`<button class="small-btn" data-check="${esc(l)}" data-id="${esc(item.id)}">${esc(l)}</button>`).join('')}</div>
+  <div class="check-status ${status?'show':''}" id="check-${CSS.escape(item.id)}">${status}</div>`;
+}
+
+function cardHtml(item){
+  const tags=[...item.functions.map(f=>functionLabel[f]||f),...item.notes].slice(0,5);
+  const meta=[item.category,item.distanceLabel,item.dateLabel,item.place].filter(Boolean).join(' · ');
+  const faces=['😍','😊','😐','🙁','😖'].map((f,idx)=>`<button class="face ${ratings[item.id]===idx?'on':''}" data-rate="${idx}" data-id="${esc(item.id)}" aria-label="Valorar ${idx+1}">${f}</button>`).join('');
+  return `<article class="place-card ${item.id===selectedId?'sel':''}" id="card-${CSS.escape(item.id)}" data-card="${esc(item.id)}" tabindex="0">
+    <div class="place-top"><div><div class="meta">${esc(meta)}</div><h3>${esc(item.name)}</h3></div><div class="meta">${esc(iconFor(item))}</div></div>
+    ${item.description?`<p>${esc(item.description.slice(0,220))}</p>`:''}
+    <div class="tags">${tags.map(t=>`<span class="tag ${t==='CHECK'?'':'grey'}">${esc(t)}</span>`).join('')}</div>
+    <div class="card-actions">
+      <button class="small-btn dark" data-action="here" data-id="${esc(item.id)}">Estoy aquí</button>
+      <button class="small-btn ${saved.has(item.id)?'done':''}" data-action="save" data-id="${esc(item.id)}">${saved.has(item.id)?'✓ Quiero ir':'Quiero ir'}</button>
+      <button class="small-btn" data-action="share" data-id="${esc(item.id)}">Compartir</button>
+    </div>
+    ${checkButtons(item)}
+    <div class="faces" aria-label="Valorar con caritas">${faces}</div>
+  </article>`;
+}
+
+function renderCards(){
+  const list=visibleItems();
+  const titles={ahora:'Ahora cerca de ti',gana:'Gana cerca de ti',participa:'Participa cerca de ti',quiero:'Quiero ir'};
+  layerEyebrow.textContent=titles[layer];
+  listTitle.textContent=list.length?`${list.length} ${list.length===1?'lugar vivo':'lugares vivos'}`:'Nada activo en esta vista';
+  listSub.textContent=list.length?'Ordenado por actividad y cercanía. Toca una tarjeta o un pin para sincronizarlos.':'Prueba otra capa, categoría o toca otro punto del mapa.';
+  cards.innerHTML=list.length?list.map(cardHtml).join(''):'<div class="empty">No inventamos actividad. Cuando la API declare funciones reales, aparecerán aquí y en los contadores.</div>';
+  bindCards();
+}
+
+function clearMarkers(){markers.forEach(m=>m.remove());markers.clear();}
+function drawPins(){
+  clearMarkers();
+  const list=visibleItems().filter(i=>i.lat&&i.lng);
+  const zoom=map.getZoom();
+  // Agrupación simple por celda cuando hay densidad o estamos lejos.
+  if(zoom<14 || list.length>(cfg.maxPins||60)){
+    const cells=new Map();
+    list.forEach(i=>{
+      const key=`${Math.round(i.lat*80)}|${Math.round(i.lng*80)}`;
+      if(!cells.has(key))cells.set(key,[]);
+      cells.get(key).push(i);
+    });
+    cells.forEach(group=>{
+      if(group.length===1){addPin(group[0]);return;}
+      const lat=group.reduce((a,i)=>a+i.lat,0)/group.length;
+      const lng=group.reduce((a,i)=>a+i.lng,0)/group.length;
+      const m=L.marker([lat,lng],{icon:L.divIcon({className:'',html:`<div class="cluster-pin">${group.length}</div>`,iconSize:[48,48],iconAnchor:[24,24]})})
+        .addTo(map).on('click',()=>map.setView([lat,lng],Math.min(17,zoom+2)));
+      markers.set('cluster-'+lat+'-'+lng,m);
+    });
+    return;
+  }
+  list.slice(0,cfg.maxPins||60).forEach(addPin);
+}
+function addPin(item){
+  const short=item.name.length>28?item.name.slice(0,27)+'…':item.name;
+  const html=`<div class="cv-pin ${item.functions.length?'live':''}"><i></i>${iconFor(item)} ${esc(short)}</div>`;
+  const m=L.marker([item.lat,item.lng],{icon:L.divIcon({className:'',html,iconSize:null})})
+    .addTo(map).on('click',()=>selectItem(item.id,true));
+  markers.set(item.id,m);
+}
+function selectItem(id,scroll=false){
+  selectedId=id;
+  const item=items.find(i=>i.id===id);
+  document.querySelectorAll('.place-card').forEach(c=>c.classList.toggle('sel',c.dataset.card===id));
+  if(radiusCircle)radiusCircle.remove();
+  if(item?.lat&&item?.lng){
+    radiusCircle=L.circle([item.lat,item.lng],{radius:item.radius_m||150,color:'#1f7a4d',weight:2,fillColor:'#1f7a4d',fillOpacity:.08}).addTo(map);
+  }
+  if(scroll)document.getElementById('card-'+CSS.escape(id))?.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function bindCards(){
+  document.querySelectorAll('[data-card]').forEach(card=>{
+    card.onclick=e=>{if(!e.target.closest('button'))selectItem(card.dataset.card,false);};
   });
-  cAhora.textContent=counts.ahora||'·'; cGana.textContent=counts.gana||'·'; cParticipa.textContent=counts.participa||'·'; cQuiero.textContent=counts.quiero||'·';
-  if(areas[0]) showArea(areas[0]);
+  document.querySelectorAll('[data-action]').forEach(btn=>btn.onclick=async e=>{
+    e.stopPropagation();
+    const item=items.find(i=>i.id===btn.dataset.id); if(!item)return;
+    selectItem(item.id,false);
+    if(btn.dataset.action==='here'){doCheck(item,'✓ Estoy aquí');}
+    if(btn.dataset.action==='save'){
+      saved.has(item.id)?saved.delete(item.id):saved.add(item.id);
+      localStorage.setItem('cv_quiero_ir',JSON.stringify([...saved])); renderCards(); selectItem(item.id,false);
+    }
+    if(btn.dataset.action==='share'){
+      const text=`${item.name} · ${item.category}${item.distanceLabel?' · '+item.distanceLabel:''} en CitizenVoice`;
+      try{ if(navigator.share)await navigator.share({title:item.name,text,url:location.href});
+           else {await navigator.clipboard.writeText(text+' '+location.href); btn.textContent='✓ Copiado';} }catch(err){}
+    }
+  });
+  document.querySelectorAll('[data-check]').forEach(btn=>btn.onclick=e=>{
+    e.stopPropagation();
+    const item=items.find(i=>i.id===btn.dataset.id); if(item)doCheck(item,btn.dataset.check);
+  });
+  document.querySelectorAll('[data-rate]').forEach(btn=>btn.onclick=e=>{
+    e.stopPropagation();
+    ratings[btn.dataset.id]=Number(btn.dataset.rate);
+    localStorage.setItem('cv_ratings',JSON.stringify(ratings)); renderCards(); selectItem(btn.dataset.id,false);
+  });
 }
+function doCheck(item,label){
+  checks[item.id]={label,at:Date.now(),expires:Date.now()+30*60*1000,mode:'persona-zona-aproximada'};
+  localStorage.setItem('cv_checks',JSON.stringify(checks));
+  renderCards(); selectItem(item.id,false);
+}
+
 async function load(){
+  const seq=++loadSeq;
+  listTitle.textContent='Cargando vida cerca…';
   try{
-    const [areasRes,eventsRes]=await Promise.allSettled([
-      CV_API.areas(center[0],center[1],5),
-      CV_API.events(cfg.city,center[0],center[1])
-    ]);
-    const areas=areasRes.status==='fulfilled'?(areasRes.value.areas||[]):[];
-    const events=eventsRes.status==='fulfilled'?(eventsRes.value.events||eventsRes.value.items||[]):[];
-    draw([...areas,...events]);
-    if(!areas.length&&!events.length) sheetText.textContent='Sin actividad devuelta por la API en esta zona todavía.';
-  }catch(e){ sheetText.textContent='No he podido leer la API existente desde aquí. Revisa apiBase/CORS en assets/config.js.'; }
+    const result=await CV_DATA.loadNearby(center,cfg.city);
+    if(seq!==loadSeq)return;
+    items=result.items;
+    updateCounts(); renderCards(); drawPins();
+    const first=visibleItems()[0]; if(first)selectItem(first.id,false);
+    if(result.coverage?.level) listSub.textContent=`Cobertura ${result.coverage.level}. Ordenado por actividad y cercanía.`;
+  }catch(e){
+    if(seq!==loadSeq)return;
+    items=[]; updateCounts(); renderCards(); drawPins();
+    listSub.textContent='No he podido leer las APIs existentes desde aquí. Dentro de citizenvoice.es usan el mismo dominio.';
+  }
 }
-map.on('click',e=>{center=[e.latlng.lat,e.latlng.lng];proximity.setLatLng(center);me.setLatLng(center);place.textContent='📍 Zona elegida en el mapa';load();});
-document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav').forEach(x=>x.classList.remove('on'));b.classList.add('on');layer=b.dataset.layer;load();});
-document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{document.querySelectorAll('.cat').forEach(x=>x.classList.remove('on'));b.classList.add('on');});
-near.onclick=()=>navigator.geolocation?.getCurrentPosition(p=>{center=[p.coords.latitude,p.coords.longitude];map.setView(center,16);proximity.setLatLng(center);me.setLatLng(center);place.textContent='📍 Cerca de ti';load();},()=>place.textContent='📍 Busca tu ciudad');
-check.onclick=e=>{e.target.textContent='✓ Check-in hecho';sheetText.textContent='Presencia confirmada. Para canjear premio, promo o acceso usa el QR/NFC del sitio.';};
-save.onclick=e=>{e.target.textContent='✓ En Quiero ir';};
-avatar.onclick=()=>{const moods=['😊','😄','😎','😴','🥵','🤩'];avatar.textContent=moods[(moods.indexOf(avatar.textContent)+1)%moods.length];localStorage.setItem('cv_mood',avatar.textContent)};
+
+map.on('click',e=>{
+  center=[e.latlng.lat,e.latlng.lng];
+  proximity.setLatLng(center); me.setLatLng(center);
+  place.textContent='📍 Zona elegida en el mapa';
+  load();
+});
+map.on('zoomend',drawPins);
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{
+  layer=b.dataset.layer; history.replaceState(null,'','#'+layer);
+  updateCounts(); renderCards(); drawPins();
+  const first=visibleItems()[0]; if(first)selectItem(first.id,false);
+});
+document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.cat').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+  category=b.dataset.cat; updateCounts(); renderCards(); drawPins();
+});
+near.onclick=()=>{
+  if(!navigator.geolocation){place.textContent='📍 Busca tu ciudad';return;}
+  navigator.geolocation.getCurrentPosition(p=>{
+    center=[p.coords.latitude,p.coords.longitude];
+    map.setView(center,16); proximity.setLatLng(center); me.setLatLng(center);
+    place.textContent='📍 Cerca de ti'; load();
+  },()=>place.textContent='📍 Busca tu ciudad',{timeout:8000});
+};
+avatar.onclick=()=>{
+  const moods=['😊','😄','😎','😴','🥵','🤩'];
+  avatar.textContent=moods[(moods.indexOf(avatar.textContent)+1)%moods.length];
+  localStorage.setItem('cv_mood',avatar.textContent);
+};
 avatar.textContent=localStorage.getItem('cv_mood')||'😊';
+
+function localRoi(msg){
+  const q=msg.toLowerCase();
+  let pool=visibleItems().length?visibleItems():items;
+  if(/peque|niñ|familia/.test(q))pool=pool.filter(i=>/parque|museo|biblioteca|cultura|ocio|taller/i.test(i.name+' '+i.category+' '+i.description));
+  if(/gratis/.test(q))pool=pool.filter(i=>/gratis|free/i.test(i.name+' '+i.description));
+  if(/comer|gastr|mercado|cafe|café/.test(q))pool=pool.filter(i=>i.category==='Gastronomía'||i.category==='Comercio');
+  if(/particip|opinar|barrio/.test(q))pool=pool.filter(i=>i.layers.includes('participa'));
+  const picks=(pool.length?pool:items).slice(0,3);
+  if(!picks.length)return 'Todavía no hay datos cargados en esta zona para recomendar sin inventar.';
+  return `<b>Plan básico con datos de tu zona:</b><ol>${picks.map(i=>`<li><b>${esc(i.name)}</b> · ${esc([i.category,i.distanceLabel,i.dateLabel].filter(Boolean).join(' · '))}</li>`).join('')}</ol>`;
+}
+roiBtn.onclick=async()=>{
+  const msg=roiText.value.trim()||'Qué puedo hacer ahora cerca';
+  roiResult.textContent='Roi está preparando tu plan…';
+  const ctx={
+    ciudad:cfg.city,lat:center[0],lng:center[1],fecha:new Date().toISOString().slice(0,10),
+    lugares:items.slice(0,30).map(i=>({nombre:i.name,tipo:i.category,m:i.distance,funciones:i.functions})),
+    eventos:items.filter(i=>i.functions.includes('agenda')).slice(0,8).map(i=>({titulo:i.name,fecha:i.dateLabel,lugar:i.place}))
+  };
+  try{
+    const j=await CV_API.roiChat(msg,ctx);
+    const pasos=j?.plan?.pasos;
+    if(j?.ok&&Array.isArray(pasos)&&pasos.length){
+      roiResult.innerHTML=`<b>Roi te propone:</b><ol>${pasos.map(p=>`<li>${esc(typeof p==='string'?p:(p.titulo||p.nombre||p.texto||JSON.stringify(p)))}</li>`).join('')}</ol>`;
+      return;
+    }
+    throw new Error(j?.why||'sin plan');
+  }catch(e){
+    roiResult.innerHTML=localRoi(msg)+'<br><span>Roi IA no ha respondido; esto es recomendación local con datos cargados.</span>';
+  }
+};
 load();
 </script></body></html>
