@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 340" role="img" aria-labelledby="title desc">
+  <title id="title">CitizenVoice</title>
+  <desc id="desc">Bocadillo circular verde oscuro con cara sonriente y círculo activo en directo.</desc>
+  <style>
+    .cv-float{animation:cvFloat 4.8s ease-in-out infinite}
+    .cv-active-ring{transform-box:fill-box;transform-origin:center;animation:cvRing 2.6s ease-out infinite}
+    .cv-eyes{transform-box:fill-box;transform-origin:center;animation:cvBlink 5.2s infinite}
+    .cv-live-pulse{transform-box:fill-box;transform-origin:center;animation:cvPulse 2.2s ease-out infinite}
+    @keyframes cvFloat{50%{transform:translateY(-3px)}}
+    @keyframes cvRing{0%{opacity:.5;transform:scale(.94)}70%,100%{opacity:0;transform:scale(1.04)}}
+    @keyframes cvBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+    @keyframes cvPulse{0%{opacity:.55;transform:scale(.55)}70%,100%{opacity:0;transform:scale(1.5)}}
+    @media (prefers-reduced-motion:reduce){.cv-float,.cv-active-ring,.cv-eyes,.cv-live-pulse{animation:none}}
+  </style>
+  <g class="cv-float">
+    <!-- Forma exterior original: gran círculo/bocadillo con cola inferior derecha -->
+    <path d="M160 12C80 12 16 76 16 156c0 80 64 144 144 144h25v26c0 8 9 12 16 7 44-31 103-85 103-177C304 76 240 12 160 12Z" fill="#17452E"/>
+    <!-- Círculo interior activo -->
+    <circle cx="160" cy="156" r="102" fill="#F7F3EA"/>
+    <circle cx="160" cy="156" r="91" fill="none" stroke="#1F7A4D" stroke-width="3" opacity=".28"/>
+    <circle class="cv-active-ring" cx="160" cy="156" r="91" fill="none" stroke="#1F7A4D" stroke-width="3"/>
+    <g class="cv-eyes" fill="#17452E">
+      <circle cx="122" cy="146" r="15"/>
+      <circle cx="198" cy="146" r="15"/>
+    </g>
+    <path d="M105 196c25 30 85 30 110 0" fill="none" stroke="#1FA463" stroke-width="17" stroke-linecap="round"/>
+    <!-- Punto en directo sobre el círculo activo -->
+    <circle class="cv-live-pulse" cx="232" cy="84" r="15" fill="none" stroke="#1FA463" stroke-width="4"/>
+    <circle cx="232" cy="84" r="13" fill="#1FA463" stroke="#F7F3EA" stroke-width="5"/>
+  </g>
+</svg>
