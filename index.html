@@ -1,31 +1,1453 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CitizenVoice — Activa la capa digital de tu ciudad</title>
-<meta name="description" content="Planes, comercio, participación y agentes IA en tiempo real. Gratis, sin app y sin registro.">
-<link rel="stylesheet" href="assets/app.css"><script src="assets/config.js"></script><script src="assets/api.js"></script></head>
-<body><div class="wrap">
-<header><a class="brand" href="index.html"><img src="assets/logo.svg" alt="">Citizen<span>Voice</span></a><div class="pill"><span class="dot"></span>En directo</div></header>
-<main>
-<p class="eyebrow" style="margin-top:42px">Mundo físico · personas · agentes IA</p>
-<h1>Activa la capa digital de tu <em>ciudad.</em></h1>
-<p class="lead">Disfruta. Participa. Comparte. La interacción en tiempo real entre el mundo físico, las personas y los agentes IA.</p>
-<p><strong>Gratis, sin app y sin registro.</strong></p>
-<div class="actions"><a class="btn dark" href="mapa.html" id="nearBtn">Qué hago ahora cerca</a><a class="btn" href="usuario.html#crear">Crear un área</a></div>
-<nav class="mini"><a href="mapa.html">Planes</a><a href="mapa.html#gana">Retos</a><a href="mapa.html#participa">Experiencias</a><a href="#agentes">Agente IA conectado</a></nav>
-</main>
-<section><p class="eyebrow">Qué hace</p><h2>Tu ciudad, viva ahora.</h2><p class="lead">Sitios, planes, comercio y participación aparecen porque algo ocurre cerca de ti: empieza pronto, puedes ganar algo o tu voz tiene respuesta.</p>
-<div class="grid"><article class="card"><h3>Ahora</h3><p>Planes y áreas con actividad real cerca, sin perder tiempo.</p></article><article class="card"><h3>Gana</h3><p>Sellos, retos, promos y rutas por estar y participar.</p></article><article class="card"><h3>Participa</h3><p>Preguntas, muro, avisos y caritas con respuesta visible.</p></article></div></section>
-<section><p class="eyebrow">Para quién</p><h2>Vecino, comercio, ayuntamiento y agente.</h2><div class="grid"><article class="card"><h3>Personas</h3><p>Qué hacer ahora cerca, guardar en Quiero ir y participar sin registro.</p></article><article class="card"><h3>Comercio y entidades</h3><p>Información, agenda, avisos, recompensas y resultados en un panel simple.</p></article><article class="card"><h3>Ayuntamientos</h3><p>Agenda viva, participación por barrio e incidencias con respuesta.</p></article></div></section>
-<section id="agentes"><p class="eyebrow">Cómo se activa</p><h2>En 3 pasos.</h2><div class="grid"><article class="card"><h3>1. Dónde y qué es</h3><p>Tipo, sitio y radio sobre el mapa.</p></article><article class="card"><h3>2. Qué vida tiene</h3><p>Información, Agenda, Avisos, Muro, Pregunta, Gana, Reserva y Ruta.</p></article><article class="card"><h3>3. Acción y QR</h3><p>Una acción principal, QR/NFC y panel para dar vida hoy.</p></article></div>
-<p class="lead">Los agentes IA pueden leer áreas, planes y rutas por API/MCP y proponer áreas para revisión humana.</p></section>
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CitizenVoice · Activa la capa digital de tu ciudad</title>
+<meta name="description" content="CitizenVoice es la interacción en tiempo real entre el mundo físico, las personas y los agentes IA: descubre planes en tu ciudad, participa en consultas vecinales y vive experiencias phygital.">
+<meta property="og:site_name" content="CitizenVoice">
+<meta property="og:title" content="CitizenVoice · Activa la capa digital de tu ciudad">
+<meta property="og:description" content="Planes en la ciudad, participación vecinal a pie de calle, experiencias phygital y escaparates digitales en tiempo real.">
+
+<link rel="canonical" href="https://www.citizenvoice.es/">
+<meta name="keywords" content="capa digital ciudad, planes en la ciudad, participación ciudadana, experiencias phygital, retos urbanos, escaparate digital comercio local, smart city, agentes IA, CitizenVoice">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
+
+<!-- Datos estructurados completos para buscadores y motores de IA -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://www.citizenvoice.es/#website",
+      "url": "https://www.citizenvoice.es/",
+      "name": "CitizenVoice",
+      "description": "La interacción en tiempo real entre el mundo físico, las personas y los agentes IA.",
+      "inLanguage": "es",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": "https://www.citizenvoice.es/planes?ciudad={search_term_string}",
+        "query-input": "required name=search_term_string"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://www.citizenvoice.es/#app",
+      "name": "CitizenVoice",
+      "applicationCategory": "CivicTechApplication",
+      "operatingSystem": "Web, iOS, Android, Chrome",
+      "url": "https://www.citizenvoice.es/",
+      "description": "Plataforma phygital que activa áreas digitales geolocalizadas en ciudades, barrios, comercios y campus para descubrir planes en vivo, participar en consultas vecinales con un toque, completar retos con recompensas y conectar el mundo físico con los agentes IA.",
+      "featureList": [
+        "Planes y agenda urbana geolocalizada en tiempo real",
+        "Participación ciudadana sin registro mediante áreas activas y QR/NFC",
+        "Experiencias y rutas interactivas con retos y sellos en comercios locales",
+        "Escaparate digital nocturno y promociones flash por proximidad",
+        "Red de verificación física y conexión entre el mundo físico, las personas y los agentes IA"
+      ],
+      "inLanguage": "es",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "EUR",
+        "description": "Gratis y sin crear cuenta para ciudadanos"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://www.citizenvoice.es/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "¿Qué es la capa digital de la ciudad en CitizenVoice?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Es una red de áreas activas geolocalizadas sobre plazas, calles, comercios y campus que conecta en tiempo real el mundo físico, las personas y los agentes IA sin descargar apps pesadas ni crear cuenta."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cómo se participa y qué experiencias ofrece en la ciudad?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Al acercarte a una zona activa o escanear un punto QR/NFC puedes votar en consultas de tu barrio, descubrir planes improvisados, seguir rutas comerciales con sellos y aprovechar promociones flash de negocios cercanos."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cómo puede un ayuntamiento, empresa o comercio activar su área digital?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Desde el panel de CitizenVoice o solicitando la activación en la web, cualquier entidad dibuja su perímetro en el mapa y activa módulos como consultas vecinales, escaparate digital nocturno, gestión de turnos, retos o botones de reserva."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<meta name="theme-color" content="#234E36">
+<meta property="og:type" content="website"><meta property="og:url" content="https://www.citizenvoice.es/"><meta property="og:image" content="https://www.citizenvoice.es/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1b2916;
+  --forest:#234E36;
+  --moss:#3f5a3a;
+  --emerald:#16A34A;
+  --gold:#b58114;
+  --sun:#f7dc5c;
+  --sage:#e9efdc;
+  --paper:#fbf7ec;
+  --mut:#4a5a40;
+  --line:#cfd6c2;
+}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%}
+html,body{overflow-x:clip}
+body{margin:0;font:16.5px/1.55 "Bricolage Grotesque",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+img,svg,canvas{max-width:100%}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+/* Barra de navegación compacta */
+.bar{padding-top:env(safe-area-inset-top);position:sticky;top:0;z-index:30;background:#fbf7ece6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s}
+.bar.s{border-color:var(--line);box-shadow:0 6px 24px #3f5a3a14}
+nav{display:flex;justify-content:space-between;align-items:center;padding:8px 0;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-size:28px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.brand b{font-weight:800}
+.brand img{width:44px;height:44px;transition:transform .4s cubic-bezier(.3,1.6,.4,1)}
+.brand:hover img{transform:rotate(-8deg) scale(1.08)}
+nav .links{display:flex;gap:10px;align-items:center;font-weight:600;font-size:14.5px}
+nav .links a{color:var(--ink);text-decoration:none}
+nav .links a.act-nav{font-size:12.5px;font-weight:700;white-space:nowrap;padding:6px 12px;border-radius:99px;background:#eef3e6;color:var(--forest)!important;border:1px solid #d5e2c8;transition:background .2s,transform .2s,border-color .2s}
+nav .links a.act-nav:hover{background:#dcead0;border-color:var(--moss);transform:translateY(-1px)}
+nav .links a.ct{display:grid!important;place-items:center;width:38px;height:38px;border-radius:50%;background:#e3f3e8;color:#0f8a5a!important;flex:none;padding:0!important;transition:transform .2s,background .2s}
+nav .links a.ct:hover{background:#d3ecda;transform:translateY(-1px)}
+nav .links a.ct.us{background:var(--forest);color:#fff!important}
+nav .links a.ct.us:hover{background:var(--emerald)}
+nav .links a.ct svg{margin:0!important;width:18px;height:18px}
+nav .links a.ct span{display:none}
+.cta{background:var(--forest);color:#fff!important;padding:8px 18px;border-radius:99px;font-weight:700;font-size:14px;transition:transform .2s,box-shadow .2s,background .2s}
+.cta:hover{background:var(--moss);transform:translateY(-2px);box-shadow:0 10px 22px #3f5a3a45}
+
+/* ===== PORTADA EN 2 COLUMNAS ALINEADAS POR ABAJO + BUSCADOR CENTRAL PROTAGONISTA ===== */
+.hero-split{
+  display:grid;
+  grid-template-columns:minmax(0,1.16fr) minmax(0,.84fr);
+  gap:32px;
+  align-items:stretch;
+  padding:12px 0 14px;
+}
+
+/* Izquierda: Slogan + píldoras arriba, espacio vacío en medio, frase IA + trust abajo */
+.hero-left{
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  text-align:left;
+  min-height:336px;
+}
+.hero-top{display:flex;flex-direction:column;align-items:flex-start}
+
+.hero-title{
+  font-size:clamp(36px,4.8vw,60px);
+  line-height:1.03;
+  letter-spacing:-.035em;
+  font-weight:800;
+  margin:0 0 10px;
+  color:var(--ink);
+}
+.hero-title .ht-line{display:block}
+.hl-yellow{
+  background:linear-gradient(transparent 54%, var(--sun) 54% 91%, transparent 91%);
+  padding:0 .08em;
+  border-radius:4px;
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
+}
+.ht-subline{display:block;margin-top:2px;color:var(--forest);white-space:nowrap}
+.rot-box{
+  display:inline-grid;
+  vertical-align:baseline;
+  text-align:left;
+  overflow:hidden;
+  padding-bottom:.06em;
+  margin-bottom:-.06em;
+}
+.rot-box>*{grid-area:1/1}
+.rot{
+  display:inline-block;
+  color:var(--emerald);
+  border-bottom:3px solid rgba(22,163,74,.38);
+  padding:0 2px;
+  transition:opacity .28s ease,transform .28s cubic-bezier(.2,.8,.2,1);
+  will-change:transform,opacity;
+}
+.rot.sw{opacity:0;transform:translateY(10px)}
+
+/* Disfruta. Participa. Comparte */
+.tagline{
+  display:flex;
+  align-items:center;
+  gap:.34em;
+  flex-wrap:wrap;
+  margin:0 0 14px;
+  font-size:clamp(19px,2.2vw,24px);
+  font-weight:700;
+  letter-spacing:-.015em;
+  line-height:1.22;
+}
+.tagline .tg1{color:var(--forest)}
+.tagline .tg2{color:var(--gold)}
+.tagline .tg3{color:#2f7a47;display:inline-flex;align-items:center}
+.fd{display:inline-block;width:.74em;height:.74em;margin-left:.2em;line-height:0;vertical-align:middle;transition:transform .45s cubic-bezier(.3,1.6,.5,1),opacity .3s}
+.fd svg{width:100%;height:100%;display:block}
+.fd.sw{transform:scale(.2) rotate(-90deg);opacity:0}
+
+/* Etiquetas tipo botones: pequeñas, colores suaves, exactamente del mismo tamaño y SIN LINK */
+.soft-pills{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:8px;
+  width:100%;
+  max-width:480px;
+}
+.soft-pills a{text-decoration:none;cursor:pointer;transition:transform .18s,box-shadow .18s}
+.soft-pills a:hover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(35,78,54,.12)}
+.soft-pills a{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  height:32px;
+  padding:0 8px;
+  border-radius:11px;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.01em;
+  white-space:nowrap;
+  user-select:none;
+  background:#eaf5ec;color:#234E36;border:1px solid #cde4d2;
+}
+
+/* Bloque inferior de la izquierda (tras el espacio vacío) */
+.hero-bottom{
+  margin-top:auto;
+  padding-top:26px;
+}
+.hero-subclaim{
+  margin:0 0 8px;
+  font-size:16.5px;
+  line-height:1.42;
+  font-weight:600;
+  color:var(--ink);
+  max-width:46ch;
+}
+.trust.tf{display:flex;gap:0 12px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.trust.tf li{font-weight:600;letter-spacing:.03em;font-size:13px;color:var(--mut)}
+.trust.tf li+li::before{content:"·";margin-right:12px;opacity:.55}
+
+/* ===== DERECHA: DEMOSTRACIÓN COMPACTA SIN MARCOS + RECUADRO EN VIVO ===== */
+.hero-right{
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  min-width:0;
+}
+.seamless-city{
+  position:relative;
+  width:100%;
+  height:236px;
+  -webkit-mask-image:radial-gradient(ellipse 96% 94% at 50% 50%, #000 72%, transparent 100%);
+  mask-image:radial-gradient(ellipse 96% 94% at 50% 50%, #000 72%, transparent 100%);
+}
+.city-canvas-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+.draw-poly{
+  fill:rgba(22,163,74,.14);
+  stroke:#16A34A;
+  stroke-width:2.4;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-dasharray:460;
+  stroke-dashoffset:460;
+  animation:drawarea 5.5s ease-in-out infinite;
+}
+@keyframes drawarea{
+  0%{stroke-dashoffset:460;fill-opacity:0}
+  32%{stroke-dashoffset:0;fill-opacity:.18}
+  82%{stroke-dashoffset:0;fill-opacity:.18}
+  100%{stroke-dashoffset:0;fill-opacity:0}
+}
+.area-radar{
+  transform-box:fill-box;transform-origin:center;
+  animation:zpulse 2.8s ease-out infinite;
+}
+@keyframes zpulse{0%{transform:scale(.88);opacity:.8}100%{transform:scale(1.36);opacity:0}}
+.conn-arc{
+  fill:none;stroke:#234E36;stroke-width:1.6;stroke-dasharray:5 5;opacity:.42;
+  animation:dashflow 16s linear infinite;
+}
+@keyframes dashflow{to{stroke-dashoffset:-200}}
+
+.drawn-badge{
+  position:absolute;left:51%;top:49%;transform:translate(-50%,-50%);
+  background:rgba(255,255,255,.92);backdrop-filter:blur(6px);
+  border:1.5px solid #16A34A;border-radius:99px;
+  padding:3px 10px;font-size:10.5px;font-weight:800;color:var(--forest);
+  box-shadow:0 6px 16px rgba(22,163,74,.16);
+  white-space:nowrap;pointer-events:none;z-index:3;
+}
+.drawn-badge i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#16A34A;margin-right:5px;vertical-align:1px}
+
+.cnode{
+  position:absolute;transform:translate(-50%,-50%);
+  display:flex;align-items:center;gap:6px;
+  background:rgba(255,255,255,.92);backdrop-filter:blur(8px);
+  border:1.5px solid var(--line);border-radius:99px;
+  padding:4px 10px 4px 5px;
+  box-shadow:0 8px 18px rgba(30,43,24,.1);
+  cursor:pointer;font:inherit;text-align:left;z-index:4;
+  transition:transform .25s cubic-bezier(.3,1.6,.4,1),border-color .25s,box-shadow .25s,background .25s;
+}
+.cnode:hover,.cnode.on{
+  transform:translate(-50%,-50%) scale(1.05);
+  border-color:var(--nc,#16A34A);
+  background:#fff;
+  box-shadow:0 10px 22px rgba(30,43,24,.16),0 0 0 3px color-mix(in srgb,var(--nc,#16A34A) 16%,transparent);
+  z-index:7;
+}
+.cnode .cic{
+  width:26px;height:26px;border-radius:50%;
+  background:color-mix(in srgb,var(--nc,#16A34A) 15%,#fff);
+  display:grid;place-items:center;font-size:13px;flex:none;
+}
+.cnode.on .cic{background:var(--nc,#16A34A);color:#fff}
+.cnode .ctxt{line-height:1.12;white-space:nowrap}
+.cnode .ctxt b{display:block;font-size:11px;color:var(--ink);font-weight:800}
+.cnode .ctxt small{display:block;font-size:9.5px;color:var(--nc,#234E36);font-weight:700}
+
+.city-caption{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:2px 4px 8px;
+  font-size:12px;color:var(--mut);
+}
+.city-caption b{color:var(--forest)}
+.city-dots{display:flex;gap:4px;flex:none}
+.city-dots button{
+  width:18px;height:6px;border-radius:99px;border:0;
+  background:#d5dec6;cursor:pointer;padding:0;transition:width .25s,background .25s;
+}
+.city-dots button.on{width:28px;background:var(--forest)}
+
+/* Recuadro EN VIVO justo debajo de la demostración (mismo ancho, alineado al fondo) */
+.live-box{
+  width:100%;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:20px;
+  padding:10px 14px;
+  box-shadow:0 10px 24px rgba(35,78,54,.07);
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  overflow:hidden;
+}
+.live-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.live-box .pulse{
+  display:inline-flex;align-items:center;gap:7px;
+  font-weight:800;font-size:12.5px;color:var(--ink);white-space:nowrap;
+}
+.live-box .pulse::before{
+  content:"";width:8px;height:8px;border-radius:50%;
+  background:#e8605a;box-shadow:0 0 0 0 #e8605a88;animation:ping 1.6s infinite;
+}
+@keyframes ping{70%{box-shadow:0 0 0 8px #e8605a00}100%{box-shadow:0 0 0 0 #e8605a00}}
+.live-box .stat{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12.5px;color:var(--mut);white-space:nowrap;
+}
+.live-box .stat svg{width:20px;height:20px}.live-box .stat b{color:var(--ink)}
+.tick{
+  width:100%;overflow:hidden;
+  mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);
+}
+.track{display:flex;gap:8px;width:max-content;animation:mq 36s linear infinite}
+.tick:hover .track{animation-play-state:paused}
+@keyframes mq{to{transform:translateX(-50%)}}
+.it{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--sage);border-radius:99px;
+  padding:3px 11px 3px 5px;font-size:12px;white-space:nowrap;
+}
+.it svg{width:18px;height:18px;flex:none}.it small{color:var(--mut)}
+
+/* ===== BUSCADOR CENTRAL PROTAGONISTA (DONDE ESTABA EN VIVO, SIN SCROLL) ===== */
+@property --a{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes aura{to{--a:360deg}}
+.city-hero-dock{
+  position:relative;
+  margin:6px auto 0;
+  width:100%;
+  z-index:15;
+}
+.city-hero-dock::before{
+  content:"";position:absolute;inset:-4px -6px;border-radius:99px;pointer-events:none;
+  background:conic-gradient(from var(--a),#f6c04a,#16A34A,#3b82f6,#e0605a,#f6c04a);
+  filter:blur(14px);opacity:.42;animation:aura 6s linear infinite;
+}
+.city-search-shell{
+  position:relative;z-index:2;
+  display:flex;align-items:center;gap:10px;
+  background:#fff;
+  border:2px solid rgba(35,78,54,.24);
+  border-radius:99px;
+  padding:7px 8px 7px 20px;
+  box-shadow:0 14px 34px rgba(35,78,54,.14);
+  transition:border-color .2s,box-shadow .2s;
+}
+.city-search-shell:focus-within{
+  border-color:var(--emerald);
+  box-shadow:0 16px 38px rgba(22,163,74,.2);
+}
+.city-search-field{
+  flex:1;min-width:0;
+  display:flex;align-items:center;gap:10px;
+}
+.city-search-field svg.s-ic{
+  width:20px;height:20px;color:var(--forest);flex:none;
+}
+.city-search-field input{
+  width:100%;min-width:0;height:44px;margin:0;padding:0;
+  border:0;outline:0;background:transparent;
+  font:600 17px "Bricolage Grotesque",sans-serif;color:var(--ink);
+}
+.city-search-field input::placeholder{color:var(--mut);font-weight:500}
+.city-clear{
+  width:28px;height:28px;border-radius:50%;border:0;
+  background:var(--sage);color:var(--forest);font-size:15px;font-weight:700;
+  cursor:pointer;display:grid;place-items:center;flex:none;
+}
+.city-clear:hover{background:#d7e4c7}
+
+/* Botón Cerca de mí con icono claro de ubicación/brújula */
+.near-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  height:44px;padding:0 16px;border-radius:99px;
+  border:1.5px solid #cfe0c3;
+  background:#f2f7ec;color:var(--forest);
+  font:700 14.5px "Bricolage Grotesque",sans-serif;
+  cursor:pointer;white-space:nowrap;flex:none;
+  transition:background .2s,border-color .2s,transform .2s;
+}
+.near-btn:hover{background:#e2eed6;border-color:var(--moss);transform:translateY(-1px)}
+.near-btn svg{width:18px;height:18px;flex:none;color:var(--emerald)}
+
+/* Botón principal de explorar ciudad */
+.explore-main-btn{
+  position:relative;overflow:hidden;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  height:48px;padding:0 28px;border-radius:99px;
+  font:800 16.5px/1 "Bricolage Grotesque",sans-serif;
+  color:#fff;text-decoration:none;white-space:nowrap;flex:none;
+  background:linear-gradient(135deg,#234E36 0%,#16A34A 100%);
+  box-shadow:0 8px 22px rgba(22,163,74,.34);
+  transition:transform .2s,box-shadow .2s;
+}
+.explore-main-btn::after{
+  content:"";position:absolute;top:0;left:-120%;width:65%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);
+  transform:skewX(-22deg);animation:sheen 3.8s ease-in-out infinite;
+}
+@keyframes sheen{0%,55%{left:-120%}100%{left:160%}}
+.explore-main-btn:hover{transform:translateY(-1px) scale(1.015);box-shadow:0 12px 26px rgba(22,163,74,.44)}
+
+/* Desplegable de búsqueda web tipo /planes (sin datalist nativo) */
+.city-ac{
+  position:absolute;left:18px;right:18px;top:calc(100% + 8px);
+  background:#fff;border:1.5px solid var(--line);border-radius:22px;
+  box-shadow:0 18px 42px rgba(27,41,22,.18);
+  padding:6px;z-index:40;max-height:280px;overflow-y:auto;
+}
+.city-ac-item{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 14px;border:0;border-radius:14px;background:transparent;
+  font:inherit;text-align:left;cursor:pointer;color:var(--ink);
+  transition:background .15s;
+}
+.city-ac-item:hover,.city-ac-item.act{background:var(--sage)}
+.city-ac-left{display:flex;align-items:center;gap:10px;min-width:0}
+.city-ac-pin{
+  width:32px;height:32px;border-radius:10px;background:#eef5e6;color:var(--forest);
+  display:grid;place-items:center;flex:none;
+}
+.city-ac-name{font-weight:700;font-size:15px;color:var(--ink);display:block}
+.city-ac-sub{font-size:12.5px;color:var(--mut);display:block}
+.city-ac-tag{
+  font-size:11.5px;font-weight:700;color:var(--forest);
+  background:#eef5e6;border-radius:99px;padding:3px 10px;white-space:nowrap;flex:none;
+}
+
+/* ===== SECCIONES SEMÁNTICAS ===== */
+section{margin-top:74px}
+h2{font-size:clamp(26px,4.2vw,38px);letter-spacing:-.025em;margin:0 0 8px;line-height:1.08;text-wrap:balance}
+h2::after{content:"";display:block;height:5px;width:0;border-radius:9px;margin-top:8px;background:linear-gradient(90deg,#e8605a,#f0913a,#f2d05c,#8cc35e,#5fb760);transition:width .9s .15s cubic-bezier(.2,.8,.2,1)}
+.rv.in h2::after{width:84px}html:not(.js) h2::after{width:84px}
+h3{font-size:19.5px;margin:0 0 6px;line-height:1.22}
+.sub{color:var(--mut);margin:0 0 24px;max-width:60ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 24px;border-radius:99px;background:var(--forest);color:#fff;text-decoration:none;font:700 16px "Bricolage Grotesque",sans-serif;border:2px solid var(--forest);cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s}
+.btn:hover{background:var(--moss);transform:translateY(-2px);box-shadow:0 12px 24px #3f5a3a40}
+.btn.g{background:#fff;color:var(--forest);border-color:var(--forest)}.btn.g:hover{background:var(--sage)}
+.btn[disabled]{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* Cuadrícula semántica del ecosistema */
+.eco-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.eco-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:8px;transition:transform .25s,box-shadow .25s,border-color .25s}
+.eco-card:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(35,78,54,.12);border-color:var(--moss)}
+.eco-card .eic{width:42px;height:42px;border-radius:14px;background:var(--sage);display:grid;place-items:center;font-size:21px}
+.eco-card p{margin:0;font-size:14.5px;color:var(--mut);line-height:1.45}
+.eco-card a{margin-top:auto;padding-top:6px;font-size:14px;font-weight:700;color:var(--forest);text-decoration:none}
+.eco-card a:hover{text-decoration:underline}
+
+/* Cómo se usa */
+.hw{display:grid;grid-template-columns:auto minmax(0,430px);gap:clamp(24px,5vw,64px);align-items:center;justify-content:center;margin-top:10px}
+.hph{position:relative;width:min(270px,78vw);height:min(520px,150vw);border-radius:40px;border:9px solid #1f2a1a;background:#fff;box-shadow:0 30px 70px rgba(38,51,31,.25);overflow:hidden;margin:0 auto}
+.hnt{position:absolute;top:0;left:50%;width:84px;height:20px;margin-left:-42px;background:#1f2a1a;border-radius:0 0 14px 14px;z-index:5}
+.hscr{position:absolute;inset:0;display:none;background:#fbf7ec}.hscr.on{display:block;animation:sin .35s ease both}@keyframes sin{from{opacity:0}to{opacity:1}}
+.hmap{position:absolute;inset:0;width:100%;height:100%}
+.hcap{position:absolute;left:0;right:0;top:34px;text-align:center;font-weight:800;font-size:15px;color:var(--ink)}
+.hs0 .hme{position:absolute;left:0;top:0;width:100%;height:100%}.hs0 .hme span{position:absolute;width:16px;height:16px;border-radius:50%;background:#2f6fd6;border:3px solid #fff;box-shadow:0 0 0 8px rgba(47,111,214,.2);left:30px;top:410px}
+.hs0.on .hme span{animation:walk 2.6s ease-in-out forwards}@keyframes walk{to{left:142px;top:252px}}
+.hs0.on .hzr{animation:zr 1.6s ease-out 1.4s infinite;transform-origin:150px 260px}@keyframes zr{from{transform:scale(1);opacity:.8}to{transform:scale(1.5);opacity:0}}
+.htoast{position:absolute;left:12px;right:12px;bottom:18px;background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.2);transform:translateY(130%)}.htoast b{display:block;font-size:14px}.htoast small{display:block;color:var(--mut);font-size:13px}.htoast i{display:inline-block;margin-top:8px;font-style:normal;font-weight:700;background:var(--moss);color:#fff;border-radius:99px;padding:6px 16px;font-size:13px}
+.hs0.on .htoast{animation:up .5s cubic-bezier(.2,1.3,.4,1) 2.3s forwards}@keyframes up{to{transform:none}}
+.htap{position:absolute;left:128px;top:206px;width:34px;height:34px;margin:-17px;border-radius:50%;background:rgba(31,157,107,.35);opacity:0}.hs1.on .htap{animation:tp 1s ease-out .3s}@keyframes tp{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}
+.hpin{position:absolute;left:112px;top:150px;font-size:34px;opacity:0;transform:translateY(-30px)}.hs1.on .hpin{animation:drop2 .5s cubic-bezier(.3,1.6,.5,1) .8s forwards}@keyframes drop2{to{opacity:1;transform:none}}
+.hsheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:14px 16px 18px;box-shadow:0 -8px 30px rgba(0,0,0,.15);transform:translateY(110%)}.hsheet b{display:block;margin-bottom:8px;font-size:14px}.hsheet span{display:block;background:var(--sage);border-radius:12px;padding:9px 12px;margin:6px 0;font-weight:600;font-size:14px}
+.hs1.on .hsheet{animation:up .5s ease 1.3s forwards}
+.hch{position:absolute;inset:32px 12px 12px;display:flex;flex-direction:column;gap:9px;justify-content:center}
+.hbb{max-width:90%;padding:9px 12px;border-radius:5px 16px 16px 16px;background:var(--sage);font-size:14px;line-height:1.35;opacity:0;transform:translateY(8px)}.hbb.hu{align-self:flex-end;background:var(--moss);color:#fff;border-radius:16px 5px 16px 16px}
+.hfcs{display:flex;gap:6px;opacity:0}.hfcs span{border:2px solid var(--line);border-radius:12px;padding:3px;line-height:0;background:#fff}.hfcs span.sel{border-color:var(--moss);transform:scale(1.18);box-shadow:0 6px 14px rgba(63,90,58,.3)}
+.hs2.on .hb1{animation:bi .4s .2s forwards}.hs2.on .hfcs{animation:bi .4s .9s forwards}.hs2.on .hfcs span:nth-child(4){animation:selp .5s 1.8s forwards}.hs2.on .hb2{animation:bi .4s 2.3s forwards}.hs2.on .hb3{animation:bi .4s 3s forwards}.hs2.on .hb4{animation:bi .4s 4s forwards}
+@keyframes bi{to{opacity:1;transform:none}}@keyframes selp{to{border-color:var(--moss);transform:scale(1.18);box-shadow:0 6px 14px rgba(63,90,58,.3)}}
+.hgr{display:grid;grid-template-columns:1fr 1fr;gap:9px}.hti{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center;font-size:22px;opacity:0;transform:scale(.7)}.hti b{display:block;font-size:12.5px;margin-top:4px}
+.hs3.on .ht1{animation:pp .4s .1s forwards}.hs3.on .ht2{animation:pp .4s .3s forwards}.hs3.on .ht3{animation:pp .4s .5s forwards}.hs3.on .ht4{animation:pp .4s .7s forwards}@keyframes pp{to{opacity:1;transform:none}}
+.hsum{background:var(--moss);color:#fff;border-radius:16px;padding:12px 14px;margin-top:8px;opacity:0;transform:translateY(14px)}.hsum small{opacity:.8;font-size:11.5px}.hsum b{display:block;font-size:14px;margin:3px 0 8px}.hs3.on .hsum{animation:bi .5s 1.3s forwards}.hbar i{display:block;height:6px;border-radius:9px;background:#f7dc6f;width:0}.hs3.on .hbar i{animation:gw 1.4s 1.6s forwards}@keyframes gw{to{width:78%}}
+.hst{list-style:none;margin:0;padding:0;display:grid;gap:12px}.hst li{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border:1px solid var(--line);border-radius:20px;background:#fff;opacity:.55;transition:opacity .3s,border-color .3s,transform .3s,box-shadow .3s;cursor:pointer}.hst li.on{opacity:1;border-color:var(--moss);transform:translateX(6px);box-shadow:0 10px 28px rgba(63,90,58,.14)}
+.hst b{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--moss);color:#fff}.hst h3{margin:0 0 3px;font-size:19px}.hst p{margin:0;color:var(--mut);font-size:15.5px}
+
+/* Para quién */
+.aud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:6px auto 0}
+.aud article{position:relative;overflow:hidden;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;transition:transform .3s,box-shadow .3s,border-color .3s}
+.aud article:hover{transform:translateY(-5px);box-shadow:0 18px 36px #3f5a3a22;border-color:var(--moss)}
+.aud .ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:24px;margin-bottom:10px}
+.aud h3{font-size:18px}.aud .ay{margin:6px 0;font-size:14.5px;line-height:1.4;color:var(--mut)}.aud .ay b{color:var(--forest)}
+.aud .bl{list-style:none;position:absolute;inset:0;margin:0!important;padding:22px 20px;opacity:0;pointer-events:none;display:flex;flex-direction:column;justify-content:center;gap:4px;background:linear-gradient(160deg,rgba(255,255,255,.98),rgba(249,252,245,.95));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .28s ease;border-left:4px solid var(--moss)}
+.aud article:nth-child(1) .bl{border-left-color:#f08a5d}.aud article:nth-child(2) .bl{border-left-color:#e6b422}.aud article:nth-child(3) .bl{border-left-color:#3fa66b}
+.aud .bl::before{content:"Resolvemos";font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.aud .bl li{position:relative;padding-left:20px;font-weight:600;font-size:15px;transform:translateY(8px);opacity:0;transition:transform .35s,opacity .35s}
+.aud .bl li::before{content:"✓";position:absolute;left:0;color:var(--moss);font-weight:800}
+.aud article:hover .bl,.aud article:focus-within .bl,.aud article.open .bl{opacity:1;pointer-events:auto}
+.aud article:hover .bl li,.aud article.open .bl li,.aud article:focus-within .bl li{transform:none;opacity:1}
+.act-pair{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:26px 0 0}
+
+/* Generador QR en 3 pasos */
+.qrs{background:#e8f5e9;border:1px solid #cde6d0;border-radius:26px;padding:26px 22px;overflow:hidden}
+.qrs h2{margin-top:0}
+.q3{list-style:none;margin:14px 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.q3 li{display:flex;gap:12px;background:#fff;border-radius:18px;padding:14px;align-items:flex-start}
+.q3 li>b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--forest);color:#fff;display:grid;place-items:center;font-size:15px}
+.q3 h3{margin:0 0 4px;font-size:16px}.q3 p{margin:0;font-size:14px;line-height:1.4;color:#45564a}
+.qa2{text-align:center;margin:14px 0 4px}
+#qf{background:#fff;border-radius:18px;padding:18px;margin-top:12px;max-width:100%;scroll-margin-bottom:120px}
+.qg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.qg label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:13.5px;min-width:0}
+.qg input,.qg select{width:100%;max-width:100%;height:44px;min-height:44px;border:1.5px solid #cdd8cb;border-radius:12px;padding:0 12px;font:inherit;font-size:16px;font-weight:400;background:#fff;margin:0}
+.ck{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:14px;cursor:pointer}.ck input{width:20px;height:20px;min-height:20px;margin:2px 0 0;flex:none;accent-color:var(--forest)}
+.meta{font-size:13.5px;color:var(--mut);margin:8px 0}
+#out{background:#fff;border-radius:18px;padding:18px;margin-top:14px;max-width:100%;overflow:hidden;scroll-margin-bottom:130px}
+.qo{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;align-items:flex-start;width:100%;max-width:100%}
+#qr{flex:none;display:flex;justify-content:center;align-items:center;max-width:100%;background:#fff;padding:8px;border-radius:16px;border:1px solid var(--line)}
+#qr canvas,#qr img{max-width:220px!important;width:100%!important;height:auto!important;display:block}
+.qi{flex:1 1 260px;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:10px}
+.qs{margin:0;font-weight:700;color:var(--forest);font-size:14.5px;overflow-wrap:anywhere}
+#pv{display:flex;justify-content:center;max-width:100%}
+#pv canvas{width:100%!important;max-width:260px!important;height:auto!important;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.14)}
+.qb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+.qb .btn{width:100%;min-height:44px;padding:9px 12px;font-size:14px;white-space:normal;line-height:1.2}
+#lk{width:100%;max-width:100%;height:42px;min-height:42px;border:1.5px solid #cdd8cb;border-radius:12px;padding:0 12px;font:inherit;font-size:13.5px;margin:0;background:#f9fbf7;color:var(--ink)}
+.soc{display:flex;gap:10px;flex-wrap:wrap}.soc a{font-size:13.5px;font-weight:700;color:var(--forest);background:var(--sage);padding:6px 14px;border-radius:99px;text-decoration:none}
+
+/* Instalar */
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.hc{background:#fff;border:1px solid var(--line);border-radius:26px;padding:22px;display:flex;flex-direction:column;gap:8px}
+.hc h3{margin:0}.hc ol{margin:4px 0;padding-left:20px}.hc li{margin:6px 0}
+.hc .act{margin-top:auto;display:flex;gap:8px}.hc .act .btn{flex:1;min-height:48px;margin:0}
+.hi{font-size:30px}
+
+/* Preguntas frecuentes */
+.faq-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.faq-item{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px}
+.faq-item h3{font-size:17px;color:var(--forest);margin:0 0 8px}
+.faq-item p{margin:0;font-size:14.5px;color:var(--mut);line-height:1.5}
+
+/* Contacto final */
+.contact-box{background:var(--sage);border:1px solid var(--line);border-radius:30px;padding:34px 28px;scroll-margin-bottom:120px}
+.contact-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.role-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.role-tabs button{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:8px 16px;font:700 14px "Bricolage Grotesque",sans-serif;cursor:pointer;transition:.2s}
+.role-tabs button.on,.role-tabs button:hover{background:var(--forest);color:#fff;border-color:var(--forest)}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.contact-box label{display:block;font-weight:600;margin:0 0 4px;font-size:14.5px}
+.contact-box input,.contact-box select,.contact-box textarea{width:100%;min-height:46px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;font:inherit;font-size:16px;background:#fff;margin-bottom:14px;color:var(--ink)}
+.contact-box textarea{height:90px;resize:vertical}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-bottom:16px;font-weight:400;cursor:pointer}.chk input{width:20px;min-height:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--forest)}
+.ok{font-weight:700;color:var(--forest);margin-left:10px}.err{font-weight:700;color:#a3322c;margin-left:10px}
+
+footer{padding:52px 0 90px;color:var(--mut);font-size:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}footer img{width:40px}footer a{color:var(--forest);font-weight:600}
+
+.dock{display:none}
+.rv{opacity:1;transform:none}.js .rv{opacity:0;transform:translateY(22px);transition:opacity .65s,transform .65s cubic-bezier(.2,.8,.2,1)}.js .rv.in{opacity:1;transform:none}
+.pg{position:fixed;top:0;left:0;right:0;height:4px;z-index:60;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#e8605a,#f0913a,#f2d05c,#8cc35e,#5fb760)}
+.bt{display:flex;flex-direction:column;gap:3px}.mf5{display:flex;gap:4px;height:15px}.mf5 svg{width:15px;height:15px;display:block;opacity:.55;transition:transform .35s cubic-bezier(.3,1.6,.4,1),opacity .3s}.mf5 svg.on{transform:translateY(-3px) scale(1.35);opacity:1}
+
+@media(max-width:900px){
+  body{font-size:16px}.wrap{padding:0 16px}
+  .brand{font-size:22px}.brand img{width:38px;height:38px}
+  nav .links{gap:8px}
+  nav .links a.act-nav{padding:7px 11px;font-size:12.5px}
+  nav .links a.cta{padding:8px 13px;font-size:13.5px}
+  nav .links a.ct{width:36px!important;height:36px!important}
+  .hero-split{grid-template-columns:1fr;gap:20px;padding:12px 0 14px}
+  .hero-left{min-height:auto;text-align:center}
+  .hero-top{align-items:center}
+  .hero-title{font-size:clamp(32px,8.2vw,48px)}
+  .tagline,.trust.tf{justify-content:center}
+  .soft-pills{grid-template-columns:repeat(2,minmax(0,1fr));max-width:340px;margin:0 auto}
+  .hero-bottom{padding-top:18px}
+  .hero-subclaim{margin-left:auto;margin-right:auto}
+  .seamless-city{height:220px}
+  .city-search-shell{flex-wrap:wrap;border-radius:24px;padding:10px 12px;gap:8px}
+  .city-search-field{flex:1 1 100%}
+  .near-btn{flex:1;justify-content:center}
+  .explore-main-btn{flex:2}
+  section{margin-top:58px}
+  .eco-grid,.aud,.q3,.qg,.how,.faq-list,.cgrid{grid-template-columns:1fr}
+  .hw{grid-template-columns:1fr;justify-items:center}.hst{width:100%}.hst li.on{transform:none}
+  .qrs{padding:20px 14px;border-radius:22px}
+  #qf,#out{padding:14px}
+  .qo{flex-direction:column;align-items:stretch}
+  .qi{flex:none;width:100%}
+  .contact-box{padding:22px 16px;border-radius:22px}
+  .dock{display:flex;position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:40;background:#1b2916f2;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:24px;padding:5px;box-shadow:0 12px 30px rgba(0,0,0,.28)}
+  .dock a,.dock button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;border:0;border-radius:18px;background:none;color:#e9efdc;text-decoration:none;font:600 11px "Bricolage Grotesque",sans-serif;cursor:pointer}.dock svg{width:20px;height:20px}.dock .on{background:#ffffff1f;color:#fff}.dock .p{background:#8DB07A;color:#1b2916}
+  footer{padding-bottom:110px}
+}
+@media(max-width:420px){
+  nav .links a.act-nav:nth-child(2){display:none}
+  .brand{font-size:20px}.brand img{width:34px;height:34px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.js .rv{opacity:1;transform:none}}
+/* ===== v2 pulido ===== */
+.hero-left .city-hero-dock{margin:16px 0 0;max-width:380px;width:100%}
+.hero-left .city-hero-dock::before{inset:-10px -14px;border-radius:99px;background:radial-gradient(closest-side,rgba(22,163,74,.8),rgba(22,163,74,0));filter:blur(12px);opacity:.85;animation:auraP 3.6s ease-in-out infinite}
+@keyframes auraP{50%{opacity:.4;transform:scale(1.05)}}
+.hero-left .city-search-shell{padding:4px 5px 4px 14px;gap:6px;border-width:1.5px;box-shadow:0 8px 22px rgba(35,78,54,.12)}
+.hero-left .city-search-field input{height:36px;font-size:15px}
+.hero-left .city-search-field svg.s-ic{width:17px;height:17px}
+.hero-left .near-btn{height:36px;width:36px;padding:0;justify-content:center;border-radius:50%}
+.hero-left .near-btn .sr,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hero-left .explore-main-btn{height:36px;width:40px;padding:0;font-size:18px}
+.hero-left .city-ac{left:0;right:0}
+.hero-bottom{padding-top:20px}
+/* ciudad viva */
+.seamless-city{height:300px;border-radius:26px;overflow:hidden;background:linear-gradient(160deg,#f4f9ec,#e7f3dc 55%,#dcefe0);-webkit-mask-image:none;mask-image:none;box-shadow:0 18px 44px rgba(35,78,54,.14),inset 0 0 0 1px #fff}
+.seamless-city::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(255,255,255,.55),transparent 65%)}
+.hero-right{justify-content:flex-start}
+.wk{fill:#234E36}.wk.b{fill:#16A34A}.wk.c{fill:#d97706}.wk.d{fill:#7c3aed}
+.bub{transform-box:fill-box;transform-origin:center;animation:bub 6s ease-in-out infinite;opacity:0}
+@keyframes bub{0%,8%{opacity:0;transform:scale(.3) translateY(6px)}16%,40%{opacity:1;transform:scale(1) translateY(0)}50%,100%{opacity:0;transform:scale(.8) translateY(-6px)}}
+.ring{transform-box:fill-box;transform-origin:center;animation:zpulse 3s ease-out infinite;fill:none;stroke-width:1.6}
+.tree{animation:sway 4s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom}
+@keyframes sway{50%{transform:rotate(3deg)}}
+@media(max-width:820px){.hero-left .city-search-shell{flex-wrap:nowrap;border-radius:99px;padding:4px 5px 4px 14px}.hero-left .city-search-field{flex:1 1 auto}.hero-left .near-btn{flex:none;width:36px}.hero-left .explore-main-btn{flex:none;width:40px}.hero-left .city-hero-dock{margin-left:auto;margin-right:auto}.seamless-city{height:260px}}
+@media(prefers-reduced-motion:reduce){.bub,.ring,.tree{animation:none;opacity:1}}
+/* ===== v3 aire y orden ===== */
+.tagline .tg2{color:var(--sun);text-shadow:0 1px 0 #e0c23a,0 0 1px #e0c23a}
+.hero-split{padding:40px 0 30px;align-items:stretch}
+.hero-left{min-height:440px}
+.hero-top .tagline{margin-bottom:10px}
+.hero-top .hero-subclaim{margin:0;font-weight:500;font-size:16px;color:var(--mut)}
+.hero-top .hero-subclaim b{font-weight:800;color:var(--ink)}
+.hero-bottom{padding-top:48px}
+.hero-bottom .city-hero-dock{margin:0 0 14px}
+.hero-bottom .soft-pills{margin:0 0 12px}
+.hero-right{justify-content:center;padding-top:6px}
+.mob{display:none!important}
+@media(max-width:700px){nav .links a.dsk{display:none!important}nav .links a.mob{display:inline-flex!important}.hero-split{padding:22px 0 14px}.hero-left{min-height:auto}.hero-bottom{padding-top:30px}.hero-top .hero-subclaim{margin:0 auto}.hero-bottom .city-hero-dock{margin-left:auto;margin-right:auto}}
+/* ===== v4 portada: titular más bajo, filtros con icono ===== */
+.hero-split{padding-top:34px}
+.hero-top{padding-top:58px}
+.hero-left{min-height:500px}
+.hero-bottom{padding-top:36px}
+.hero-bottom .soft-pills{display:flex;flex-wrap:wrap;gap:8px;max-width:none;width:auto;margin:0 0 16px}
+.soft-pills a{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px 0 12px;border-radius:99px;background:#fff;border:1px solid #dde7d5;color:var(--ink);font:700 13.5px/1 "Bricolage Grotesque",Inter,sans-serif;letter-spacing:0;box-shadow:0 1px 0 rgba(35,78,54,.04);transition:transform .18s,border-color .18s,box-shadow .18s,background .18s}
+.soft-pills a svg{width:17px;height:17px;flex:none;color:var(--c);padding:3px;box-sizing:content-box;border-radius:50%;background:color-mix(in srgb,var(--c) 13%,#fff)}
+.soft-pills a:hover{transform:translateY(-1px);border-color:var(--c);box-shadow:0 8px 18px color-mix(in srgb,var(--c) 18%,transparent);background:#fff}
+.soft-pills a:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.soft-pills a em{font:800 9.5px/1 Inter,sans-serif;font-style:normal;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:#7c3aed;border-radius:99px;padding:3px 6px;margin-left:1px}
+.trust.tf{gap:6px 16px}
+.trust.tf li{display:inline-flex;align-items:center;gap:6px;font-weight:600;letter-spacing:0;font-size:13px;color:var(--mut)}
+.trust.tf li+li::before{content:none}
+.trust.tf li svg{width:14px;height:14px;color:var(--emerald)}
+@media(max-width:700px){nav .links a.cta{display:none!important}.hero-top{padding-top:8px}.hero-left{min-height:auto}.hero-bottom .soft-pills{justify-content:center}.trust.tf{justify-content:center}}
+/* ===== v5 ===== */
+.tagline,.tagline .tg1,.tagline .tg2,.tagline .tg3{font-weight:800!important}
+.hero-bottom{display:grid;width:max-content;max-width:100%;justify-items:stretch}
+.hero-bottom .city-hero-dock{width:100%;max-width:none;margin:0 0 14px}
+.hero-bottom .soft-pills{flex-wrap:wrap}
+.seamless-city{height:380px;border-radius:0;background:none;box-shadow:none;overflow:visible;-webkit-mask-image:radial-gradient(ellipse 54% 56% at 50% 50%,#000 52%,transparent 100%);mask-image:radial-gradient(ellipse 54% 56% at 50% 50%,#000 52%,transparent 100%)}
+.seamless-city::after{display:none}
+.hero-right{margin-right:-40px}
+.avt{animation:bobA .5s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
+@keyframes bobA{50%{transform:translateY(-1.4px)}}
+.lg.l1{animation:lg 0.5s ease-in-out infinite;transform-box:fill-box;transform-origin:top center}.lg.l2{animation:lg .5s ease-in-out infinite reverse;transform-box:fill-box;transform-origin:top center}
+@keyframes lg{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+.arm{animation:wave 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:left bottom}
+@keyframes wave{50%{transform:rotate(-24deg)}}
+.rip{transform-box:fill-box;transform-origin:center;animation:ripp 2.4s ease-out infinite}
+@keyframes ripp{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2);opacity:0}}
+.jet{animation:jet 1.4s ease-out infinite;transform-box:fill-box}
+@keyframes jet{0%{transform:translate(0,0);opacity:0}15%{opacity:1}55%{transform:translate(var(--dx),-14px)}100%{transform:translate(calc(var(--dx)*1.8),4px);opacity:0}}
+.mkband{padding:34px 0 10px}
+.mkband .in{display:grid;grid-template-columns:1.05fr 1.4fr;gap:28px;align-items:center;background:var(--forest);color:#fff;border-radius:28px;padding:34px 36px}
+.mkband h2{margin:0 0 8px;font:800 clamp(24px,3vw,34px)/1.1 "Bricolage Grotesque",Inter,sans-serif;color:#fff}
+.mkband p{margin:0 0 18px;color:#cfe3d3;font-size:15.5px;line-height:1.5;max-width:42ch}
+.mkband .mk-btn{display:inline-flex;align-items:center;height:48px;padding:0 24px;border-radius:99px;background:var(--sun);color:#1b2916;font:800 15px "Bricolage Grotesque",Inter,sans-serif;text-decoration:none;box-shadow:0 10px 24px rgba(0,0,0,.22);transition:transform .18s}
+.mkband .mk-btn:hover{transform:translateY(-2px)}
+.mkband ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;counter-reset:s}
+.mkband li{position:relative;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:16px 14px;display:flex;flex-direction:column;gap:6px}
+.mkband li svg{width:34px;height:34px;padding:7px;box-sizing:border-box;border-radius:12px;background:var(--sun);color:#1b2916}
+.mkband li b{font:800 15px "Bricolage Grotesque",Inter,sans-serif}
+.mkband li span{font-size:12.5px;color:#cfe3d3;line-height:1.35}
+.mkband li+li::before{content:"";position:absolute;left:-12px;top:50%;width:12px;height:2px;background:rgba(255,255,255,.3)}
+@media(max-width:820px){.hero-bottom{width:100%}.hero-right{margin-right:0}.seamless-city{height:300px}.mkband .in{grid-template-columns:1fr;padding:26px 20px}.mkband ol{grid-template-columns:1fr}.mkband li{flex-direction:row;align-items:center;gap:12px}.mkband li+li::before{display:none}.mkband li span{display:block}}
+</style>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CitizenVoice"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style id="v4">
+@property --a2{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes aur{to{--a2:360deg}}
+:root{--ink:#0b0f0c;--paper:#f6f7f3}
+.hero-title{font-size:clamp(44px,6.3vw,84px)!important;line-height:.98!important;letter-spacing:-.045em!important;color:var(--ink)!important;margin:0 0 16px!important}
+.hero-title .ht-line,.hero-title .ht-subline{display:block;color:var(--ink)!important;white-space:nowrap}
+.rot{color:#16A34A!important;border:0!important;padding:0!important}
+.tagline{gap:.5em!important;font-size:clamp(18px,2vw,22px)!important;font-weight:600!important;letter-spacing:-.01em!important}.tagline .tg1,.tagline .tg2,.tagline .tg3{color:var(--ink)!important}
+.hero-subclaim{color:#4b524d!important}.hero-subclaim b{color:var(--ink)}
+.hero-left .city-hero-dock{max-width:520px!important;margin-top:20px!important}
+.hero-left .city-hero-dock::before{inset:-7px -9px!important;border-radius:99px;background:conic-gradient(from var(--a2),transparent 0,#0b0f0c 16%,transparent 34%,#3b413d 58%,transparent 78%,#0b0f0c 92%,transparent)!important;filter:blur(9px)!important;opacity:.5!important;animation:aur 5s linear infinite!important}
+.city-search-shell{border:1.5px solid var(--ink)!important;background:#fff!important;box-shadow:0 10px 30px #0b0f0c26!important}
+.explore-main-btn{background:var(--ink)!important;color:#fff!important}.near-btn{color:var(--ink)!important}
+.soft-pills{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;width:100%!important;max-width:520px!important;margin-top:14px!important}
+.soft-pills a{height:44px!important;width:100%;border-radius:12px!important;background:transparent!important;border:1px solid #0b0f0c33!important;color:var(--ink)!important;font-size:12.5px!important;font-weight:650;gap:6px;padding:0 6px!important;box-shadow:none!important}
+.soft-pills a svg{width:15px!important;height:15px!important;padding:0!important;background:none!important;color:var(--ink)!important;stroke:currentColor!important}
+.soft-pills a:hover{background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important;transform:none!important}.soft-pills a:hover svg{color:#fff!important}
+.soft-pills a{position:relative}.soft-pills a em{position:absolute;top:-7px;right:8px;background:var(--ink)!important;color:#fff!important;border:0;font-size:8.5px!important;padding:2px 6px!important;border-radius:99px;margin:0;letter-spacing:.04em}
+.tagline .tg2::before,.tagline .tg2::after{content:none!important;display:none!important}.tagline .tg2{text-shadow:none!important}.tagline .tg2,.tagline .tg2 *{background:none!important;box-shadow:none!important;text-decoration:none!important}.bar{background:rgba(246,247,243,.92)!important}
+@media(max-width:560px){.hero-title{font-size:clamp(40px,12vw,56px)!important}.soft-pills{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-width:none!important}}
+@media(prefers-reduced-motion:reduce){.hero-left .city-hero-dock::before{animation:none!important}}
+</style>
+<style id="v5">
+:root{--bosque:#0d2418;--medio:#234E36;--sol:#f7dc5c;--vivo:#16A34A}
+.hero-right{margin-right:-36px}.seamless-city{height:clamp(330px,34vw,440px)!important;border-radius:0!important;background:none!important;box-shadow:none!important;overflow:visible!important;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 64%,transparent 100%)!important;mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 64%,transparent 100%)!important}.seamless-city::after{display:none!important}
+.seamless-city .city-canvas-svg{transform:translate(calc(var(--px,0)*-7px),calc(var(--py,0)*-7px));transition:transform .25s}.seamless-city .cnode{translate:calc(var(--px,0)*9px) calc(var(--py,0)*9px);transition:translate .25s}
+.roi{position:absolute;left:2%;bottom:124px;z-index:8;width:78px;cursor:pointer;transform:rotate(var(--rr,0deg));transition:transform .2s;-webkit-tap-highlight-color:transparent}.roi img{display:block;width:100%;height:auto;filter:drop-shadow(0 10px 14px #0b0f0c33);animation:rf 3.6s ease-in-out infinite}.roi.hop img{animation:hop .6s ease-out}@keyframes rf{50%{transform:translateY(-7px)}}@keyframes hop{30%{transform:translateY(-22px) scale(1.06,.94)}60%{transform:translateY(0) scale(.96,1.05)}}
+.roi-say{position:absolute;left:calc(2% + 86px);bottom:152px;z-index:8;max-width:min(36%,190px);background:#0b0f0c;color:#fff;border-radius:14px 14px 14px 4px;padding:8px 12px;font:600 12.5px/1.3 Inter,system-ui,sans-serif;box-shadow:0 8px 22px #0b0f0c33}
+.tour{margin-top:72px;padding:64px 0;background:linear-gradient(160deg,#0d2418,#16382a);color:#e9efdc;border-radius:34px;position:relative;overflow:hidden}.tour .wrap{padding:0 28px}.tour .eb{font:800 12px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--sol)}.tour h2{color:#fff;margin:10px 0 22px;max-width:20ch;font-size:clamp(28px,4vw,48px);letter-spacing:-.035em;line-height:1.05}
+.tw{display:grid;grid-template-columns:minmax(0,460px) 300px;justify-content:space-between;gap:40px;align-items:center}.tl{list-style:none;margin:0;padding:0;display:grid;gap:6px}.tl li{position:relative;padding:12px 18px;border-radius:16px;cursor:pointer;border:1px solid transparent;transition:background .2s}.tl li b{display:block;font:700 18px 'Bricolage Grotesque',Inter,sans-serif;color:#fff}.tl li span{font:400 14px Inter,sans-serif;color:#b9c9bd}.tl li.on{background:#ffffff14;border-color:#ffffff22}.tl li.on::after{content:"";position:absolute;left:18px;bottom:0;height:3px;border-radius:3px;background:var(--sol);animation:pg 5.2s linear forwards}@keyframes pg{from{width:0}to{width:calc(100% - 36px)}}.tl li:not(.on){opacity:.65}
+.ph{width:300px;height:520px;border-radius:44px;background:#05090a;padding:10px;box-shadow:0 30px 70px #0008,inset 0 0 0 2px #2c3a33;justify-self:center}.ps{position:relative;height:100%;border-radius:34px;background:#f6f7f3;overflow:hidden;color:#0b0f0c;font-family:Inter,system-ui,sans-serif}.pn{position:absolute;inset:0;padding:42px 18px 18px;display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateX(24px);transition:opacity .35s,transform .35s;pointer-events:none}.pn.on{opacity:1;transform:none}.pn small{color:#5b645e;font-size:12px}.pn>b{font:800 20px 'Bricolage Grotesque',Inter,sans-serif;letter-spacing:-.02em}
+.fc{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}.fc i{font-style:normal;font-size:28px;text-align:center;padding:9px 0;background:#fff;border-radius:14px;border:1px solid #e1e5dd}.pn.on .fc i:nth-child(4){animation:sel 1.1s .9s forwards}@keyframes sel{to{background:#e5f6ea;border-color:var(--vivo);transform:scale(1.14)}}
+.okb{margin-top:6px;padding:10px 14px;border-radius:14px;background:#0b0f0c;color:#fff;font-weight:700;font-size:13px;opacity:0}.pn.on .okb{animation:fi .4s 1.9s forwards}@keyframes fi{to{opacity:1}}
+.ev{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #e1e5dd;border-radius:16px;padding:12px;opacity:0}.pn.on .ev{animation:up .5s forwards}.pn.on .ev:nth-of-type(2){animation-delay:.25s}.pn.on .ev:nth-of-type(3){animation-delay:.5s}@keyframes up{from{transform:translateY(14px)}to{opacity:1}}.ev em{font:800 13px Inter,sans-serif;font-style:normal;background:#eef3e6;border-radius:10px;padding:8px;min-width:48px;text-align:center}.ev b{display:block;font-size:14px}.ev span{font-size:12px;color:#5b645e}
+.st{display:flex;align-items:center;gap:12px;font-weight:600;font-size:14px}.st i{width:34px;height:34px;border-radius:50%;border:2px dashed #9aa79e;display:grid;place-items:center;font-style:normal;font-size:13px}.pn.on .st i{animation:stp .5s forwards}.pn.on .st:nth-of-type(1) i{animation-delay:.6s}.pn.on .st:nth-of-type(2) i{animation-delay:1.4s}.pn.on .st:nth-of-type(3) i{animation-delay:2.2s}@keyframes stp{to{background:var(--vivo);border:2px solid var(--vivo);color:#fff;transform:rotate(-8deg) scale(1.1)}}
+.map0{height:150px;border-radius:18px;background:radial-gradient(circle at 50% 55%,#16A34A33 0 24%,transparent 25%),linear-gradient(90deg,transparent 48%,#fff 48% 52%,transparent 52%),linear-gradient(0deg,transparent 45%,#fff 45% 50%,transparent 50%),#e5ecd6;display:grid;place-items:center;font-size:30px}.pillx{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e1e5dd;border-radius:99px;padding:6px 6px 6px 14px;font-size:13px;font-weight:600;box-shadow:0 8px 20px #0b0f0c1a}.pillx u{text-decoration:none;margin-left:auto;background:var(--vivo);color:#fff;border-radius:99px;padding:9px 14px;font-weight:800}
+.bb{max-width:82%;padding:10px 13px;border-radius:16px;font-size:13px;margin:0;opacity:0}.bb.l{background:#fff;border:1px solid #e1e5dd;border-bottom-left-radius:4px}.bb.r{background:#0b0f0c;color:#fff;align-self:flex-end;border-bottom-right-radius:4px}.pn.on .bb{animation:fi .4s forwards}.pn.on .bb:nth-of-type(2){animation-delay:.9s}.pn.on .bb:nth-of-type(3){animation-delay:1.8s}
+.bars{display:flex;align-items:flex-end;gap:8px;height:110px;margin:6px 0}.bars i{flex:1;height:0;border-radius:8px 8px 3px 3px;background:var(--medio)}.pn.on .bars i{animation:bh .7s forwards}@keyframes bh{to{height:var(--h)}}.bars i:nth-child(6){background:var(--sol)}.ia{background:#fff7d6;border:1px solid #f2e3a1;border-radius:14px;padding:12px;font-size:13px;line-height:1.4}
+@media(max-width:860px){.hero-right{margin-right:0}.tw{grid-template-columns:1fr}.tl{grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory}.tl li{scroll-snap-align:start}.tour{border-radius:24px;margin-left:-12px;margin-right:-12px}.roi{width:64px}.roi-say{left:calc(2% + 72px);font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){.roi img,.tl li.on::after,.pn *{animation:none!important}.pn .ev,.pn .bb,.pn .okb{opacity:1}.bars i{height:var(--h)}}
+</style>
+<style id="v6">
+.city-search-shell{border:1px solid rgba(11,15,12,.07)!important;background:rgba(255,255,255,.72)!important;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 18px 50px rgba(11,15,12,.10),inset 0 1px 0 #fff!important}
+.hero-left .city-hero-dock::before{inset:-16px -18px!important;filter:blur(24px)!important;opacity:.26!important}
+.wk{color:#234E36}.wk.b{color:#16A34A}.wk.c{color:#d97706}.wk.d{color:#7c3aed}
+.s3{list-style:none;margin:0 0 46px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.s3 li{background:#ffffff10;border:1px solid #ffffff1f;border-radius:22px;padding:20px}.s3 b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--sol);color:#0b0f0c;font:800 14px Inter,sans-serif}.s3 h3{margin:10px 0 4px;color:#fff;font:700 19px 'Bricolage Grotesque',Inter,sans-serif}.s3 p{margin:0;color:#b9c9bd;font:400 14px Inter,sans-serif}
+.v{position:relative;height:118px;margin-top:14px;border-radius:14px;background:#0a1a11;overflow:hidden;display:grid;place-items:center}
+.v1{background:linear-gradient(90deg,transparent 48%,#ffffff1c 48% 52%,transparent 52%),linear-gradient(0deg,transparent 48%,#ffffff1c 48% 52%,transparent 52%),#0a1a11}.v1 .pin{position:absolute;left:50%;top:38%;font-style:normal;font-size:24px;transform:translate(-50%,-50%);animation:pd 5s infinite}@keyframes pd{0%{transform:translate(-50%,-260%);opacity:0}12%,100%{transform:translate(-50%,-50%);opacity:1}}.v1 .rg{position:absolute;left:50%;top:56%;width:30px;height:30px;margin:-15px;border-radius:50%;border:2px solid var(--sol);animation:rgx 5s infinite}@keyframes rgx{0%,12%{transform:scale(.3);opacity:0}30%{opacity:1}80%,100%{transform:scale(2.6);opacity:.15}}.v1 em{position:absolute;right:10px;bottom:8px;font:700 11px Inter,sans-serif;font-style:normal;color:var(--sol)}
+.v2{grid-template-columns:1fr 1fr;gap:8px;padding:14px}.v2 u{text-decoration:none;text-align:center;padding:12px 4px;border-radius:12px;background:#ffffff14;color:#e9efdc;font:700 13px Inter,sans-serif;animation:hl 8s infinite}.v2 u:nth-child(2){animation-delay:2s}.v2 u:nth-child(3){animation-delay:4s}.v2 u:nth-child(4){animation-delay:6s}@keyframes hl{0%,22%{background:var(--sol);color:#0b0f0c}28%,100%{background:#ffffff14;color:#e9efdc}}
+.v3{grid-template-columns:1fr 1fr;gap:8px 12px;padding:14px}.v3 span{display:flex;align-items:center;gap:8px;color:#e9efdc;font:600 12.5px Inter,sans-serif}.v3 i{position:relative;flex:none;width:30px;height:17px;border-radius:99px;background:#ffffff33;animation:tg 8s infinite}.v3 i::after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;animation:kn 8s infinite;animation-delay:inherit}.v3 span:nth-child(2) i,.v3 span:nth-child(2) i::after{animation-delay:.9s}.v3 span:nth-child(3) i,.v3 span:nth-child(3) i::after{animation-delay:1.8s}.v3 span:nth-child(4) i,.v3 span:nth-child(4) i::after{animation-delay:2.7s}@keyframes tg{0%,8%{background:#ffffff33}14%,88%{background:var(--vivo)}96%,100%{background:#ffffff33}}@keyframes kn{0%,8%{left:2px}14%,88%{left:15px}96%,100%{left:2px}}
+.h3b{margin:0 0 16px;color:#fff;font:800 clamp(20px,2.6vw,28px) 'Bricolage Grotesque',Inter,sans-serif;letter-spacing:-.02em}.mas{margin:22px 0 0;color:#b9c9bd;font:500 14px Inter,sans-serif}
+.tw{grid-template-columns:minmax(0,1fr) 300px!important;justify-content:normal!important}
+.cm{position:relative;aspect-ratio:1/.8;border-radius:28px;background:#e4ecd8;overflow:hidden;box-shadow:0 20px 50px #0006}.cm>svg{position:absolute;inset:0;width:100%;height:100%}
+.nz{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;z-index:2}.nz .ci{width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:22px;border:2px dashed #16A34A;transition:box-shadow .3s,transform .3s}.nz small{margin-top:4px;background:#fffdf6;border-radius:9px;padding:2px 7px;font:600 10.5px/1.25 Inter,sans-serif;color:#0b0f0c;white-space:nowrap;box-shadow:0 2px 8px #0002}.nz small b{display:block;font-weight:800}.nz.on .ci{border-style:solid;box-shadow:0 0 0 7px #16A34A44;transform:scale(1.12)}
+.wp{position:absolute;z-index:5;width:46px;height:62px;transform:translate(-50%,-80%);pointer-events:none;transition:opacity .25s,scale .25s}.wp.in{opacity:0;scale:.3}.wp img{display:block;width:46px;height:auto;filter:drop-shadow(0 6px 5px #0003)}.wp .lg{display:flex;justify-content:center;gap:3px}.wp .lg i{width:4px;height:8px;border-radius:2px;background:#234E36}.wp.go .lg i:nth-child(1){animation:wl .32s infinite alternate}.wp.go .lg i:nth-child(2){animation:wl .32s infinite alternate-reverse}.wp.go img{animation:bn .32s infinite alternate}@keyframes wl{to{transform:translateY(-3px)}}@keyframes bn{to{transform:translateY(-2px)}}
+.tk{background:#0b0f0c;color:#fff;border-radius:18px;padding:16px;text-align:center}.tk span{display:block;font-size:12px;color:#b9c9bd}.tk strong{display:block;font:800 40px 'Bricolage Grotesque',Inter,sans-serif;color:var(--sol);font-variant-numeric:tabular-nums}.tk em{font-style:normal;font-size:12px;color:#b9c9bd}.pgb{height:8px;border-radius:8px;background:#e1e5dd;overflow:hidden}.pgb i{display:block;height:100%;width:0;border-radius:8px;background:var(--vivo)}.pn.on .pgb i{animation:pgw 3.6s .3s forwards}@keyframes pgw{to{width:78%}}
+.sh{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sh i{font-style:normal;font-size:34px;text-align:center;padding:16px 0;background:#fff;border:1px solid #e1e5dd;border-radius:16px}.bar2{display:grid;gap:8px}.bar2 i{font-style:normal;font-weight:700;font-size:13px;padding:11px;border-radius:12px;background:#eef3e6;width:0;white-space:nowrap}.bar2 i:first-child{background:var(--vivo);color:#fff}.pn.on .bar2 i{animation:bw 1s .3s forwards}@keyframes bw{to{width:var(--w)}}
+@media(max-width:860px){.s3{grid-template-columns:1fr}.tw{grid-template-columns:1fr!important}.nz small{display:none}.nz.on small{display:block;position:absolute;top:100%}.cm{aspect-ratio:1/.9}}
+@media(prefers-reduced-motion:reduce){.v *,.v{animation:none!important}.wp.go *{animation:none!important}}
+</style>
+<style id="v7">
+/* titular con más potencia, entero en la primera pantalla */
+.hero-split{grid-template-columns:minmax(0,1.42fr) minmax(0,.78fr)!important}
+.hero-title{font-size:clamp(46px,6.8vw,90px)!important;line-height:.96!important}
+.rot-box{width:auto!important;min-width:5.4em;overflow:visible!important}
+.wk.av{color:#d97706;filter:drop-shadow(0 2px 2px #0003)}
+/* tres pasos */
+.s3 li{background:linear-gradient(160deg,#ffffff1a,#ffffff08)!important;border:1px solid #ffffff2b!important;padding:22px!important;transition:transform .25s,border-color .25s}.s3 li:hover{transform:translateY(-4px);border-color:var(--sol)!important}.s3 b{width:38px!important;height:38px!important;font-size:17px!important;box-shadow:0 0 0 6px #f7dc5c33}.s3 h3{font-size:24px!important;margin:12px 0 4px!important}.s3 p{font-size:15px!important}
+.v{height:210px!important;margin-top:18px!important;border-radius:18px!important;background:#091a10!important;box-shadow:inset 0 0 0 1px #ffffff1f}
+.v1{display:block!important;background:radial-gradient(circle at 70% 30%,#16A34A22,transparent 60%),#091a10!important}.v1>svg:first-child{position:absolute;inset:0;width:100%;height:100%}.v1 .dr{position:absolute;left:14%;top:16%;width:0;height:0;border:2px dashed var(--sol);border-radius:8px;background:#f7dc5c1f;animation:dw 6s ease-in-out infinite}.v1 .h{position:absolute;width:9px;height:9px;margin:-5px;border-radius:50%;background:#fff;border:2px solid var(--sol);opacity:0;animation:hh 6s infinite}.v1 .h.a{left:0;top:0}.v1 .h.b{left:100%;top:0}.v1 .h.c{left:0;top:100%}.v1 .h.d{left:100%;top:100%}.v1 em{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;background:#0b0f0c;color:var(--sol);font:700 11.5px Inter,sans-serif;font-style:normal;padding:5px 10px;border-radius:99px;opacity:0;animation:hh 6s infinite}
+@keyframes dw{0%{width:0;height:0;opacity:1}55%,88%{width:66%;height:62%;opacity:1}100%{width:66%;height:62%;opacity:0}}@keyframes hh{0%,52%{opacity:0}60%,88%{opacity:1}100%{opacity:0}}
+.v1 .cur{position:absolute;left:14%;top:16%;z-index:3;animation:cu 6s ease-in-out infinite;filter:drop-shadow(0 3px 3px #0008)}@keyframes cu{0%{transform:translate(0,0)}55%,88%{transform:translate(calc(var(--cw,170px)),calc(var(--ch,110px)))}100%{transform:translate(calc(var(--cw,170px)),calc(var(--ch,110px)));opacity:0}}
+.v2{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;padding:14px;place-items:stretch!important}.tl{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:16px;background:#ffffff10;border:1.5px solid #ffffff1f;color:#e9efdc;font:700 14px Inter,sans-serif;transition:transform .2s,background .2s,border-color .2s}.tl i{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-style:normal;font-size:26px;background:color-mix(in srgb,var(--c) 28%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent)}.tl.on{background:#f7dc5c;color:#0b0f0c;border-color:#f7dc5c;transform:scale(1.04);box-shadow:0 10px 28px #f7dc5c40}.tl:focus-visible{outline:2px solid #fff}
+.v3{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;padding:12px;place-items:stretch!important}.fn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:14px;background:#ffffff10;border:1.5px solid #ffffff1f;color:#cfdcd2;font:700 12px Inter,sans-serif;transition:all .25s}.fn i{font-style:normal;font-size:17px}.fn u{margin-left:auto;position:relative;flex:none;width:30px;height:17px;border-radius:99px;background:#ffffff33;transition:background .25s}.fn u::after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:left .25s}.fn.on{background:linear-gradient(120deg,#16A34A,#0f7d39);border-color:#4ade80;color:#fff;box-shadow:0 8px 22px #16a34a55}.fn.on u{background:#ffffff55}.fn.on u::after{left:15px}.fn:focus-visible{outline:2px solid #fff}
+.v1 em{right:auto!important;bottom:auto!important;width:max-content;height:auto!important;border-radius:99px}
+.v3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.fn{min-width:0;min-height:50px;font-size:11.5px!important;line-height:1.15;padding:0 8px!important;gap:6px!important}.fn u{width:26px!important}.fn.on u::after{left:11px!important}.wp .hd::before{content:'🙂';display:grid;place-items:center;height:100%;font-size:17px}.fn i{all:unset;font-size:18px;line-height:1;flex:none}.fn i::after{content:none!important;display:none!important}
+@media(max-width:860px){.v{height:200px!important}.hero-split{grid-template-columns:1fr!important}}
+@media(prefers-reduced-motion:reduce){.v1 .dr{width:66%;height:62%;animation:none}.v1 .h,.v1 em{opacity:1;animation:none}.v1 .cur{display:none}}
+</style>
+</head><body><script>window.IC=window.IC||function(){return""}</script>
+<script src="/ic.js"></script>
+<script>document.documentElement.classList.add('js')</script>
+
+<div class="bar" id="bar"><div class="wrap"><nav aria-label="Principal">
+  <a class="brand" href="#"><img src="logo.png" alt="" width="44" height="44"><span class="bt"><span>Citizen<b>Voice</b></span><span class="mf5" id="mf" aria-hidden="true"></span></span></a>
+  <div class="links">
+    <a class="act-nav dsk" href="#contacto" data-preset="Ayuntamiento / Administración">Activa tu ciudad</a>
+    <a class="act-nav dsk" href="#contacto" data-preset="Empresa / Comercio">Activa tu negocio</a>
+    <a class="act-nav mob" href="#contacto" data-preset="Empresa / Comercio">Activar área</a>
+    <a class="ct us" href="/panel" aria-label="Acceso de usuarios" title="Acceso"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Acceso</span></a>
+    <a class="ct" href="#contacto" aria-label="Contacto" title="Contacto"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.25 1z"/></svg><span>Contacto</span></a>
+    <a class="cta" href="#instalar">Instalar</a>
+  </div>
+</nav></div></div>
+
+<div class="wrap">
+<div class="pg" id="pg" aria-hidden="true"></div>
+
+<!-- PORTADA: IZQUIERDA (ESLOGAN + ETIQUETAS SUAVES + ESPACIO + FRASE IA) / DERECHA (DEMO + EN VIVO) -->
+<header class="hero-split">
+  <div class="hero-left">
+    <div class="hero-top">
+      <h1 class="hero-title">
+        <span class="ht-line">Activa la</span><span class="ht-line">capa digital</span>
+        <span class="ht-subline">de tu <span class="rot-box"><span class="rot" id="rot" aria-live="polite">ciudad</span></span></span>
+      </h1>
+
+      <p class="tagline">
+        <span class="tg1">Disfruta.</span>
+        <span class="tg2">Participa.</span>
+        <span class="tg3">Comparte<span class="fd" data-i="2" aria-hidden="true"></span></span>
+      </p>
+
+      <p class="hero-subclaim">La interacción en tiempo real entre el <b>mundo físico</b>, las <b>personas</b> y los <b>agentes IA</b>.</p>
+    </div>
+
+    <div class="hero-bottom">
+<!-- BUSCADOR CENTRAL PROTAGONISTA (DONDE ESTABA EN VIVO, SIN HACER SCROLL) -->
+<div class="city-hero-dock" id="city-dock">
+  <form class="city-search-shell" id="explore-form" action="/planes" method="get" autocomplete="off">
+    <div class="city-search-field">
+      <svg class="s-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="city-in" name="ciudad" type="search" placeholder="Busca tu ciudad" aria-label="Busca tu ciudad" aria-autocomplete="list" aria-controls="city-ac">
+      <button type="button" class="city-clear" id="city-clear" hidden aria-label="Limpiar búsqueda">×</button>
+    </div>
+
+    <button type="button" class="near-btn" id="geo-city" title="Explorar zonas cerca de mi ubicación">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+      <span class="sr">Cerca de mí</span>
+    </button>
+
+    <a class="explore-main-btn" href="/planes" id="gh" aria-label="Explorar ciudad">→</a>
+  </form>
+  <!-- Resultados dinámicos del buscador de ciudades de la web -->
+  <div class="city-ac" id="city-ac" role="listbox" hidden></div>
 </div>
+      <div class="soft-pills" aria-label="Explorar por tipo">
+        <a href="/planes?t=agenda" data-t="agenda" style="--c:#234E36"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M8 3v4M16 3v4"/><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 12h3"/></svg>Planes</a>
+        <a href="/planes?t=retos" data-t="retos" style="--c:#d97706"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path d="M6 5h11l-2.5 3.5L17 12H6"/></svg>Retos</a>
+        <a href="/planes?t=near" data-t="near" style="--c:#16A34A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>Experiencias</a>
+        <a href="/planes?t=ruta" data-t="ruta" style="--c:#7c3aed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>Conexión IA<em>Nuevo</em></a>
+      </div>
+      <ul class="trust tf"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Gratis</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Sin registros</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>En 20 segundos</li></ul>
+    </div>
+  </div>
+
+  <!-- DERECHA: DEMOSTRACIÓN COMPACTA + RECUADRO EN VIVO DEL MISMO ANCHO -->
+  <div class="hero-right">
+    <div>
+      <div class="seamless-city" id="seamless-city" aria-label="Esquema visual de cómo se activa un área digital en la ciudad">
+        <svg class="city-canvas-svg" viewBox="0 0 520 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><g id="cvp"><rect x="-3.2" y="2.5" width="6.4" height="7.5" rx="3" fill="currentColor"/><circle r="6.2" cy="-3" fill="#fff" stroke="currentColor"/><circle cx="-2" cy="-4" r=".8" fill="currentColor"/><circle cx="2" cy="-4" r=".8" fill="currentColor"/><path d="M-2.4 -1.2q2.4 2.4 4.8 0" stroke="currentColor" fill="none" stroke-width=".8"/></g></defs><path d="M-10 110H530M-10 236H530M160 -10V350M360 -10V350" stroke="#fff" stroke-width="22" fill="none"/><path d="M-10 110H530M-10 236H530M160 -10V350M360 -10V350" stroke="#e3e9d4" stroke-width="1.2" stroke-dasharray="6 7" fill="none"/><rect x="12" y="14" width="134" height="82" rx="12" fill="#fff" stroke="#e4ead6"/><rect x="374" y="14" width="134" height="82" rx="12" fill="#fff" stroke="#e4ead6"/><rect x="12" y="126" width="134" height="96" rx="12" fill="#fff" stroke="#e4ead6"/><rect x="374" y="126" width="134" height="96" rx="12" fill="#fff" stroke="#e4ead6"/><rect x="12" y="250" width="134" height="80" rx="12" fill="#fff" stroke="#e4ead6"/><rect x="374" y="250" width="134" height="80" rx="12" fill="#fff" stroke="#e4ead6"/><rect x="20" y="45" width="14" height="45" rx="3" fill="#dbe9c9"/><rect x="23" y="50" width="3" height="3" fill="#fff"/><rect x="28" y="50" width="3" height="3" fill="#fff"/><rect x="23" y="59" width="3" height="3" fill="#fff"/><rect x="28" y="59" width="3" height="3" fill="#fff"/><rect x="40" y="39" width="18" height="51" rx="3" fill="#f1e6c8"/><rect x="43" y="44" width="3" height="3" fill="#fff"/><rect x="52" y="44" width="3" height="3" fill="#fff"/><rect x="43" y="53" width="3" height="3" fill="#fff"/><rect x="52" y="53" width="3" height="3" fill="#fff"/><rect x="59" y="59" width="14" height="31" rx="3" fill="#dbe9c9"/><rect x="62" y="64" width="3" height="3" fill="#fff"/><rect x="67" y="64" width="3" height="3" fill="#fff"/><rect x="62" y="73" width="3" height="3" fill="#fff"/><rect x="67" y="73" width="3" height="3" fill="#fff"/><rect x="79" y="39" width="14" height="51" rx="3" fill="#d3e5c0"/><rect x="82" y="44" width="3" height="3" fill="#fff"/><rect x="87" y="44" width="3" height="3" fill="#fff"/><rect x="82" y="53" width="3" height="3" fill="#fff"/><rect x="87" y="53" width="3" height="3" fill="#fff"/><rect x="99" y="50" width="14" height="40" rx="3" fill="#d3e5c0"/><rect x="102" y="55" width="3" height="3" fill="#fff"/><rect x="107" y="55" width="3" height="3" fill="#fff"/><rect x="102" y="64" width="3" height="3" fill="#fff"/><rect x="107" y="64" width="3" height="3" fill="#fff"/><rect x="118" y="53" width="16" height="37" rx="3" fill="#dbe9c9"/><rect x="121" y="58" width="3" height="3" fill="#fff"/><rect x="128" y="58" width="3" height="3" fill="#fff"/><rect x="121" y="67" width="3" height="3" fill="#fff"/><rect x="128" y="67" width="3" height="3" fill="#fff"/><rect x="382" y="51" width="16" height="39" rx="3" fill="#dbe9c9"/><rect x="385" y="56" width="3" height="3" fill="#fff"/><rect x="392" y="56" width="3" height="3" fill="#fff"/><rect x="385" y="65" width="3" height="3" fill="#fff"/><rect x="392" y="65" width="3" height="3" fill="#fff"/><rect x="402" y="48" width="18" height="42" rx="3" fill="#d3e5c0"/><rect x="405" y="53" width="3" height="3" fill="#fff"/><rect x="414" y="53" width="3" height="3" fill="#fff"/><rect x="405" y="62" width="3" height="3" fill="#fff"/><rect x="414" y="62" width="3" height="3" fill="#fff"/><rect x="421" y="54" width="14" height="36" rx="3" fill="#d3e5c0"/><rect x="424" y="59" width="3" height="3" fill="#fff"/><rect x="429" y="59" width="3" height="3" fill="#fff"/><rect x="424" y="68" width="3" height="3" fill="#fff"/><rect x="429" y="68" width="3" height="3" fill="#fff"/><rect x="441" y="41" width="16" height="49" rx="3" fill="#dbe9c9"/><rect x="444" y="46" width="3" height="3" fill="#fff"/><rect x="451" y="46" width="3" height="3" fill="#fff"/><rect x="444" y="55" width="3" height="3" fill="#fff"/><rect x="451" y="55" width="3" height="3" fill="#fff"/><rect x="461" y="43" width="18" height="47" rx="3" fill="#f1e6c8"/><rect x="464" y="48" width="3" height="3" fill="#fff"/><rect x="473" y="48" width="3" height="3" fill="#fff"/><rect x="464" y="57" width="3" height="3" fill="#fff"/><rect x="473" y="57" width="3" height="3" fill="#fff"/><rect x="480" y="49" width="18" height="41" rx="3" fill="#e4eed2"/><rect x="483" y="54" width="3" height="3" fill="#fff"/><rect x="492" y="54" width="3" height="3" fill="#fff"/><rect x="483" y="63" width="3" height="3" fill="#fff"/><rect x="492" y="63" width="3" height="3" fill="#fff"/><rect x="20" y="160" width="14" height="56" rx="3" fill="#d3e5c0"/><rect x="23" y="165" width="3" height="3" fill="#fff"/><rect x="28" y="165" width="3" height="3" fill="#fff"/><rect x="23" y="174" width="3" height="3" fill="#fff"/><rect x="28" y="174" width="3" height="3" fill="#fff"/><rect x="40" y="171" width="14" height="45" rx="3" fill="#dbe9c9"/><rect x="43" y="176" width="3" height="3" fill="#fff"/><rect x="48" y="176" width="3" height="3" fill="#fff"/><rect x="43" y="185" width="3" height="3" fill="#fff"/><rect x="48" y="185" width="3" height="3" fill="#fff"/><rect x="59" y="171" width="16" height="45" rx="3" fill="#e4eed2"/><rect x="62" y="176" width="3" height="3" fill="#fff"/><rect x="69" y="176" width="3" height="3" fill="#fff"/><rect x="62" y="185" width="3" height="3" fill="#fff"/><rect x="69" y="185" width="3" height="3" fill="#fff"/><rect x="79" y="163" width="16" height="53" rx="3" fill="#d3e5c0"/><rect x="82" y="168" width="3" height="3" fill="#fff"/><rect x="89" y="168" width="3" height="3" fill="#fff"/><rect x="82" y="177" width="3" height="3" fill="#fff"/><rect x="89" y="177" width="3" height="3" fill="#fff"/><rect x="99" y="162" width="16" height="54" rx="3" fill="#e4eed2"/><rect x="102" y="167" width="3" height="3" fill="#fff"/><rect x="109" y="167" width="3" height="3" fill="#fff"/><rect x="102" y="176" width="3" height="3" fill="#fff"/><rect x="109" y="176" width="3" height="3" fill="#fff"/><rect x="118" y="171" width="14" height="45" rx="3" fill="#d3e5c0"/><rect x="121" y="176" width="3" height="3" fill="#fff"/><rect x="126" y="176" width="3" height="3" fill="#fff"/><rect x="121" y="185" width="3" height="3" fill="#fff"/><rect x="126" y="185" width="3" height="3" fill="#fff"/><rect x="382" y="185" width="14" height="31" rx="3" fill="#dbe9c9"/><rect x="385" y="190" width="3" height="3" fill="#fff"/><rect x="390" y="190" width="3" height="3" fill="#fff"/><rect x="385" y="199" width="3" height="3" fill="#fff"/><rect x="390" y="199" width="3" height="3" fill="#fff"/><rect x="402" y="173" width="16" height="43" rx="3" fill="#f1e6c8"/><rect x="405" y="178" width="3" height="3" fill="#fff"/><rect x="412" y="178" width="3" height="3" fill="#fff"/><rect x="405" y="187" width="3" height="3" fill="#fff"/><rect x="412" y="187" width="3" height="3" fill="#fff"/><rect x="421" y="169" width="18" height="47" rx="3" fill="#e4eed2"/><rect x="424" y="174" width="3" height="3" fill="#fff"/><rect x="433" y="174" width="3" height="3" fill="#fff"/><rect x="424" y="183" width="3" height="3" fill="#fff"/><rect x="433" y="183" width="3" height="3" fill="#fff"/><rect x="441" y="178" width="18" height="38" rx="3" fill="#dbe9c9"/><rect x="444" y="183" width="3" height="3" fill="#fff"/><rect x="453" y="183" width="3" height="3" fill="#fff"/><rect x="444" y="192" width="3" height="3" fill="#fff"/><rect x="453" y="192" width="3" height="3" fill="#fff"/><rect x="461" y="178" width="16" height="38" rx="3" fill="#f1e6c8"/><rect x="464" y="183" width="3" height="3" fill="#fff"/><rect x="471" y="183" width="3" height="3" fill="#fff"/><rect x="464" y="192" width="3" height="3" fill="#fff"/><rect x="471" y="192" width="3" height="3" fill="#fff"/><rect x="480" y="179" width="16" height="37" rx="3" fill="#d3e5c0"/><rect x="483" y="184" width="3" height="3" fill="#fff"/><rect x="490" y="184" width="3" height="3" fill="#fff"/><rect x="483" y="193" width="3" height="3" fill="#fff"/><rect x="490" y="193" width="3" height="3" fill="#fff"/><rect x="20" y="278" width="16" height="46" rx="3" fill="#e4eed2"/><rect x="23" y="283" width="3" height="3" fill="#fff"/><rect x="30" y="283" width="3" height="3" fill="#fff"/><rect x="23" y="292" width="3" height="3" fill="#fff"/><rect x="30" y="292" width="3" height="3" fill="#fff"/><rect x="40" y="292" width="16" height="32" rx="3" fill="#dbe9c9"/><rect x="43" y="297" width="3" height="3" fill="#fff"/><rect x="50" y="297" width="3" height="3" fill="#fff"/><rect x="43" y="306" width="3" height="3" fill="#fff"/><rect x="50" y="306" width="3" height="3" fill="#fff"/><rect x="59" y="284" width="18" height="40" rx="3" fill="#d3e5c0"/><rect x="62" y="289" width="3" height="3" fill="#fff"/><rect x="71" y="289" width="3" height="3" fill="#fff"/><rect x="62" y="298" width="3" height="3" fill="#fff"/><rect x="71" y="298" width="3" height="3" fill="#fff"/><rect x="79" y="283" width="18" height="41" rx="3" fill="#dbe9c9"/><rect x="82" y="288" width="3" height="3" fill="#fff"/><rect x="91" y="288" width="3" height="3" fill="#fff"/><rect x="82" y="297" width="3" height="3" fill="#fff"/><rect x="91" y="297" width="3" height="3" fill="#fff"/><rect x="99" y="287" width="16" height="37" rx="3" fill="#d3e5c0"/><rect x="102" y="292" width="3" height="3" fill="#fff"/><rect x="109" y="292" width="3" height="3" fill="#fff"/><rect x="102" y="301" width="3" height="3" fill="#fff"/><rect x="109" y="301" width="3" height="3" fill="#fff"/><rect x="118" y="297" width="16" height="27" rx="3" fill="#dbe9c9"/><rect x="121" y="302" width="3" height="3" fill="#fff"/><rect x="128" y="302" width="3" height="3" fill="#fff"/><rect x="121" y="311" width="3" height="3" fill="#fff"/><rect x="128" y="311" width="3" height="3" fill="#fff"/><rect x="382" y="293" width="16" height="31" rx="3" fill="#d3e5c0"/><rect x="385" y="298" width="3" height="3" fill="#fff"/><rect x="392" y="298" width="3" height="3" fill="#fff"/><rect x="385" y="307" width="3" height="3" fill="#fff"/><rect x="392" y="307" width="3" height="3" fill="#fff"/><rect x="402" y="278" width="18" height="46" rx="3" fill="#dbe9c9"/><rect x="405" y="283" width="3" height="3" fill="#fff"/><rect x="414" y="283" width="3" height="3" fill="#fff"/><rect x="405" y="292" width="3" height="3" fill="#fff"/><rect x="414" y="292" width="3" height="3" fill="#fff"/><rect x="421" y="280" width="16" height="44" rx="3" fill="#d3e5c0"/><rect x="424" y="285" width="3" height="3" fill="#fff"/><rect x="431" y="285" width="3" height="3" fill="#fff"/><rect x="424" y="294" width="3" height="3" fill="#fff"/><rect x="431" y="294" width="3" height="3" fill="#fff"/><rect x="441" y="272" width="14" height="52" rx="3" fill="#dbe9c9"/><rect x="444" y="277" width="3" height="3" fill="#fff"/><rect x="449" y="277" width="3" height="3" fill="#fff"/><rect x="444" y="286" width="3" height="3" fill="#fff"/><rect x="449" y="286" width="3" height="3" fill="#fff"/><rect x="461" y="286" width="16" height="38" rx="3" fill="#f1e6c8"/><rect x="464" y="291" width="3" height="3" fill="#fff"/><rect x="471" y="291" width="3" height="3" fill="#fff"/><rect x="464" y="300" width="3" height="3" fill="#fff"/><rect x="471" y="300" width="3" height="3" fill="#fff"/><rect x="480" y="290" width="16" height="34" rx="3" fill="#d3e5c0"/><rect x="483" y="295" width="3" height="3" fill="#fff"/><rect x="490" y="295" width="3" height="3" fill="#fff"/><rect x="483" y="304" width="3" height="3" fill="#fff"/><rect x="490" y="304" width="3" height="3" fill="#fff"/><rect x="174" y="14" width="172" height="82" rx="16" fill="#d6ecc6" stroke="#c3e0b0"/><rect x="174" y="250" width="172" height="80" rx="16" fill="#d6ecc6" stroke="#c3e0b0"/><rect x="174" y="124" width="172" height="100" rx="18" fill="#e6f3d8" stroke="#cfe6bd"/><ellipse cx="260" cy="58" rx="34" ry="15" fill="#bfe3f3" stroke="#9fd0ea"/><ellipse class="rip" cx="260" cy="58" rx="12" ry="5" fill="none" stroke="#fff" stroke-width="1.2"/><g class="tree"><circle cx="190" cy="32" r="9" fill="#7cc58c"/><circle cx="195" cy="35" r="6" fill="#55b070"/></g><g class="tree"><circle cx="214" cy="78" r="8" fill="#7cc58c"/><circle cx="218" cy="81" r="6" fill="#55b070"/></g><g class="tree"><circle cx="306" cy="30" r="9" fill="#7cc58c"/><circle cx="311" cy="33" r="6" fill="#55b070"/></g><g class="tree"><circle cx="330" cy="76" r="9" fill="#7cc58c"/><circle cx="335" cy="79" r="6" fill="#55b070"/></g><g class="tree"><circle cx="196" cy="276" r="9" fill="#7cc58c"/><circle cx="201" cy="279" r="6" fill="#55b070"/></g><g class="tree"><circle cx="226" cy="312" r="8" fill="#7cc58c"/><circle cx="230" cy="315" r="6" fill="#55b070"/></g><g class="tree"><circle cx="310" cy="278" r="9" fill="#7cc58c"/><circle cx="315" cy="281" r="6" fill="#55b070"/></g><g class="tree"><circle cx="332" cy="312" r="9" fill="#7cc58c"/><circle cx="337" cy="315" r="6" fill="#55b070"/></g><g class="tree"><circle cx="188" cy="150" r="9" fill="#7cc58c"/><circle cx="193" cy="153" r="6" fill="#55b070"/></g><g class="tree"><circle cx="332" cy="200" r="9" fill="#7cc58c"/><circle cx="337" cy="203" r="6" fill="#55b070"/></g><g class="tree"><circle cx="196" cy="208" r="8" fill="#7cc58c"/><circle cx="200" cy="211" r="6" fill="#55b070"/></g><g class="tree"><circle cx="326" cy="140" r="8" fill="#7cc58c"/><circle cx="330" cy="143" r="6" fill="#55b070"/></g><rect x="232" y="98" width="14" height="4" rx="1.5" fill="#b78a56"/><rect x="233" y="102" width="2" height="3" fill="#8a6a42"/><rect x="243" y="102" width="2" height="3" fill="#8a6a42"/><rect x="288" y="98" width="14" height="4" rx="1.5" fill="#b78a56"/><rect x="289" y="102" width="2" height="3" fill="#8a6a42"/><rect x="299" y="102" width="2" height="3" fill="#8a6a42"/><rect x="232" y="262" width="14" height="4" rx="1.5" fill="#b78a56"/><rect x="233" y="266" width="2" height="3" fill="#8a6a42"/><rect x="243" y="266" width="2" height="3" fill="#8a6a42"/><rect x="290" y="262" width="14" height="4" rx="1.5" fill="#b78a56"/><rect x="291" y="266" width="2" height="3" fill="#8a6a42"/><rect x="301" y="266" width="2" height="3" fill="#8a6a42"/><rect x="150" y="100" width="2" height="12" fill="#9aa68c"/><circle cx="151" cy="100" r="3" fill="#ffe07a"/><rect x="370" y="100" width="2" height="12" fill="#9aa68c"/><circle cx="371" cy="100" r="3" fill="#ffe07a"/><rect x="150" y="242" width="2" height="12" fill="#9aa68c"/><circle cx="151" cy="242" r="3" fill="#ffe07a"/><rect x="370" y="242" width="2" height="12" fill="#9aa68c"/><circle cx="371" cy="242" r="3" fill="#ffe07a"/><circle cx="260" cy="174" r="40" fill="#f3efe0" stroke="#e5ddc4"/><circle cx="260" cy="174" r="26" fill="#cdeaf7" stroke="#9fd0ea" stroke-width="1.6"/><circle class="rip" cx="260" cy="174" r="12" fill="none" stroke="#fff" stroke-width="1.6"/><circle class="rip" style="animation-delay:1s" cx="260" cy="174" r="12" fill="none" stroke="#fff" stroke-width="1.2"/><rect x="257" y="166" width="6" height="10" rx="2" fill="#a9c7d6"/><circle class="jet" style="animation-delay:0.00s;--dx:-9px" cx="257.9" cy="166" r="1.8" fill="#fff" stroke="#8cc7e3" stroke-width=".6"/><circle class="jet" style="animation-delay:0.18s;--dx:-4px" cx="259.1" cy="166" r="1.8" fill="#fff" stroke="#8cc7e3" stroke-width=".6"/><circle class="jet" style="animation-delay:0.36s;--dx:0px" cx="260.0" cy="166" r="1.8" fill="#fff" stroke="#8cc7e3" stroke-width=".6"/><circle class="jet" style="animation-delay:0.54s;--dx:4px" cx="260.9" cy="166" r="1.8" fill="#fff" stroke="#8cc7e3" stroke-width=".6"/><circle class="jet" style="animation-delay:0.72s;--dx:9px" cx="262.1" cy="166" r="1.8" fill="#fff" stroke="#8cc7e3" stroke-width=".6"/><circle class="area-radar" cx="260" cy="174" r="64" fill="#16A34A" fill-opacity=".10" stroke="#16A34A" stroke-width="1.4" stroke-dasharray="5 4"/><circle class="ring" cx="260" cy="174" r="40" stroke="#16A34A" style="animation-delay:.8s"/><polygon class="draw-poly" points="174,124 346,124 346,224 174,224"/><path class="conn-arc" d="M260 52 Q190 90 90 174"/><path class="conn-arc" d="M260 52 L260 124"/><path class="conn-arc" d="M260 52 Q330 90 430 174"/><path class="conn-arc" d="M260 224 L260 290"/><circle class="wk " r="3.4"><animateMotion dur="16s" begin="-0s" repeatCount="indefinite" path="M-10 110H530"/></circle><circle class="wk b" r="3.4"><animateMotion dur="20s" begin="-6s" repeatCount="indefinite" path="M530 110H-10"/></circle><circle class="wk c" r="3.4"><animateMotion dur="18s" begin="-3s" repeatCount="indefinite" path="M-10 236H530"/></circle><circle class="wk d" r="3.4"><animateMotion dur="22s" begin="-10s" repeatCount="indefinite" path="M530 236H-10"/></circle><circle class="wk b" r="3.4"><animateMotion dur="15s" begin="-2s" repeatCount="indefinite" path="M160 -10V350"/></circle><circle class="wk " r="3.4"><animateMotion dur="17s" begin="-8s" repeatCount="indefinite" path="M360 350V-10"/></circle><circle class="wk d" r="3.4"><animateMotion dur="7s" begin="-1s" repeatCount="indefinite" path="M260 124V224"/></circle><circle class="wk c" r="3.4"><animateMotion dur="9s" begin="-4s" repeatCount="indefinite" path="M174 174H346"/></circle><g class="bub" style="animation-delay:0.4s"><rect x="86" y="84" rx="9" width="46" height="18" fill="#fff" stroke="#16A34A"/><text x="109.0" y="96.5" font-size="9.5" font-weight="700" text-anchor="middle" fill="#16A34A">✓ Sello</text></g><g class="bub" style="animation-delay:2.0s"><rect x="378" y="86" rx="9" width="58" height="18" fill="#fff" stroke="#d97706"/><text x="407.0" y="98.5" font-size="9.5" font-weight="700" text-anchor="middle" fill="#d97706">😊 Valorado</text></g><g class="bub" style="animation-delay:3.4s"><rect x="298" y="206" rx="9" width="52" height="18" fill="#fff" stroke="#7c3aed"/><text x="324.0" y="218.5" font-size="9.5" font-weight="700" text-anchor="middle" fill="#7c3aed">Voto ✓</text></g><g class="bub" style="animation-delay:4.6s"><rect x="176" y="228" rx="9" width="54" height="18" fill="#fff" stroke="#16A34A"/><text x="203.0" y="240.5" font-size="9.5" font-weight="700" text-anchor="middle" fill="#16A34A">🎟 −20 %</text></g><g class="bub" style="animation-delay:5.6s"><rect x="400" y="222" rx="9" width="56" height="18" fill="#fff" stroke="#d97706"/><text x="428.0" y="234.5" font-size="9.5" font-weight="700" text-anchor="middle" fill="#d97706">⚠ Aviso</text></g></svg>
+
+        <div class="drawn-badge"><i></i>Área dibujada</div>
+
+        <button type="button" class="cnode on" data-cnode="0" style="left:50%;top:17%;--nc:#7c3aed">
+          <span class="cic">🤖</span>
+          <span class="ctxt"><b>Agente IA</b><small>Conecta mundo físico</small></span>
+        </button>
+
+        <button type="button" class="cnode" data-cnode="1" style="left:19%;top:52%;--nc:#234E36">
+          <span class="cic">🏛️</span>
+          <span class="ctxt"><b>Plaza · Consulta</b><small>Voto 1 clic</small></span>
+        </button>
+
+        <button type="button" class="cnode" data-cnode="2" style="left:81%;top:52%;--nc:#16A34A">
+          <span class="cic">🌳</span>
+          <span class="ctxt"><b>Parque · Reto</b><small>Sellos y plan</small></span>
+        </button>
+
+        <button type="button" class="cnode" data-cnode="3" style="left:50%;top:84%;--nc:#d97706">
+          <span class="cic">🏪</span>
+          <span class="ctxt"><b>Comercio · QR</b><small>Escaparate 24h</small></span>
+        </button>
+      </div>
+
+      <div class="city-caption">
+        <span id="city-cap-txt"><b>Agente IA:</b> Conecta personas y espacios activos en tiempo real.</span>
+        <div class="city-dots" id="city-dots" role="group" aria-label="Ejemplos de áreas activas">
+          <button type="button" class="on" data-cnode="0" aria-label="Agente IA"></button>
+          <button type="button" data-cnode="1" aria-label="Consulta vecinal"></button>
+          <button type="button" data-cnode="2" aria-label="Reto en parque"></button>
+          <button type="button" data-cnode="3" aria-label="Escaparate comercio"></button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</header>
+
+<span id="crear"></span><section class="mkband rv" hidden aria-label="Crea tu área"><div class="wrap"><div class="in">
+  <div><h2>Crea tu área en un minuto</h2><p>Marca un punto, elige qué activar y comparte el QR. Quien participa no instala nada ni se registra.</p><a class="mk-btn" href="#contacto" data-preset="Empresa / Comercio">Crear mi área</a></div>
+  <ol><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg><b>Marca el punto</b><span>Plaza, local, campus o evento</span></li>
+  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><b>Elige qué activar</b><span>Promo, reto, votación, aviso…</span></li>
+  <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>Comparte el QR</b><span>Y mira la actividad en directo</span></li></ol>
+</div></div></section>
+
+<!-- SECCIÓN SEMÁNTICA PARA MOTORES DE IA Y DESCUBRIMIENTO -->
+<section id="ecosistema" class="rv">
+  <h2>Todo lo que ocurre en la capa digital de tu ciudad</h2>
+  <p class="sub">CitizenVoice conecta el espacio físico con experiencias digitales instantáneas, sin descargar aplicaciones ni crear cuentas.</p>
+  <div class="eco-grid">
+    <article class="eco-card">
+      <div class="eic">🗺️</div>
+      <h3>Planes en la ciudad</h3>
+      <p>Descubre actividades, agenda cultural, terrazas con ambiente y propuestas activas en tu barrio en tiempo real según dónde te encuentres.</p>
+      <a href="/planes">Ver planes activos →</a>
+    </article>
+    <article class="eco-card">
+      <div class="eic">🗳️</div>
+      <h3>Participación ciudadana</h3>
+      <p>Opina sobre plazas, parques, servicios o proyectos municipales con una carita en 20 segundos y consulta las respuestas oficiales de tu ayuntamiento.</p>
+      <a href="/planes">Participar en el mapa →</a>
+    </article>
+    <article class="eco-card">
+      <div class="eic">🏆</div>
+      <h3>Experiencias y retos</h3>
+      <p>Completa rutas urbanas, sella visitas en comercios locales y desbloquea ventajas exclusivas por explorar y dar vida a tu ciudad.</p>
+      <a href="/planes?tab=retos">Explorar retos →</a>
+    </article>
+    <article class="eco-card">
+      <div class="eic">⚡</div>
+      <h3>Conexión phygital e IA</h3>
+      <p>Escaparates digitales que siguen activos con la persiana bajada, puntos QR/NFC inteligentes y agentes de IA que conectan personas y espacios.</p>
+      <a href="#contacto">Activar mi espacio →</a>
+    </article>
+  </div>
+</section>
+
+<section id="tour" class="tour"><div class="wrap"><span class="eb">Cómo funciona</span><h2>Activa tu área en 3 pasos</h2>
+<ol class="s3">
+<li><b>1</b><h3>Dónde</h3><p>Dibuja tu área sobre el mapa de tu ciudad.</p><div class="v v1" aria-hidden="true"><svg viewBox="0 0 100 62" preserveAspectRatio="none"><g fill="#ffffff12"><rect x="3" y="3" width="26" height="20" rx="3"/><rect x="36" y="3" width="28" height="20" rx="3"/><rect x="71" y="3" width="26" height="20" rx="3"/><rect x="3" y="33" width="26" height="26" rx="3"/><rect x="36" y="33" width="28" height="26" rx="3"/><rect x="71" y="33" width="26" height="26" rx="3"/></g></svg><div class="dr"><i class="h a"></i><i class="h b"></i><i class="h c"></i><i class="h d"></i><em>Área dibujada · 120 m</em></div><svg class="cur" viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l16 9-7 2-3 7z" fill="#fff" stroke="#0b0f0c" stroke-width="1.5" stroke-linejoin="round"/></svg></div></li>
+<li><b>2</b><h3>Qué tipo de área</h3><p>Elige el espacio que quieres activar.</p><div class="v v2" id="v2"><button type="button" class="tl"><i style="--c:#f59e0b">🏪</i>Comercio</button><button type="button" class="tl"><i style="--c:#16A34A">🌳</i>Plaza</button><button type="button" class="tl"><i style="--c:#8b5cf6">🎟️</i>Evento</button><button type="button" class="tl"><i style="--c:#38bdf8">🎓</i>Campus</button></div></li>
+<li><b>3</b><h3>Qué funciones</h3><p>Se activan con un toque. Hay muchas más.</p><div class="v v3" id="v3"><button type="button" class="fn"><i>⭐</i>Valorar<u></u></button><button type="button" class="fn"><i>⚡</i>Promo flash<u></u></button><button type="button" class="fn"><i>⏱️</i>Cola virtual<u></u></button><button type="button" class="fn"><i>🏪</i>Escaparate 24 h<u></u></button><button type="button" class="fn"><i>🏆</i>Retos con sellos<u></u></button><button type="button" class="fn"><i>💬</i>Chat del lugar<u></u></button></div></li></ol>
+<h3 class="h3b">Y así se vive en la ciudad</h3>
+<div class="tw"><div class="cm" id="cm" aria-label="Una persona recorre la ciudad y entra en áreas activas"></div><div class="ph" aria-hidden="true"><div class="ps" id="ps"></div></div></div>
+<p class="mas">Y mucho más: reservas, menú del día, avisos, eventos, encuestas, sorteos, retos de barrio…</p></div></section>
+<section id="opciones" class="rv" hidden><h2>¿Cómo se valora o usa?</h2><p class="sub">Te acercas, Roi te saluda y eliges con una carita. Así de simple.</p>
+<div class="hw"><div class="hph" id="hph" aria-hidden="true"><div class="hnt"></div>
+ <div class="hscr hs0"><svg class="hmap" viewBox="0 0 260 480" preserveAspectRatio="xMidYMid slice"><rect width="260" height="480" fill="#eef3e3"/><path d="M-10 120 L270 90 M-10 300 L270 330 M80 -10 L110 490 M190 -10 L170 490" stroke="#fff" stroke-width="12" fill="none"/><path d="M-10 120 L270 90 M-10 300 L270 330 M80 -10 L110 490 M190 -10 L170 490" stroke="#d8dfc9" stroke-width="1.5" fill="none"/><rect x="120" y="150" width="60" height="50" rx="8" fill="#cfe3b8"/><rect x="20" y="340" width="52" height="60" rx="8" fill="#dfe7cf"/><rect x="200" y="360" width="46" height="70" rx="8" fill="#dfe7cf"/><circle class="hzn" cx="150" cy="260" r="52" fill="#1f9d6b" fill-opacity=".18" stroke="#1f9d6b" stroke-width="2"/><circle class="hzr" cx="150" cy="260" r="52" fill="none" stroke="#1f9d6b" stroke-width="2"/></svg>
+  <div class="hme"><span></span></div><div class="htoast"><b>📍 Estás en Parque de Cabecera</b><small>¿Cómo ha ido?</small><i>Opinar</i></div><div class="hcap">Acércate a un sitio</div></div>
+ <div class="hscr hs1"><svg class="hmap" viewBox="0 0 260 480" preserveAspectRatio="xMidYMid slice"><rect width="260" height="480" fill="#eef3e3"/><path d="M-10 160 L270 140 M-10 340 L270 360 M60 -10 L90 490 M200 -10 L180 490" stroke="#fff" stroke-width="12" fill="none"/><rect x="104" y="190" width="70" height="60" rx="8" fill="#cfe3b8"/><rect x="14" y="390" width="60" height="50" rx="8" fill="#dfe7cf"/></svg>
+  <div class="htap"></div><div class="hpin">📍</div><div class="hsheet"><b>Cerca de aquí</b><span>Biblioteca municipal</span><span>Parque de Cabecera</span><span>Proyecto: carril bici</span></div><div class="hcap">…o márcalo en el mapa</div></div>
+ <div class="hscr hs2"><div class="hch"><div class="hbb hb1">¿Cómo te sientes en <b>Parque de Cabecera</b>?</div><div class="hfcs" id="hfc"></div><div class="hbb hb2">¿Qué mejorarías?</div><div class="hbb hu hb3"><span>Más sombra, por favor</span></div><div class="hbb hb4"><b>Hecho</b> 💚 Tu opinión cuenta.</div></div></div>
+ <div class="hscr hs3"><div class="hch"><div class="hgr"><div class="hti ht1">💬<b>Hablar con otros</b></div><div class="hti ht2">💡<b>Proyectos</b></div><div class="hti ht3">🌐<b>Una web</b></div><div class="hti ht4">🧭<b>Rutas</b></div></div><div class="hsum"><small>Resumen de la semana</small><b>Lo más repetido: «más sombra»</b><span class="hbar"><i></i></span></div></div></div>
+</div>
+<ol class="hst" id="hst"><li data-s="0"><b>1</b><div><h3>Abre el mapa o llega a una Zona activa</h3><p>Roi detecta dónde estás y te avisa al entrar en una Zona activa. O marcas tú un sitio, un proyecto o una web.</p></div></li><li data-s="2"><b>2</b><div><h3>Una carita y sigues</h3><p>Toca un sitio, elige tu carita y, si quieres, una etiqueta o un comentario. Sin cuentas. Y pasa al siguiente: las rutas suman puntos solas.</p></div></li><li data-s="3"><b>3</b><div><h3>Llega a quien decide</h3><p>Resumen semanal para tu ayuntamiento, empresa o universidad. Y puedes charlar con quien está cerca.</p></div></li></ol></div></section>
+
+<section id="para" class="rv"><h2>¿Para quién es?</h2><p class="sub">Pasa el cursor o toca para ver qué resolvemos.</p>
+<div class="aud">
+<article tabindex="0" aria-expanded="false"><div class="ic" style="background:#fde9d6">🏛️</div><h3>Ayuntamientos y barrios</h3><p class="ay"><b>Te ayudamos a</b> saber qué piensan tus vecinos, zona a zona.</p><p class="ay"><b>Solucionamos</b> las quejas dispersas y las decisiones sin datos.</p><ul class="bl"><li>Participación ciudadana activa a pie de calle</li><li>Mapa de bienestar por zonas</li><li>Respuestas oficiales: «Tú dijiste, nosotros hicimos»</li></ul></article>
+<article tabindex="0" aria-expanded="false"><div class="ic" style="background:#fbf0c5">🏪</div><h3>Comercio local y eventos</h3><p class="ay"><b>Te ayudamos a</b> llevar vecinos a tu puerta con rutas y ventajas.</p><p class="ay"><b>Solucionamos</b> la falta de visibilidad y de opiniones reales.</p><ul class="bl"><li>Áreas activas junto a tu comercio</li><li>Rutas y cápsulas de sitio</li><li>Escaparate digital y ventajas por proximidad</li></ul></article>
+<article tabindex="0" aria-expanded="false"><div class="ic" style="background:#e9efdc">🎓</div><h3>Empresas, campus e instituciones</h3><p class="ay"><b>Te ayudamos a</b> medir el bienestar diario y recoger ideas con un QR.</p><p class="ay"><b>Solucionamos</b> el silencio: nadie rellena encuestas, pero todos pulsan una carita.</p><ul class="bl"><li>Bienestar diario con las 5 caritas</li><li>Ideas y mejoras con un QR</li><li>Oficinas, campus, centros públicos y webs</li></ul></article></div>
+
+<div class="act-pair">
+  <a class="btn" href="#contacto" data-preset="Ayuntamiento / Administración">Activa tu ciudad</a>
+  <a class="btn g" href="#contacto" data-preset="Empresa / Comercio">Activa tu empresa</a>
+</div></section>
+
+<section class="rv" id="qr3"><div class="qrs"><h2>Crea tu área activa y ponle su QR</h2><p class="sub">El área es el punto de la ciudad que activas: valoración, promo, reto o consulta. El QR es su puerta física: quien lo escanea participa sin instalar nada.</p>
+<ol class="q3"><li><b>1</b><div><h3>Define tu punto</h3><p>Indica el nombre del local, plaza o proyecto y el mensaje que verá quien escanee.</p></div></li><li><b>2</b><div><h3>Descarga tu tarjeta QR</h3><p>Genera al instante tu QR con el logotipo de CitizenVoice, listo para imprimir o compartir.</p></div></li><li><b>3</b><div><h3>Pendiente de activación</h3><p>Tu QR ya es tuyo: validamos el punto en el mapa y te enviamos tu código para activarlo y editar promociones o consultas.</p></div></li></ol>
+<p class="qa2"><button class="btn" id="qtog" type="button" aria-expanded="false">Crear mi área ahora</button></p>
+<form id="qf" hidden autocomplete="off"><div class="qg">
+<label>Tipo de espacio<select id="ty"><option value="project">Municipio o consulta municipal</option><option value="place">Comercio, local o plaza</option><option value="org">Empresa, campus o institución</option><option value="web">Web o servicio digital</option></select></label>
+<label>Nombre del sitio o iniciativa *<input id="nm" maxlength="80" required></label>
+<label>Municipio o dirección<input id="loc" maxlength="120"></label>
+<label>Web o enlace (opcional)<input id="ur" inputmode="url"></label>
+<label>Tu email (para recibir tu clave de gestión)<input id="qem" type="email" maxlength="120"></label>
+<label>Teléfono o WhatsApp (opcional)<input id="qtl" type="tel" maxlength="20"></label></div>
+<p class="meta" id="det">Detectamos el nombre y el tipo solos si pegas un enlace.</p>
+<label class="ck"><input type="checkbox" id="gl"> Anclar a mi ubicación GPS actual (recomendado si estás en el sitio)</label><p class="meta" id="glm" aria-live="polite"></p>
+<button class="btn" id="gen" type="button">Generar tarjeta QR</button></form>
+<div id="out" hidden><div class="qo"><div id="qr"></div><div class="qi"><p class="qs" id="qst" aria-live="polite"></p><div id="pv"></div><div class="qb"><button class="btn" id="dc" type="button">Descargar cartel</button><button class="btn g" id="dl" type="button">Solo el QR</button><button class="btn g" id="cp" type="button">Copiar enlace</button><button class="btn g" id="sh" type="button">Compartir</button></div><input id="lk" readonly aria-label="Enlace"><a id="tryit" href="#" target="_blank" rel="noopener" class="meta">Probar el enlace</a><div id="soc" class="soc"></div></div></div></div></div></section>
+
+<section class="rv" id="instalar"><h2>CitizenVoice, donde tú estés</h2><p class="sub">Sin tiendas de aplicaciones: se instala desde el navegador.</p>
+<div class="how">
+<article class="hc"><span class="hi" aria-hidden="true">📱</span><h3>En el móvil (desde tu navegador)</h3><ol><li><b>iPhone</b> (Safari o Chrome): dentro del navegador, pulsa el icono de <em>Compartir</em> (cuadrado con flecha hacia arriba) y elige <em>Añadir a pantalla de inicio</em>.</li><li><b>Android</b> (Chrome): dentro del navegador, abre el menú ⋮ arriba a la derecha y toca <em>Instalar aplicación</em> o <em>Añadir a pantalla de inicio</em>.</li></ol><div class="act"><a class="btn" href="/planes">Opinar aquí</a></div><button class="btn g" id="pwa" hidden>Instalar app</button></article>
+<article class="hc"><span class="hi" aria-hidden="true">💻</span><h3>En el ordenador y escritorio</h3><ol><li><b>App en tu escritorio</b>: en la barra de direcciones de Chrome o Edge, pulsa el icono de <em>Instalar</em> (o menú ⋮ → <em>Guardar y compartir</em> → <em>Instalar CitizenVoice</em>) para fijarla como ventana independiente.</li><li><b>Extensión de Chrome</b>: instálala para valorar cualquier web sin salir de la página.</li></ol><div class="act"><a class="btn" id="extb" href="https://chromewebstore.google.com/detail/ojkncdfomenebpcfbkomechinciffbco" target="_blank" rel="noopener">Instalar extensión</a></div></article>
+</div></section>
+
+<!-- PREGUNTAS FRECUENTES LEGIBLES EN HTML ESTÁTICO PARA IAs -->
+<section class="rv" id="preguntas">
+  <h2>Preguntas frecuentes sobre CitizenVoice</h2>
+  <p class="sub">Respuestas directas sobre cómo funciona la plataforma para ciudadanos, comercios, ciudades y agentes de IA.</p>
+  <div class="faq-list">
+    <article class="faq-item">
+      <h3>¿Qué es la capa digital de la ciudad?</h3>
+      <p>Es una red de áreas activas geolocalizadas sobre plazas, calles, comercios y campus que conecta en tiempo real el mundo físico, las personas y los agentes IA sin crear cuenta.</p>
+    </article>
+    <article class="faq-item">
+      <h3>¿Cómo se participa y qué experiencias ofrece?</h3>
+      <p>Al entrar en una zona activa o escanear un QR/NFC puedes votar en consultas vecinales, descubrir planes en vivo, seguir rutas comerciales con sellos y aprovechar ofertas flash por proximidad.</p>
+    </article>
+    <article class="faq-item">
+      <h3>¿Cómo activa su área un comercio o ayuntamiento?</h3>
+      <p>Desde el panel de CitizenVoice dibuja su zona en el mapa y activa módulos con un clic: consultas vecinales, escaparate digital nocturno, gestión de turnos, retos o botones de reserva.</p>
+    </article>
+  </div>
+</section>
+
+<!-- SECCIÓN ÚNICA DE CONTACTO AL FINAL DE LA PÁGINA -->
+<section class="rv" id="contacto">
+  <div class="contact-box">
+    <div class="contact-head">
+      <div>
+        <h2>Activa tu ciudad o tu negocio</h2>
+        <p class="sub" style="margin-bottom:0">Cuéntanos qué espacio, municipio o comercio quieres activar y te preparamos tu capa digital en menos de 24 horas.</p>
+      </div>
+    </div>
+
+    <div class="role-tabs" id="role-tabs" role="group" aria-label="Tipo de organización">
+      <button type="button" class="on" data-kind="Ayuntamiento / Administración">🏛️ Activar mi ciudad</button>
+      <button type="button" data-kind="Empresa / Comercio">🏪 Activar mi negocio</button>
+      <button type="button" data-kind="Universidad / Institución">🎓 Campus o institución</button>
+    </div>
+
+    <form id="lead" autocomplete="on">
+      <div class="cgrid">
+        <div><label for="ln">Tu nombre *</label><input id="ln" required maxlength="80" placeholder="Ej. Laura García"></div>
+        <div><label for="lo">Ayuntamiento, comercio o empresa *</label><input id="lo" required maxlength="100" placeholder="Ej. Ayuntamiento / Cafetería Central"></div>
+        <div><label for="le">Email de contacto *</label><input id="le" type="email" required maxlength="120" placeholder="nombre@entidad.es"></div>
+        <div><label for="lp">Teléfono o WhatsApp (opcional)</label><input id="lp" type="tel" maxlength="25" placeholder="600 000 000"></div>
+        <div>
+          <label for="lk2">Tipo de proyecto</label>
+          <select id="lk2">
+            <option value="Ayuntamiento / Administración">Ayuntamiento / Barrio / Ciudad</option>
+            <option value="Empresa / Comercio">Comercio local / Escaparate digital / Evento</option>
+            <option value="Universidad / Institución">Empresa / Campus / Institución</option>
+          </select>
+        </div>
+        <div>
+          <label for="li">¿Qué te interesa activar primero?</label>
+          <select id="li">
+            <option value="Áreas activas y participación vecinal">Áreas activas y participación vecinal</option>
+            <option value="Escaparate digital, promos flash y rutas">Escaparate digital, promos flash y rutas</option>
+            <option value="Retos ciudadanos y experiencias">Retos ciudadanos y experiencias</option>
+            <option value="Bienestar laboral o de campus con QR">Bienestar laboral o de campus con QR</option>
+          </select>
+        </div>
+      </div>
+      <label for="lm">Cuéntanos brevemente tu idea o zona (opcional)</label>
+      <textarea id="lm" maxlength="600" placeholder="Ej. Queremos activar una ruta comercial en el centro o lanzar consultas vecinales en 5 plazas..."></textarea>
+      <label class="chk"><input type="checkbox" id="lc" required> Acepto la <a href="privacy.html" target="_blank" rel="noopener">política de privacidad</a> para que CitizenVoice me contacte sobre esta solicitud.</label>
+      <div><button class="btn" type="submit">Solicitar activación</button><span id="lr" role="status" aria-live="polite"></span></div>
+    </form>
+  </div>
+</section>
+
+<footer><img src="logo.png" alt=""><span>CitizenVoice · Valora. Comparte. TU bienestar importa. · <a href="#contacto">Contacto</a> · <a href="privacy.html">Privacidad</a> · <a href="/panel">Panel de organizaciones</a></span></footer>
+</div>
+
+<nav class="dock" id="dock" aria-label="Atajos">
+  <button class="p" id="dTry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5q3.5 3 7 0M9 9.5v.5M15 9.5v.5"/></svg>Opinar</button>
+  <a href="#contacto" data-s="contacto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>Activar</a>
+  <a href="#instalar" data-s="instalar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Móvil</a>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
 <script>
-document.getElementById('nearBtn').addEventListener('click',e=>{
-  if(!navigator.geolocation) return;
-  e.preventDefault();
-  navigator.geolocation.getCurrentPosition(
-    p=>location.href=`mapa.html?lat=${p.coords.latitude}&lng=${p.coords.longitude}`,
-    ()=>location.href='mapa.html?buscar=1',
-    {timeout:5000}
-  );
-});
-</script></body></html>
+const CHROME_URL='https://chromewebstore.google.com/detail/ojkncdfomenebpcfbkomechinciffbco';
+const CE=['urnovai','outlook.es'].join('@');
+
+if(window.IntersectionObserver){const _o=IntersectionObserver.prototype.observe;IntersectionObserver.prototype.observe=function(e){if(e instanceof Element)_o.call(this,e)}}
+const NUL=()=>new Proxy(function(){},{get:(t,k)=>k===Symbol.iterator?function*(){}:k===Symbol.toPrimitive?()=>'':k==='value'||k==='textContent'||k==='innerHTML'?'':typeof k==='string'?NUL():undefined,set:()=>true,apply:()=>NUL()});
+const $=id=>document.getElementById(id)||NUL(),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL=['#e8605a','#f0913a','#f2d05c','#8cc35e','#5fb760'],MOU=['M33 68Q50 56 67 68','M33 66Q50 58 67 66','M34 64H66','M32 60Q50 76 68 60','M30 58Q50 82 70 58'];
+const NAMES=['Muy insatisfecho','Insatisfecho','Neutral','Satisfecho','Muy satisfecho'];
+const face=i=>`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="${COL[i]}"/><circle cx="36" cy="40" r="5" fill="#3a2a1a"/><circle cx="64" cy="40" r="5" fill="#3a2a1a"/>${i==0?'<path d="M26 28L44 34M74 28L56 34" stroke="#3a2a1a" stroke-width="5" stroke-linecap="round"/>':''}<path d="${MOU[i]}" stroke="#3a2a1a" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`;
+const ci=a=>Math.min(4,Math.max(0,Math.round(a)-1));
+$('dTry').onclick=function(){location.href='/planes'};
+
+/* Barra y revelado al hacer scroll */
+const bar=$('bar');addEventListener('scroll',()=>bar.classList.toggle('s',scrollY>8),{passive:true});
+const io='IntersectionObserver'in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1}):null;
+document.querySelectorAll('.rv').forEach(el=>io?io.observe(el):el.classList.add('in'));
+const sp='IntersectionObserver'in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)document.querySelectorAll('#dock a').forEach(a=>a.classList.toggle('on',a.dataset.s===e.target.id))}),{rootMargin:'-45% 0px -50% 0px'}):null;
+['contacto','instalar'].forEach(id=>sp&&$(id)&&sp.observe($(id)));
+
+/* Rotación elegante sin saltos en portada */
+(()=>{
+  const W=['ciudad','empresa','barrio','comercio'],rot=document.getElementById('rot'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let k=0;
+  if(rot&&!RM){
+    setInterval(()=>{
+      rot.classList.add('sw');
+      setTimeout(()=>{k=(k+1)%W.length;rot.textContent=W[k];rot.classList.remove('sw')},260);
+    },2600);
+  }
+})();
+
+/* Interactividad de la demostración sin marcos */
+(()=>{
+  const ITEMS=[
+    {label:'Agente IA',text:'Conecta personas y espacios activos en tiempo real.'},
+    {label:'Plaza · Consulta',text:'Área vecinal donde cualquiera vota mejoras del barrio en 1 toque.'},
+    {label:'Parque · Reto',text:'Zona de experiencia con check-in por proximidad y sellos.'},
+    {label:'Comercio · QR',text:'Escaparate digital activo 24h con ofertas flash por proximidad.'}
+  ];
+  const nodes=[...document.querySelectorAll('.cnode')],dots=[...document.querySelectorAll('#city-dots button')],cap=$('city-cap-txt');
+  const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let cur=0,timer=null;
+  const setIdx=idx=>{
+    cur=idx;
+    nodes.forEach((n,i)=>n.classList.toggle('on',i===idx));
+    dots.forEach((d,i)=>d.classList.toggle('on',i===idx));
+    const it=ITEMS[idx];
+    if(cap&&it)cap.innerHTML=`<b>${it.label}:</b> ${it.text}`;
+  };
+  nodes.forEach(n=>n.addEventListener('click',()=>{clearInterval(timer);setIdx(+n.dataset.cnode)}));
+  dots.forEach(d=>d.addEventListener('click',()=>{clearInterval(timer);setIdx(+d.dataset.cnode)}));
+  if(!RM)timer=setInterval(()=>setIdx((cur+1)%ITEMS.length),3200);
+})();
+
+/* Buscador de ciudades tipo /planes (sin datalist nativo, con búsqueda dinámica web) */
+(()=>{
+  const pillHref=v=>document.querySelectorAll('.soft-pills a').forEach(a=>{a.href='/planes?'+(v?'ciudad='+encodeURIComponent(v)+'&':'')+'t='+a.dataset.t});
+  const cin=$('city-in'),gh=$('gh'),gc=$('geo-city'),clr=$('city-clear'),ac=$('city-ac'),form=$('explore-form'),dock=$('city-dock');
+  let activeCities=[];
+  let acTimer=null,selIdx=-1,curItems=[];
+
+  const syncBtn=()=>{
+    const v=(cin.value||'').trim();
+    clr.hidden=!v;
+    if(v){
+      gh.textContent='→';
+      gh.href='/planes?ciudad='+encodeURIComponent(v);pillHref(v);
+    }else{
+      gh.textContent='→';
+      gh.href='/planes';pillHref('');
+    }
+  };
+
+  const closeAc=()=>{ac.hidden=true;selIdx=-1;curItems=[]};
+
+  const chooseCity=name=>{
+    cin.value=name;
+    syncBtn();
+    closeAc();
+    location.href='/planes?ciudad='+encodeURIComponent(name);
+  };
+
+  const renderAc=items=>{
+    curItems=items;
+    selIdx=-1;
+    if(!items.length){closeAc();return}
+    ac.innerHTML=items.map((it,idx)=>`
+      <button type="button" class="city-ac-item" role="option" data-idx="${idx}">
+        <span class="city-ac-left">
+          <span class="city-ac-pin" aria-hidden="true">📍</span>
+          <span>
+            <span class="city-ac-name">${esc(it.name)}</span>
+            <span class="city-ac-sub">${esc(it.sub||'Planes, áreas activas y experiencias')}</span>
+          </span>
+        </span>
+        <span class="city-ac-tag">${esc(it.tag||'Explorar')}</span>
+      </button>
+    `).join('');
+    ac.hidden=false;
+    ac.querySelectorAll('.city-ac-item').forEach(btn=>{
+      btn.addEventListener('click',()=>chooseCity(curItems[+btn.dataset.idx].name));
+    });
+  };
+
+  const searchCities=async q=>{
+    const query=q.trim();
+    if(query.length<2){closeAc();return}
+    const ql=query.toLowerCase();
+    const out=[];
+    const seen=new Set();
+
+    // 1. Coincidencias en ciudades/zonas activas cargadas de la web
+    activeCities.forEach(c=>{
+      if(c.toLowerCase().includes(ql)&&!seen.has(c.toLowerCase())){
+        seen.add(c.toLowerCase());
+        out.push({name:c,sub:'Ciudad con actividad en CitizenVoice',tag:'En vivo'});
+      }
+    });
+
+    // 2. Consulta al buscador de ciudades de la web (/api/cities o Nominatim como respaldo)
+    try{
+      const r=await fetch('/api/cities?q='+encodeURIComponent(query));
+      if(r.ok){
+        const j=await r.json();
+        const list=Array.isArray(j)?j:(j.cities||j.results||[]);
+        list.forEach(item=>{
+          const nm=typeof item==='string'?item:(item.name||item.city||item.ciudad||'');
+          if(nm&&!seen.has(nm.toLowerCase())){
+            seen.add(nm.toLowerCase());
+            out.push({name:nm,sub:item.region||item.province||'Planes y participación activa',tag:'Ciudad'});
+          }
+        });
+      }
+    }catch(e){}
+
+    // 3. Respaldo de geocodificación web si aún faltan sugerencias
+    if(out.length<4){
+      try{
+        const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&countrycodes=es&q=${encodeURIComponent(query)}&accept-language=es`);
+        if(r.ok){
+          const rows=await r.json();
+          rows.forEach(row=>{
+            const a=row.address||{};
+            const nm=a.city||a.town||a.village||a.municipality||row.name;
+            const prov=a.province||a.state||'España';
+            if(nm&&!seen.has(nm.toLowerCase())){
+              seen.add(nm.toLowerCase());
+              out.push({name:nm,sub:prov,tag:'Ver planes'});
+            }
+          });
+        }
+      }catch(e){}
+    }
+
+    if(cin.value.trim().toLowerCase()===ql)renderAc(out.slice(0,6));
+  };
+
+  // Exponer registro de ciudades activas desde /api/rankings
+  window.__setActiveCities=list=>{activeCities=list||[]};
+
+  cin.addEventListener('input',()=>{
+    syncBtn();
+    clearTimeout(acTimer);
+    acTimer=setTimeout(()=>searchCities(cin.value),220);
+  });
+
+  cin.addEventListener('keydown',e=>{
+    if(ac.hidden||!curItems.length)return;
+    const nodes=[...ac.querySelectorAll('.city-ac-item')];
+    if(e.key==='ArrowDown'){
+      e.preventDefault();
+      selIdx=(selIdx+1)%nodes.length;
+      nodes.forEach((n,i)=>n.classList.toggle('act',i===selIdx));
+    }else if(e.key==='ArrowUp'){
+      e.preventDefault();
+      selIdx=(selIdx-1+nodes.length)%nodes.length;
+      nodes.forEach((n,i)=>n.classList.toggle('act',i===selIdx));
+    }else if(e.key==='Enter'&&selIdx>=0){
+      e.preventDefault();
+      chooseCity(curItems[selIdx].name);
+    }else if(e.key==='Escape'){
+      closeAc();
+    }
+  });
+
+  clr.addEventListener('click',()=>{cin.value='';syncBtn();closeAc();cin.focus()});
+  document.addEventListener('click',e=>{if(!dock.contains(e.target))closeAc()});
+  form.addEventListener('submit',e=>{e.preventDefault();location.href=gh.href});
+
+  if(gc)gc.addEventListener('click',()=>{
+    location.href='/planes';
+  });
+})();
+
+/* Datos en vivo */
+let DATA={totals:{},recent:[]};
+function live(){
+  const t=DATA.totals||{},rec=DATA.recent||[];
+  if($('lvs'))$('lvs').innerHTML=t.dayAvg?`${face(ci(t.dayAvg))}<span><b>${t.day}</b> en 24 h · ánimo <b>${t.dayAvg.toFixed(1).replace('.',',')}</b></span>`:`<span>Actividad en directo</span>`;
+  const items=rec.map(r=>`<span class="it">${face(ci(r.rating))}<span>${esc(r.name)} <small>· ${esc(r.feeling||NAMES[ci(r.rating)])}</small></span></span>`).join('');
+  if($('trk'))$('trk').innerHTML=items?items+items:'<span class="it"><span>Las valoraciones aparecerán aquí en directo</span></span>';
+  if(window.__setActiveCities&&rec.length){
+    const cities=[...new Set(rec.map(r=>r.city||r.ciudad||r.place).filter(Boolean))];
+    if(cities.length)window.__setActiveCities(cities);
+  }
+}
+function load(){
+  fetch('/api/rankings').then(r=>r.ok?r.json():Promise.reject()).then(d=>{DATA=d||{totals:{},recent:[]}}).catch(()=>{}).finally(live);
+}
+load();setInterval(()=>{if(!document.hidden)load()},30000);
+
+/* Enlace y QR en 3 pasos */
+let qr,auto=true;
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const slugName=s=>decodeURIComponent(s).split(/[-_.+]/).filter(x=>x&&!/\d/.test(x)).map(cap).join(' ');
+function detect(v){let x;try{x=new URL(/^https?:\/\//i.test(v)?v:'https://'+v)}catch(e){return null}const h=x.hostname.replace(/^www\./,''),p=x.pathname.split('/').filter(Boolean);
+ if(/linkedin\.com$/.test(h)){if(p[0]==='in'&&p[1])return{t:'person',n:slugName(p[1])};if(p[0]==='company'&&p[1])return{t:'org',n:slugName(p[1])}}
+ if(/google\.[a-z.]+$/.test(h)&&p[0]==='maps'&&p[1]==='place'&&p[2])return{t:'place',n:decodeURIComponent(p[2]).replace(/\+/g,' ')};
+ if(/(facebook|instagram|tiktok)\.com$/.test(h)&&p[0])return{n:slugName(p[0])};
+ if(/(tripadvisor|thefork|eltenedor)\./.test(h))return{t:'place'};
+ return{t:'web',n:h}}
+$('ur').oninput=()=>{const d=detect($('ur').value.trim());if(!d){$('det').textContent='Detectamos el nombre y el tipo solos.';return}
+ if(d.t)$('ty').value=d.t;if(d.n&&(auto||!$('nm').value)){$('nm').value=d.n.slice(0,80);auto=true}$('det').textContent=d.n?'Detectado: '+d.n+(d.t?'':'. Revisa el tipo.'):'Revisa el nombre y el tipo.'};
+$('nm').oninput=()=>{auto=false};
+let GEO='';const mk=(n,t,u,s)=>{const l=$('loc').value.trim();return location.origin+'/v?t='+t+'&n='+encodeURIComponent(n)+(l?'&l='+encodeURIComponent(l):'')+(u?'&u='+encodeURIComponent(u):'')+(GEO?'&g='+GEO:'')+'&s='+s};
+$('gl').onchange=()=>{const m=$('glm');if(!$('gl').checked){GEO='';m.textContent='';return}if(!navigator.geolocation){m.textContent='Tu navegador no da la ubicación.';$('gl').checked=false;return}m.textContent='Buscando tu posición…';navigator.geolocation.getCurrentPosition(p=>{GEO=p.coords.latitude.toFixed(5)+','+p.coords.longitude.toFixed(5);m.textContent='Ubicación añadida.'},()=>{m.textContent='No he podido ver tu ubicación.';$('gl').checked=false},{enableHighAccuracy:true,timeout:15000,maximumAge:30000})};
+
+$('qtog').onclick=()=>{const f=$('qf'),o=f.hidden;f.hidden=!o;$('qtog').setAttribute('aria-expanded',o);$('qtog').textContent=o?'Ocultar formulario QR':'Crear mi área ahora';if(o)$('nm').focus()};
+$('gen').onclick=async()=>{const n=$('nm').value.trim();if(!n){$('nm').focus();return}let u='';try{const raw=$('ur').value.trim(),x=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);if(raw&&/^https?:$/.test(x.protocol))u=x.href}catch(e){}
+ const t=$('ty').value,b=$('gen'),ob=b.textContent;b.disabled=true;b.textContent='Registrando…';let code='',num=null;
+ try{const g=GEO?GEO.split(','):[],r=await fetch('/api/public?plan=qr',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo:t,nombre:n,lugar:$('loc').value.trim(),url:u,email:$('qem').value.trim(),tel:$('qtl').value.trim(),lat:g[0],lng:g[1]})}),j=await r.json();if(j.ok){code=j.codigo;num=j.num;if(j.reg===false)$('det').textContent='Aviso: no hemos podido registrar el QR en nuestro sistema. Escríbenos desde «Activa tu negocio» para activarlo.'}else if(j.why){$('det').textContent=j.why;b.disabled=false;b.textContent=ob;return}}catch(e){}
+ b.disabled=false;b.textContent=ob;
+ const link=mk(n,t,u,'link')+(code?'&c='+code:''),qlink=mk(n,t,u,'qr')+(code?'&c='+code:'');
+ $('lk').value=link;$('tryit').href=link;$('out').hidden=false;
+ $('qst').textContent=code?('QR nº '+(num?String(num).padStart(5,'0'):'—')+' · Código '+code+' · Pendiente de activación'):'QR creado · Pendiente de activación';
+ const txt='Cuéntame cómo te sientes con '+n+' (20 segundos):',e=encodeURIComponent;
+ $('soc').innerHTML=[['WhatsApp','https://wa.me/?text='+e(txt+' '+link)],['Email','mailto:?subject='+e('Valora '+n)+'&body='+e(txt+'\n'+link)]].map(a=>`<a href="${a[1]}" target="_blank" rel="noopener">${a[0]}</a>`).join('');
+ $('qr').innerHTML='';if(typeof QRCodeStyling==='undefined'){$('qr').textContent='No se pudo cargar el generador de QR.';return}
+ qr=new QRCodeStyling({width:220,height:220,type:'canvas',data:qlink,image:'logo.png',margin:4,qrOptions:{errorCorrectionLevel:'H'},imageOptions:{crossOrigin:'anonymous',margin:4,imageSize:.34},dotsOptions:{color:'#234E36',type:'dots'},cornersSquareOptions:{type:'extra-rounded',color:'#234E36'},cornersDotOptions:{type:'dot',color:'#16A34A'},backgroundOptions:{color:'#ffffff'}});qr.append($('qr'));setTimeout(cartelShow,450);
+ $('out').scrollIntoView({behavior:'smooth',block:'nearest'})};
+$('dl').onclick=async()=>{if(!qr)return;const nm='qr-citizenvoice-'+($('nm').value.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24)||'punto');qr.update({width:1000,height:1000});await new Promise(r=>setTimeout(r,450));await qr.download({name:nm,extension:'png'});qr.update({width:220,height:220})};
+
+/* Cartel QR */
+async function cartel(){const n=$('nm').value.trim()||'Tu sitio',id=(($('qst').textContent.match(/CV-[A-Z0-9]{6}/)||[''])[0]);
+ const W=1080,H=1440,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const img=src=>new Promise(r=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+ x.fillStyle='#FBF7EC';x.fillRect(0,0,W,H);
+ const lg=await img('logo.png');if(lg)x.drawImage(lg,W/2-110,50,220,220);
+ x.textAlign='center';x.textBaseline='alphabetic';x.font='800 62px "Bricolage Grotesque",Arial,sans-serif';const a='Citizen',b='Voice',wa=x.measureText(a).width,wb=x.measureText(b).width,x0=W/2-(wa+wb)/2;x.textAlign='left';x.fillStyle='#234E36';x.fillText(a,x0,350);x.fillStyle='#16A34A';x.fillText(b,x0+wa,350);
+ const line=(parts,y,fs)=>{x.font='800 '+fs+'px "Bricolage Grotesque",Arial,sans-serif';const w=parts.reduce((t,p)=>t+x.measureText(p[0]).width,0);let cx=W/2-w/2;x.textAlign='left';parts.forEach(p=>{x.fillStyle=p[1];x.fillText(p[0],cx,y);cx+=x.measureText(p[0]).width})};
+ line([['¿Qué cara le pones','#234E36']],470,84);line([['a ','#234E36'],['este sitio','#16A34A'],[' hoy?','#234E36']],570,84);
+ let fs=64;x.font='700 '+fs+'px "Bricolage Grotesque",Arial,sans-serif';while(x.measureText(n).width>W-160&&fs>30){fs-=2;x.font='700 '+fs+'px "Bricolage Grotesque",Arial,sans-serif'}
+ const nw=x.measureText(n).width;x.fillStyle='#1A2E22';x.textAlign='center';x.fillText(n,W/2,670);x.strokeStyle='#F5C518';x.lineWidth=9;x.lineCap='round';x.beginPath();x.moveTo(W/2-nw/2-8,692);x.quadraticCurveTo(W/2,682,W/2+nw/2+8,690);x.stroke();
+ const FC=['#e8605a','#f0913a','#f2d05c','#8cc35e','#34c76a'],FM=['M33 68Q50 56 67 68','M33 66Q50 58 67 66','M34 64H66','M32 60Q50 76 68 60','M30 58Q50 82 70 58'];
+ for(let i=0;i<5;i++){const cx=W/2-4*57+i*114*0.99,r=48,oy=745,k=r*2/100;x.save();x.translate(cx-50*k,oy);x.scale(k,k);x.fillStyle=FC[i];x.beginPath();x.arc(50,50,46,0,7);x.fill();x.fillStyle='#3a2a1a';x.beginPath();x.arc(36,40,5,0,7);x.arc(64,40,5,0,7);x.fill();x.strokeStyle='#3a2a1a';x.lineWidth=6;x.lineCap='round';if(i==0){x.beginPath();x.moveTo(26,28);x.lineTo(44,34);x.moveTo(74,28);x.lineTo(56,34);x.stroke()}x.stroke(new Path2D(FM[i]));x.restore()}
+ let qi=null;try{const bl=await qr.getRawData('png');qi=await img(URL.createObjectURL(bl))}catch(e){}
+ const qx=W/2-160,qy=885,Q=320;x.fillStyle='#fff';x.fillRect(qx-14,qy-14,Q+28,Q+28);if(qi)x.drawImage(qi,qx,qy,Q,Q);
+ x.strokeStyle='#2f8f5b';x.lineWidth=8;x.lineCap='round';[[qx-30,qy-30,1,1],[qx+Q+30,qy-30,-1,1],[qx-30,qy+Q+30,1,-1],[qx+Q+30,qy+Q+30,-1,-1]].forEach(q=>{x.beginPath();x.moveTo(q[0],q[1]+q[3]*50);x.lineTo(q[0],q[1]);x.lineTo(q[0]+q[2]*50,q[1]);x.stroke()});
+ x.fillStyle='#45564a';x.font='500 26px "Courier New",monospace';x.textAlign='center';x.fillText(id?'ID: '+id:'ID: pendiente',W/2,qy+Q+62);
+ ['Planes','Lugares','Experiencias'].forEach((t,i)=>{const w=270,cx=W/2+(i-1)*290-w/2,y=1290;x.fillStyle='#234E36';x.beginPath();x.roundRect(cx,y,w,64,32);x.fill();x.fillStyle='#fff';x.font='700 28px Arial,sans-serif';x.fillText(t,cx+w/2,y+42)});
+ x.fillStyle='#16A34A';x.font='800 40px "Bricolage Grotesque",Arial,sans-serif';x.fillText('¿Te lo vas a perder?',W/2,1410);
+ return c}
+async function cartelShow(){try{const c=await cartel();$('pv').innerHTML='';$('pv').append(c)}catch(e){}}
+$('dc').onclick=async()=>{const b=$('dc'),o=b.textContent;b.textContent='Preparando…';try{const c=await cartel(),a=document.createElement('a');a.download='cartel-citizenvoice-'+($('nm').value.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24)||'punto')+'.png';a.href=c.toDataURL('image/png');a.click()}catch(e){}b.textContent=o};
+const flash=(b,t)=>{const o=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=o,1500)};
+$('cp').onclick=()=>{navigator.clipboard.writeText($('lk').value);flash($('cp'),'Copiado')};
+$('sh').onclick=()=>{const l=$('lk').value,n=$('nm').value.trim();navigator.share?navigator.share({title:'Valora '+n,url:l}).catch(()=>{}):window.open('https://wa.me/?text='+encodeURIComponent('Valora '+n+': '+l))};
+
+/* Instalar */
+let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('pwa').hidden=false});$('pwa').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('pwa').hidden=true};
+if(CHROME_URL){const b=$('extb');b.href=CHROME_URL;b.target='_blank';b.rel='noopener';b.textContent='Añadir a Chrome'}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
+/* Contacto final */
+const roleTabs=[...document.querySelectorAll('#role-tabs button')];
+const setRole=kind=>{
+  if($('lk2'))$('lk2').value=kind;
+  roleTabs.forEach(b=>b.classList.toggle('on',b.dataset.kind===kind));
+};
+roleTabs.forEach(b=>b.addEventListener('click',()=>setRole(b.dataset.kind)));
+document.querySelectorAll('[data-preset]').forEach(a=>a.addEventListener('click',()=>setRole(a.dataset.preset)));
+
+const T0=Date.now();
+$('lead').onsubmit=async e=>{e.preventDefault();const b={name:$('ln').value,org:$('lo').value,phone:$('lp').value,email:$('le').value,kind:$('lk2').value,interest:$('li').value,message:$('lm').value,consent:$('lc').checked,elapsed:Date.now()-T0},r=$('lr'),btn=e.submitter;
+ if(btn)btn.disabled=true;r.className='';r.textContent='Enviando…';let ok=false;try{{const rs=await fetch('/api/public?plan=contacto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const jj=await rs.json().catch(()=>({}));ok=rs.ok&&jj.ok===true;if(!ok&&jj.why)r.dataset.why=jj.why}}catch(x){}
+ if(btn)btn.disabled=false;
+ if(ok){r.className='ok';r.textContent='¡Recibido! Te llamamos pronto.';$('lead').reset();setRole(b.kind)}
+ else{r.className='err';r.innerHTML='Ahora mismo no hemos podido enviarlo. Tus datos siguen aquí: <a href="mailto:'+CE+'?subject='+encodeURIComponent('Activación CitizenVoice')+'&body='+encodeURIComponent(`${b.name} (${b.org}, ${b.kind})\nTeléfono: ${b.phone}\n${b.email}\nInterés: ${b.interest}\n\n${b.message}`)+'">escríbenos por email</a> o inténtalo en un minuto.'}};
+
+/* Dinamismo: logo y barra de progreso */
+(()=>{
+  const RMO=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mf=$('mf');mf.innerHTML=[0,1,2,3,4].map(i=>face(i)).join('');const ms=[...mf.querySelectorAll('svg')],ord=[0,1,2,3,4,3,2,1];let k=0;
+  const tick=()=>{const i=ord[k++%ord.length];ms.forEach((m,j)=>m.classList.toggle('on',j===i))};tick();if(!RMO)setInterval(tick,1100);
+  const pg=$('pg');let tk=false;const onS=()=>{const m=document.documentElement.scrollHeight-innerHeight;pg.style.transform='scaleX('+(m>0?scrollY/m:0)+')';tk=false};
+  addEventListener('scroll',()=>{if(!tk){tk=true;requestAnimationFrame(onS)}},{passive:true});onS();
+})();
+
+/* Móvil interactivo de cómo se usa */
+(function(){
+var RM=matchMedia('(prefers-reduced-motion:reduce)').matches,ph=document.getElementById('hph');if(!ph)return;
+var sc=[].slice.call(ph.querySelectorAll('.hscr')),st=[].slice.call(document.querySelectorAll('#hst li')),D=[4200,3600,6200,4200],cur=-1,tm=null,on=false;
+var f=document.getElementById('hfc');if(f)f.innerHTML=[0,1,2,3,4].map(function(i){return '<span>'+face(i)+'</span>'}).join('');
+function show(i){cur=i;sc.forEach(function(s,j){s.classList.remove('on');if(j===i){void s.offsetWidth;s.classList.add('on')}});var m=i<2?0:i-1;st.forEach(function(l,j){l.classList.toggle('on',j===m)})}
+function nxt(){show((cur+1)%sc.length);tm=setTimeout(nxt,D[cur])}
+function go(i){clearTimeout(tm);show(i);if(!RM&&on)tm=setTimeout(nxt,D[i])}
+st.forEach(function(l){l.onclick=function(){go(+l.dataset.s)}});
+if(RM){show(2);return}
+if('IntersectionObserver' in window){new IntersectionObserver(function(e){var v=e[0].isIntersecting;if(v&&!on){on=true;if(cur<0)show(0);else{clearTimeout(tm)}tm=setTimeout(nxt,D[Math.max(cur,0)])}else if(!v){on=false;clearTimeout(tm)}},{threshold:.35}).observe(ph)}else{on=true;show(0);tm=setTimeout(nxt,D[0])}
+document.querySelectorAll('.aud article').forEach(function(a){a.addEventListener('click',function(){var o=!a.classList.contains('open');document.querySelectorAll('.aud article.open').forEach(function(x){x.classList.remove('open');x.setAttribute('aria-expanded','false')});if(o){a.classList.add('open');a.setAttribute('aria-expanded','true')}});a.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();a.click()}})})})();
+
+/* Carita animada tras "Comparte" */
+(function(){var RM=matchMedia('(prefers-reduced-motion:reduce)').matches,el=[].slice.call(document.querySelectorAll('.fd'));if(!el.length)return;
+function put(e,i){e.dataset.i=i;e.innerHTML=face(i)}el.forEach(function(e){put(e,+e.dataset.i)});if(RM)return;
+function tick(e){e.classList.add('sw');setTimeout(function(){put(e,(+e.dataset.i+1)%5);e.classList.remove('sw')},260)}
+el.forEach(function(e,j){setTimeout(function(){tick(e);setInterval(function(){tick(e)},1000)},1200+j*300)})})();
+</script><script>(function(){
+const $=i=>document.getElementById(i),RM=matchMedia('(prefers-reduced-motion:reduce)').matches,cm=$('cm'),ps=$('ps');if(!cm)return;
+const N=[[20,25,'🌳','Parque de Cabecera','Valorar'],[50,25,'☕','Café del Mercado','Cola virtual'],[80,25,'🏪','Moda Lola','Escaparate activo'],[80,55,'🥐','Panadería Sol','Promo flash'],[50,55,'🏛️','Plaza Mayor','Consulta y chat'],[20,55,'🎭','Teatro Principal','Reto con sellos'],[50,85,'🏢','Ayuntamiento','Panel e IA']];
+const R=[[[50,25]],[[80,25]],[[80,55]],[[50,55]],[[20,55]],[[20,85],[50,85]],[[20,85],[20,25]]];
+const PN=['<small>📍 Parque de Cabecera</small><b>¿Cómo te sientes aquí?</b><div class="fc"><i>😞</i><i>🙁</i><i>😐</i><i>🙂</i><i>😄</i></div><div class="okb">✓ Gracias · +10 pts</div>',
+'<small>☕ Café del Mercado</small><b>Cola virtual</b><div class="tk"><span>Tu turno</span><strong>#12</strong><em>quedan ~4 min</em></div><div class="pgb"><i></i></div><div class="okb">Te avisamos cuando toque ✓</div>',
+'<small>🏪 Moda Lola · abierto 24 h</small><b>Escaparate activo</b><div class="sh"><i>👗</i><i>👜</i><i>🧥</i></div><div class="ia">Escanea el QR de la puerta: novedades, horario y oferta, aunque esté cerrado.</div><div class="okb">Ver novedades</div>',
+'<small>🥐 Panadería Sol</small><b>Promo flash</b><div class="tk"><span>2×1 en bollería</span><strong>00:42:10</strong><em>quedan 18 cupones</em></div><div class="okb">Canjear con el móvil ✓</div>',
+'<small>🏛️ Plaza Mayor</small><b>¿Peatonalizamos la plaza?</b><div class="bar2"><i style="--w:68%">Sí · 68%</i><i style="--w:32%">No · 32%</i></div><p class="bb l">Mejor con más sombra 🌳</p><p class="bb r">+1 😊</p>',
+'<b>Ruta del barrio</b><small>Teatro Principal · +30 pts</small><div class="st"><i>1</i>Mercado Central</div><div class="st"><i>2</i>Jardín del Turia</div><div class="st"><i>3</i>Teatro Principal</div><div class="okb" style="animation-delay:3s!important">🏆 Reto completado</div>',
+'<small>Panel · esta semana</small><b>128 personas · ánimo 4,6</b><div class="bars"><i style="--h:40%"></i><i style="--h:62%"></i><i style="--h:48%"></i><i style="--h:80%"></i><i style="--h:70%"></i><i style="--h:100%"></i><i style="--h:56%"></i></div><div class="ia">✨ <b>Resumen IA:</b> lo más repetido es «más sombra». Acción sugerida: instalar toldo.</div>'];
+// mapa
+let g='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="14" cy="42" rx="9" ry="12" fill="#d3e6bb"/><ellipse cx="66" cy="72" rx="12" ry="9" fill="#d3e6bb"/><g fill="#d9e5c9">';
+[[3,3],[33,3],[63,3],[3,33],[33,33],[63,33],[3,63],[63,63],[33,63],[3,92],[63,92]].forEach(p=>g+='<rect x="'+p[0]+'" y="'+p[1]+'" width="27" height="19" rx="3"/>');
+g+='</g><g fill="#fff">';[25,55,85].forEach(y=>g+='<rect x="0" y="'+(y-3)+'" width="100" height="6"/>');[20,50,80].forEach(x=>g+='<rect x="'+(x-2.5)+'" y="0" width="5" height="100"/>');g+='</g></svg>';
+cm.innerHTML=g;const nz=N.map((n,i)=>{const d=document.createElement('div');d.className='nz';d.style.left=n[0]+'%';d.style.top=n[1]+'%';d.innerHTML='<span class="ci">'+n[2]+'</span><small><b>'+n[3]+'</b>'+n[4]+'</small>';cm.append(d);return d});
+const FB="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cpath d='M12 6h56a10 10 0 0 1 10 10v38a10 10 0 0 1-10 10H46l-14 12V64H12A10 10 0 0 1 2 54V16A10 10 0 0 1 12 6z' fill='%23234E36'/%3E%3Ccircle cx='28' cy='30' r='5' fill='%23fff'/%3E%3Ccircle cx='52' cy='30' r='5' fill='%23fff'/%3E%3Cpath d='M26 44q14 12 28 0' stroke='%23f7dc5c' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E";
+const wp=document.createElement('div');wp.className='wp';const lg=document.createElement('img');lg.src='logo.png';lg.alt='';lg.onerror=function(){this.onerror=null;this.src=FB};wp.append(lg);wp.insertAdjacentHTML('beforeend','<div class="lg"><i></i><i></i></div>');cm.append(wp);
+PN.forEach(h=>{const d=document.createElement('div');d.className='pn';d.innerHTML=h;ps.append(d)});
+const put=(x,y)=>{wp.style.left=x+'%';wp.style.top=y+'%'};let alive=true,cur=0;
+function show(i){nz.forEach((z,k)=>z.classList.toggle('on',k===i));[...ps.children].forEach((d,k)=>{d.classList.remove('on');if(k===i){void d.offsetWidth;d.classList.add('on')}})}
+function walk(pts,x,y,done){let k=0;const seg=()=>{if(k>=pts.length)return done();const [tx,ty]=pts[k++],sx=x,sy=y,dur=Math.hypot(tx-sx,ty-sy)*55,t0=performance.now();const f=t=>{if(!alive)return;const p=Math.min(1,(t-t0)/dur);x=sx+(tx-sx)*p;y=sy+(ty-sy)*p;put(x,y);p<1?requestAnimationFrame(f):seg()};requestAnimationFrame(f)};seg()}
+function step(){if(!alive)return;const n=N[cur];put(n[0],n[1]);wp.classList.add('in');wp.classList.remove('go');show(cur);setTimeout(()=>{nz[cur].classList.remove('on');wp.classList.remove('in');wp.classList.add('go');const pts=R[cur],x=n[0],y=n[1];cur=(cur+1)%N.length;walk(pts,x,y,()=>{wp.classList.remove('go');step()})},RM?3800:4600)}
+if(RM){let i=0;const t=()=>{show(i);i=(i+1)%N.length;setTimeout(t,3800)};t()}else step();
+if('IntersectionObserver' in window)new IntersectionObserver(e=>{const v=e[0].isIntersecting;if(v&&!alive){alive=true;step()}else if(!v)alive=false}).observe(cm);
+})();</script><script>(function(){
+// avatar con el logotipo: solo se añade la imagen si el archivo existe
+const im=new Image();im.onload=()=>{const g=document.getElementById('cvp');if(g)g.insertAdjacentHTML('beforeend','<image href="logo.png" x="-6.4" y="-9.4" width="12.8" height="12.8"/>')};im.src='logo.png';
+// paso 1: la flecha recorre el rectángulo
+const d=document.querySelector('.v1');if(d){const f=()=>{d.style.setProperty('--cw',(d.clientWidth*.66)+'px');d.style.setProperty('--ch',(d.clientHeight*.62)+'px')};f();addEventListener('resize',f)}
+// pasos 2 y 3: se animan solos y también responden al toque
+function auto(sel,ms,step){const els=[...document.querySelectorAll(sel)];if(!els.length)return;let i=0,t,man=false;const go=()=>{step(els,i++%els.length)};if(!matchMedia('(prefers-reduced-motion:reduce)').matches){go();t=setInterval(()=>{if(!man&&!document.hidden)go()},ms)}else go();els.forEach(e=>e.addEventListener('click',()=>{man=true;clearTimeout(window['_m'+sel]);window['_m'+sel]=setTimeout(()=>man=false,9000);step(els,els.indexOf(e),true)}))}
+auto('#v2 .tl',2200,(a,i)=>a.forEach((e,k)=>e.classList.toggle('on',k===i)));
+auto('#v3 .fn',1400,(a,i,m)=>{if(m){a[i].classList.toggle('on');return}a[i].classList.toggle('on')});
+})();</script>
+</body></html>
