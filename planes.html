@@ -19,7 +19,7 @@ header{height:68px;display:flex;align-items:center;gap:14px;padding:10px 18px;ba
 #nearMe{animation:pop 1.8s ease-in-out infinite;background:var(--ink);color:#fff}
 @keyframes pop{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .avatar{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;position:relative;flex:0 0 auto}
-.avatar img{width:38px;height:38px;border-radius:50%;object-fit:cover}.mood{position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;background:#FFD166;border:2px solid #fff;display:grid;place-items:center;font-size:10px;font-weight:950}
+.avatar img{width:38px;height:38px;border-radius:50%;object-fit:cover}.mood{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #fff;display:grid;place-items:center}.mood svg{width:20px;height:20px;display:block}
 main{height:calc(100dvh - 68px);display:grid;grid-template-columns:218px minmax(0,1fr) 392px;gap:0}
 aside{background:var(--ink);color:#fff;padding:22px 16px;overflow-y:auto}
 .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#B9C4BC;font-weight:950;margin:4px 8px 14px}
@@ -66,14 +66,33 @@ nav.bottom button svg{width:21px;height:21px}nav.bottom button.active{background
 .quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.quick .btn{width:100%}
 .faces{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0}.face{height:64px;border:1px solid var(--line);background:#fff;border-radius:18px;display:grid;place-items:center}.face svg{width:38px;height:38px}
 .toast{position:fixed;z-index:3000;left:50%;bottom:104px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;border-radius:999px;padding:13px 18px;font-weight:900;opacity:0;pointer-events:none;transition:.25s;max-width:calc(100% - 24px);text-align:center}.toast.show{opacity:1;transform:translateX(-50%)}
-@media(max-width:1050px){main{grid-template-columns:190px minmax(0,1fr) 340px}.topActions .hideM{display:none}.topActions .btn{width:104px}}
+
+/* simple fino */
+header{height:60px;padding:8px 16px;gap:12px}.logo{font-size:20px}.logoMark{width:34px;height:34px}.logoMark:before{width:20px;height:20px}
+.btn{height:40px;padding:0 15px;font-size:14px;font-weight:850;border-width:1px}.btn.small{height:34px;font-size:13px}
+.search input{height:40px;font-weight:650}.topActions .btn{width:108px}.avatar{width:40px;height:40px}.avatar img{width:32px;height:32px}
+main{height:calc(100dvh - 60px);grid-template-columns:196px minmax(0,1fr) 380px}
+aside{padding:18px 13px}.eyebrow{font-size:10px;margin:2px 7px 10px}.labels{gap:5px}
+.label{height:40px;border-radius:12px;padding:0 11px;gap:9px;font-size:14px;font-weight:800}.label svg{width:17px;height:17px}.label .n{font-size:11px}
+.filters{margin-top:20px}.chipGrid{gap:6px}.chip{height:34px;font-size:13px;font-weight:800}
+.context{margin-top:20px;border-radius:18px;padding:14px}.context b{font-size:18px}.context p{font-size:14px}
+section.panel{padding:20px 16px 104px}.panel h1{font-size:35px}.card{border-radius:20px;padding:14px}.iconBox{width:40px;height:40px;border-radius:13px}.iconBox svg{width:20px;height:20px}
+nav.bottom button{height:56px;font-size:13px}.areaIcon{width:34px;height:34px;border-width:1.5px}.areaIcon svg{width:17px;height:17px}.areaIcon.fresh:after{inset:-7px}
+.placeIcon{width:30px;height:30px}.placeIcon svg{width:15px;height:15px}.clusterIcon{min-width:34px;height:34px;padding:0 8px;border-radius:999px;background:#111512;color:#fff;border:2px solid #fff;display:grid;place-items:center;font-weight:950;font-size:13px;box-shadow:0 8px 22px rgba(17,21,18,.22)}
+.summaryCard{border:1px solid #111512;background:#111512;color:#fff;border-radius:22px;padding:16px}.summaryCard h3{margin:0 0 6px;font-size:20px;letter-spacing:-.03em}.summaryCard p{margin:0;color:#DCE5DE;line-height:1.55}.summaryCard .btn{margin-top:12px;width:100%}
+.intentGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.intent{height:58px;border:1px solid var(--line);background:#fff;border-radius:16px;font-weight:950}.intent.on{background:var(--ink);color:#fff}
+.simpleSteps{display:grid;gap:16px}.simpleStep b{display:block;margin-bottom:8px}.whereGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.whereGrid .btn{width:100%}
+details.advanced{border:1px solid var(--line);border-radius:18px;padding:14px}details.advanced summary{font-weight:950;cursor:pointer}
+@media(max-width:1050px) and (min-width:761px){main{grid-template-columns:190px minmax(0,1fr) 340px}.topActions .hideM{display:none}.topActions .btn{width:104px}}
 @media(max-width:760px){
- header{height:auto;flex-wrap:wrap;padding:10px 12px}.logo{font-size:19px}.search{order:3;flex-basis:100%}.topActions{margin-left:auto}.topActions .btn{width:92px;height:42px;font-size:13px}
+ header{height:auto;flex-wrap:wrap;padding:10px 12px;gap:10px}.logo{font-size:19px}.search{order:4;flex-basis:100%}.search input{min-width:0}
+ .topActions{order:3;flex-basis:100%;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:center}
+ .topActions .btn{width:100%;min-width:0;height:38px;padding:0 4px;font-size:13px}
  main{display:block;height:auto;padding-bottom:96px}aside{padding:12px;background:var(--ink)}aside .eyebrow,.context{display:none}
- .labels{grid-template-columns:repeat(4,1fr)}.label{height:48px;justify-content:center;padding:0 4px;font-size:12px;gap:5px}.label svg{width:17px;height:17px}.label .n{display:none}
- .filters{margin-top:10px}.chipGrid{grid-template-columns:repeat(4,1fr)}.chip{height:38px;font-size:13px}
+ .labels{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.label{height:38px;justify-content:center;padding:0 2px;font-size:11px;gap:0;min-width:0;letter-spacing:-.02em}.label svg{display:none}.label .n{display:none}.label span{white-space:nowrap}
+ .filters{margin-top:10px}.chipGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.chip{height:32px;font-size:12px;padding:0 2px;min-width:0}
  #mapWrap{height:52dvh;min-height:380px}section.panel{border-left:0;padding:20px 14px 24px}.panel h1{font-size:34px}
- nav.bottom{bottom:10px;border-radius:24px}nav.bottom button{height:58px;font-size:12px;padding:0 2px}
+ nav.bottom{bottom:10px;border-radius:24px}nav.bottom button{height:54px;font-size:11.5px;padding:0 2px}
  .roi{bottom:92px;right:12px}.roiBubble{display:none}.roiBtn{width:64px;height:64px}.toggleGrid{grid-template-columns:1fr 1fr}.quick{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -85,7 +104,7 @@ nav.bottom button svg{width:21px;height:21px}nav.bottom button.active{background
   <button class="btn hideM" id="contactBtn" type="button">Contactar</button>
   <button class="btn" id="createTop" type="button">Crear área</button>
   <button class="btn hideM" id="installBtn" type="button">Instalar</button>
-  <button class="avatar" id="avatarBtn" type="button" aria-label="Tu avatar y estado de ánimo"><img src="/mascota-cara.webp" alt="" onerror="this.style.display='none'"><span class="mood" id="moodFace">●</span></button>
+  <button class="avatar" id="avatarBtn" type="button" aria-label="Tu avatar y estado de ánimo"><img src="/mascota-cara.webp" alt="" onerror="this.style.display='none'"><span class="mood" id="moodFace" aria-hidden="true"></span></button>
  </div>
 </header>
 <main>
@@ -127,7 +146,9 @@ const ICONS={
 const icon=(k,size=24)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]||ICONS.pin}</svg>`;
 const CATS=[['todo','Todo'],['gastronomia','Gastronomía'],['ocio','Ocio'],['transporte','Transporte'],['comercio','Comercio'],['cultura','Cultura'],['ayuntamiento','Ayuntamiento']];
 const VIEWS=[['cerca','Cerca ahora','pin'],['planes','Planes activos','calendar'],['reto','Reto y gana','trophy'],['quiero','Quiero ir','heart']];
-const S={lat:39.4699,lng:-0.3763,city:'València',view:'cerca',cat:'todo',fine:new Set(),sites:[],events:[],areas:[],defined:JSON.parse(localStorage.getItem('cv_defined_areas')||'[]'),want:JSON.parse(localStorage.getItem('cv_want')||'[]'),checks:JSON.parse(localStorage.getItem('cv_checks')||'{}'),points:+localStorage.getItem('cv_points')||0,selected:null,loading:true,webs:[],people:[]};
+const safeParse=(v,f)=>{try{const x=JSON.parse(v);return x??f}catch(e){return f}};
+const S={userPos:null,lat:39.4699,lng:-0.3763,city:'València',view:'cerca',cat:'todo',fine:new Set(),sites:[],events:[],areas:[],defined:safeParse(localStorage.getItem('cv_defined_areas'),[]),want:safeParse(localStorage.getItem('cv_want'),[]),checks:safeParse(localStorage.getItem('cv_checks'),{}),points:+localStorage.getItem('cv_points')||0,selected:null,hoverArea:null,summary:null,loading:true,webs:[],people:[]};
+if(!Array.isArray(S.defined))S.defined=[];if(!Array.isArray(S.want))S.want=[];if(!S.checks||typeof S.checks!=='object'||Array.isArray(S.checks))S.checks={};
 const params=new URLSearchParams(location.search);
 const deep={near:'cerca',agenda:'planes',retos:'reto',ruta:'quiero'}; if(deep[params.get('t')])S.view=deep[params.get('t')];
 if(params.get('lat')&&params.get('lng')){S.lat=+params.get('lat');S.lng=+params.get('lng')}
@@ -161,31 +182,48 @@ function eventNorm(e){
  const la=+(e.la??e.lat),lo=+(e.lo??e.lng??e.lon);
  return{...e,title:e.title||e.titulo||e.name||'Plan',place:e.place||e.lugar||e.venue||'',ts:ts?+new Date(ts):null,fin:fin?+new Date(fin):null,la:isFinite(la)?la:null,lo:isFinite(lo)?lo:null,price:e.price??e.precio??null,source:e.source||e.fuente||'Agenda CitizenVoice',dist:isFinite(la)&&isFinite(lo)?dist(S.lat,S.lng,la,lo):null};
 }
-function activeEvents(){const now=Date.now();return S.events.map(eventNorm).filter(e=>{if(e.fin&&e.fin<now)return false;if(e.ts&&!e.fin&&e.ts<now-3*3600e3)return false;return true}).sort((a,b)=>(a.ts||9e15)-(b.ts||9e15))}
-function filteredSites(){let a=S.sites.filter(x=>S.cat==='todo'||x.cat===S.cat);
- if(S.fine.has('gratis'))a=a.filter(x=>x.cat==='cultura'||x.cat==='ocio'||x.cat==='ayuntamiento');
- if(S.fine.has('familia'))a=a.filter(x=>['ocio','cultura','gastronomia'].includes(x.cat));
- if(S.fine.has('jovenes'))a=a.filter(x=>['ocio','gastronomia','comercio','cultura'].includes(x.cat));
- const tc=timeContext().k; if(S.cat==='gastronomia'||['esmorzar','comida','cena'].includes(tc))a.sort((x,y)=>(x.cat==='gastronomia'?0:1)-(y.cat==='gastronomia'?0:1)||x.dist-y.dist);else a.sort((x,y)=>x.dist-y.dist);
+function activeEvents(){const now=Date.now();return S.events.map(eventNorm).filter(e=>{const finOk=e.fin&&e.fin>=Date.UTC(2020,0,1)?e.fin:null;if(finOk&&finOk<now)return false;if(e.ts&&!finOk&&e.ts<now-3*3600e3)return false;return true}).sort((a,b)=>(a.ts||9e15)-(b.ts||9e15))}
+function fineMatch(x,k){const w=norm(x.what||''),tg=norm(Object.values(x.tags||{}).join(' ')),n=norm(x.name||'');const has=(...ws)=>ws.some(v=>w.includes(v)||tg.includes(v)||n.includes(v));
+ if(k==='gratis')return has('parque','plaza','biblioteca','museo','ayuntamiento','jardin','mirador')||x.cat==='ayuntamiento';
+ if(k==='familia')return has('parque','biblioteca','museo','jardin','heladeria','panaderia','cafeteria')||(x.cat==='gastronomia'&&has('restaurante','cafeteria','panaderia'));
+ if(k==='jovenes')return x.cat==='ocio'||x.cat==='comercio'||(x.cat==='gastronomia'&&has('bar','cafeteria','restaurante','comida rapida'));
+ return true}
+function filteredSites(){let a=S.sites.map(x=>({...x,dist:dist(S.lat,S.lng,x.la,x.lo)})).filter(x=>S.cat==='todo'||x.cat===S.cat);
+ for(const k of['gratis','familia','jovenes'])if(S.fine.has(k))a=a.filter(x=>fineMatch(x,k));
+ if(S.fine.has('ahora'))a=a.filter(x=>x.dist<=800);
+ const tc=timeContext().k; if(!S.fine.has('ahora')&&(S.cat==='gastronomia'||['esmorzar','comida','cena'].includes(tc)))a.sort((x,y)=>(x.cat==='gastronomia'?0:1)-(y.cat==='gastronomia'?0:1)||x.dist-y.dist);else a.sort((x,y)=>x.dist-y.dist);
  return a}
 function dynamicAreas(){
- const defs=[['Tu zona ahora','todo',650],['Gastronomía cerca','gastronomia',450],['Cultura cerca','cultura',650],['Ayuntamiento cerca','ayuntamiento',700],['Deporte en el río','ocio',900]];
- return defs.map(([name,cat,r],i)=>{const pool=S.sites.filter(x=>cat==='todo'||x.cat===cat).slice(0,18);if(pool.length<2&&i>0)return null;
-  const la=pool.length?pool.reduce((s,x)=>s+x.la,0)/pool.length:S.lat,lo=pool.length?pool.reduce((s,x)=>s+x.lo,0)/pool.length:S.lng;
-  return{id:'dyn'+i,name,cat,r,la,lo,dynamic:true,fresh:i===0,items:pool.slice(0,6),what:'Área dinámica automática',source:'Generada desde lugares reales cercanos'}}).filter(Boolean);
+ const riverSignal=S.sites.some(x=>/\b(rio|turia)\b/.test(norm(x.name+' '+Object.values(x.tags||{}).join(' '))));
+ const sportName=riverSignal?'Deporte en el río':'Deporte cerca';
+ const defs=[['Tu zona ahora','todo',650],['Gastronomía cerca','gastronomia',450],['Cultura cerca','cultura',650],['Ayuntamiento cerca','ayuntamiento',700],[sportName,'ocio',900]];
+ return defs.map(([name,cat,r0],i)=>{const pool=S.sites.filter(x=>cat==='todo'||x.cat===cat).sort((a,b)=>dist(S.lat,S.lng,a.la,a.lo)-dist(S.lat,S.lng,b.la,b.lo)).slice(0,18);if(pool.length<2&&i>0)return null;
+  const items=pool.slice(0,6);
+  const la=items.length?items.reduce((s,x)=>s+x.la,0)/items.length:S.lat,lo=items.length?items.reduce((s,x)=>s+x.lo,0)/items.length:S.lng;
+  const need=items.length?Math.max(...items.map(x=>dist(la,lo,x.la,x.lo)))+60:r0;
+  const r=Math.round(Math.min(1500,Math.max(180,Math.min(r0,need))));
+  return{id:'dyn'+i,name,cat,r,la,lo,dynamic:true,fresh:i===0,items,what:'Área dinámica automática',source:'Generada desde lugares reales cercanos'}}).filter(Boolean);
 }
 function allAreas(){return[...S.defined.map(a=>({...a,defined:true})),...dynamicAreas()]}
 function retos(){
  const pick=(cats,n=3)=>{const seen=new Set(),out=[];for(const x of S.sites.filter(s=>cats.includes(s.cat)).sort((a,b)=>a.dist-b.dist)){const k=norm(x.name);if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length===n)break}return out};
  return[
-  {id:'rio',title:'Deporte en el río',cat:'ocio',desc:'3 checks en lugares de deporte y aire libre cerca de ti.',stops:pick(['ocio'])},
+  {id:'rio',title:'Deporte cerca',cat:'ocio',desc:'3 checks en lugares de deporte y aire libre cerca de ti.',stops:pick(['ocio'])},
   {id:'gastro',title:'Ruta gastronómica',cat:'gastronomia',desc:'3 checks en restaurantes, bares o cafeterías cercanas.',stops:pick(['gastronomia'])},
   {id:'ciudad',title:'Descubre tu ciudad',cat:'ayuntamiento',desc:'3 checks entre ayuntamiento, cultura y lugares emblemáticos.',stops:pick(['ayuntamiento','cultura'])}
  ].filter(r=>r.stops.length===3);
 }
 function counts(){return{cerca:filteredSites().length,planes:activeEvents().length,reto:retos().length,quiero:S.want.length}}
+
+function visibleForSummary(){return{sites:filteredSites().slice(0,8),events:activeEvents().slice(0,5),areas:allAreas().slice(0,5)}}
+function localSummary(){const v=visibleForSummary(),tc=timeContext();const top=v.sites.slice(0,3).map(x=>`${x.name} (${x.what}, a ${fmtD(x.dist)})`).join('; ');const ev=v.events[0]?` Plan activo: ${v.events[0].title}${v.events[0].place?' en '+v.events[0].place:''}.`:' Sin plan activo fiable en la agenda ahora.';return{title:tc.t+' en '+S.city,text:`Lo más útil cerca: ${top||'toca el mapa para cargar lugares reales'}.${ev} Áreas vivas: ${v.areas.map(a=>a.name).slice(0,3).join(', ')}.`,source:'Resumen local con datos reales'}}
+function summaryCard(){const r=S.summary||localSummary();return`<article class="summaryCard"><h3>${esc(r.title)}</h3><p>${esc(r.text)}</p><button class="btn" id="summaryBtn" type="button">Resúmeme esto con IA</button><p style="font-size:12px;margin-top:8px;opacity:.75">${esc(r.source||'')}</p></article>`}
+async function summarizeVisible(){const btn=$('#summaryBtn');if(btn){btn.disabled=true;btn.textContent='Roi está resumiendo…'}
+ const v=visibleForSummary();const msg='Resume en máximo 3 frases qué puedo hacer ahora aquí. Usa solo estos datos, no inventes hora/lugar/precio/ofertas. Di lo más útil primero.';
+ try{const r=await fetch('/api/public?plan=chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg,ctx:{...roiContext(),resumen:true,sitios:v.sites.map(x=>({name:x.name,what:x.what,dist:Math.round(x.dist),source:x.source})),planes:v.events.map(e=>({title:e.title,place:e.place,ts:e.ts,source:e.source})),areas:v.areas.map(a=>a.name)}})});const j=await r.json();const text=j.respuesta||j.reply||j.text||j.plan?.resumen||j.plan?.titulo;if(!text)throw new Error('sin texto');S.summary={title:'Roi te lo resume',text:String(text).slice(0,700),source:'IA CitizenVoice · datos visibles'}}catch(e){S.summary=localSummary();S.summary.source='IA no respondió; resumen local con datos reales'}
+ render()}
 function renderNav(){
- const c=counts();$('#bottomNav').innerHTML=VIEWS.map(([k,label,ic])=>`<button type="button" data-view="${k}" class="${S.view===k?'active':''}" aria-pressed="${S.view===k}">${icon(ic,21)}<span>${label}</span><small>${c[k]?c[k]+' activos':''}</small></button>`).join('');
+ const c=counts();$('#bottomNav').innerHTML=VIEWS.map(([k,label,ic])=>`<button type="button" data-view="${k}" class="${S.view===k?'active':''}" aria-pressed="${S.view===k}">${icon(ic,21)}<span>${label}</span><small>${c[k]?c[k]+' '+({cerca:'lugares',planes:'activos',reto:'retos',quiero:'guardados'}[k]):''}</small></button>`).join('');
  $$('#bottomNav button').forEach(b=>b.onclick=()=>{S.view=b.dataset.view;render()});
  const byCat={};S.sites.forEach(x=>byCat[x.cat]=(byCat[x.cat]||0)+1);
  $('#labels').innerHTML=CATS.map(([k,label])=>`<button type="button" class="label ${S.cat===k?'active':''}" data-cat="${k}">${icon(k,20)}<span>${label}</span><span class="n">${k==='todo'?S.sites.length:(byCat[k]||'')}</span></button>`).join('');
@@ -214,24 +252,24 @@ function render(){
  renderNav();drawMap();
  const titles={cerca:['Cerca <em>ahora</em>',`${filteredSites().length} lugares reales cerca de ${S.city}. Toca una ficha o el mapa.`],planes:['Planes <em>activos</em>','Resumidos y ordenados. Sin inventar hora, lugar ni precio.'],reto:['Reto <em>y gana</em>','3 checks, progreso y puntos. Solo cuenta si estás cerca.'],quiero:['Quiero <em>ir</em>','Tu plan guardado, ruta y retos en marcha.']};
  $('#viewTitle').innerHTML=titles[S.view][0];$('#viewSub').textContent=titles[S.view][1];
- let html='';
- if(S.loading)html='<div class="empty"><b>Cargando tu zona</b>Buscando lugares, planes y áreas cerca de ti.</div>';
+ let html=summaryCard();
+ if(S.loading)html+='<div class="empty"><b>Cargando tu zona</b>Buscando lugares, planes y áreas cerca de ti.</div>';
  else if(S.view==='cerca'){
    const areas=allAreas();
-   html=areas.map(a=>`<article class="card"><div class="cardTop"><div class="iconBox">${icon(a.cat)}</div><div><h3>${esc(a.name)}</h3><div class="meta">${a.dynamic?'Área dinámica automática':'Área definida por vosotros'} · radio ${a.r} m</div></div></div><p class="benefit">${a.dynamic?'Se crea sola desde lugares reales cercanos y se actualiza al moverte.':'Área creada y configurable por su responsable.'}</p><div class="actions"><button class="btn black" data-area="${esc(a.id)}">Entrar en el área</button><button class="btn" data-update-area="${esc(a.id)}">Dar vida hoy</button></div></article>`).join('');
+   html+=areas.map(a=>`<article class="card"><div class="cardTop"><div class="iconBox">${icon(a.cat)}</div><div><h3>${esc(a.name)}</h3><div class="meta">${a.dynamic?'Área dinámica automática':'Área definida por vosotros'} · radio ${a.r} m</div></div></div><p class="benefit">${a.dynamic?'Se crea sola desde lugares reales cercanos y se actualiza al moverte.':'Área creada y configurable por su responsable.'}</p><div class="actions"><button class="btn black" data-area="${esc(a.id)}">Entrar en el área</button><button class="btn" data-update-area="${esc(a.id)}">Dar vida hoy</button></div></article>`).join('');
    const sites=filteredSites().slice(0,40);
    html+=sites.length?sites.map(cardSite).join(''):'<div class="empty"><b>Nada con este filtro</b>Prueba otra etiqueta o toca otro punto del mapa.</div>';
  }else if(S.view==='planes'){
-   const ev=activeEvents().slice(0,40);html=ev.length?ev.map(cardEvent).join(''):'<div class="empty"><b>Sin planes activos fiables ahora</b>No inventamos agenda. Roi puede montarte un plan con lugares cercanos.</div><button class="btn black" id="roiPlanBtn" style="width:100%">Pedir plan a Roi</button>';
+   const ev=activeEvents().slice(0,40);html+=ev.length?ev.map(cardEvent).join(''):'<div class="empty"><b>Sin planes activos fiables ahora</b>No inventamos agenda. Roi puede montarte un plan con lugares cercanos.</div><button class="btn black" id="roiPlanBtn" style="width:100%">Pedir plan a Roi</button>';
  }else if(S.view==='reto'){
-   const rs=retos();html=`<article class="card"><h3>Tus puntos: ${S.points} / 1000</h3><div class="progress"><i style="width:${Math.min(100,S.points/10)}%"></i></div><p class="benefit">Completa checks estando cerca. La recompensa se activa con backend y antifraude.</p></article>`;
+   const rs=retos();html+=`<article class="card"><h3>Tus puntos: ${S.points} / 1000</h3><div class="progress"><i style="width:${Math.min(100,S.points/10)}%"></i></div><p class="benefit">Completa checks estando cerca. La recompensa se activa con backend y antifraude.</p></article>`;
    html+=rs.length?rs.map(r=>{const done=r.stops.filter(s=>S.checks[r.id+':'+s.id]).length;return`<article class="card"><div class="cardTop"><div class="iconBox">${icon(r.cat)}</div><div><h3>${esc(r.title)}</h3><div class="meta">${done}/3 checks · ${done*100} puntos</div></div></div><p class="benefit">${esc(r.desc)}</p><div class="progress"><i style="width:${done/3*100}%"></i></div>${r.stops.map(s=>`<div class="stop"><div class="grow"><b>${esc(s.name)}</b><span class="meta">${esc(s.what)} · a ${fmtD(s.dist)}</span></div><button class="btn small ${S.checks[r.id+':'+s.id]?'green':'black'}" data-check="${r.id}:${esc(s.id)}">${S.checks[r.id+':'+s.id]?'Hecho':'Check'}</button></div>`).join('')}<div class="actions"><button class="btn" data-share-reto="${esc(r.title)}">Compartir reto</button><button class="btn black" data-save-reto="${r.id}">Guardar ruta</button></div></article>`}).join(''):'<div class="empty"><b>Aún no hay 3 paradas fiables</b>Acércate a una zona con más lugares o toca otro punto del mapa.</div>';
  }else{
-   html=S.want.length?S.want.map(w=>`<article class="card"><div class="cardTop"><div class="iconBox">${icon(w.cat||'pin')}</div><div><h3>${esc(w.name||w.title)}</h3><div class="meta">${esc(w.what||w.place||'Guardado en tu plan')}</div></div></div><div class="actions"><button class="btn black" data-go="${esc(w.la||'')},${esc(w.lo||'')}">Cómo llegar</button><button class="btn" data-remove-want="${esc(w.id)}">Quitar</button></div></article>`).join('')+'<div class="actions"><button class="btn black" id="sharePlan">Compartir mi plan</button><button class="btn" id="icsPlan">Añadir al calendario</button></div>':'<div class="empty"><b>Tu plan está vacío</b>Guarda lugares, planes y retos con Quiero ir.</div>';
+   html+=S.want.length?S.want.map(w=>`<article class="card"><div class="cardTop"><div class="iconBox">${icon(w.cat||'pin')}</div><div><h3>${esc(w.name||w.title)}</h3><div class="meta">${esc(w.what||w.place||'Guardado en tu plan')}</div></div></div><div class="actions"><button class="btn black" data-go="${esc(w.la||'')},${esc(w.lo||'')}">Cómo llegar</button><button class="btn" data-remove-want="${esc(w.id)}">Quitar</button></div></article>`).join('')+'<div class="actions"><button class="btn black" id="sharePlan">Compartir mi plan</button><button class="btn" id="icsPlan">Añadir al calendario</button></div>':'<div class="empty"><b>Tu plan está vacío</b>Guarda lugares, planes y retos con Quiero ir.</div>';
  }
  $('#cards').innerHTML=html;bindCards();
 }
-function bindCards(){
+function bindCards(){const sb=$('#summaryBtn');if(sb)sb.onclick=summarizeVisible;
  $$('[data-want]').forEach(b=>b.onclick=()=>toggleWant(S.sites.find(x=>x.id===b.dataset.want)));
  $$('[data-detail]').forEach(b=>b.onclick=()=>openDetail(S.sites.find(x=>x.id===b.dataset.detail)));
  $$('[data-area]').forEach(b=>b.onclick=()=>{const a=allAreas().find(x=>x.id===b.dataset.area);if(a){map.flyTo([a.la,a.lo],16);openArea(a)}});
@@ -252,9 +290,11 @@ async function shareText(text){try{if(navigator.share)await navigator.share({tit
 function downloadICS(){const dt=new Date(Date.now()+3600e3).toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';const ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nDTSTART:'+dt+'\r\nSUMMARY:Mi plan CitizenVoice\r\nDESCRIPTION:'+S.want.map(w=>w.name||w.title).join(' - ')+'\r\nEND:VEVENT\r\nEND:VCALENDAR';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='mi-plan-citizenvoice.ics';a.click()}
 async function doCheck(key){
  const[rid,sid]=key.split(':');const r=retos().find(x=>x.id===rid),s=r?.stops.find(x=>x.id===sid);if(!s)return;
- if(s.dist>180){toast(`Estás a ${fmtD(s.dist)}. Acércate a menos de 180 m para hacer Check.`);map.flyTo([s.la,s.lo],16);return}
+ if(!S.userPos){toast('Activa «Cerca de mí» para hacer Check con tu ubicación real.');$('#nearMe')?.focus();return}
+ const realD=dist(S.userPos.lat,S.userPos.lng,s.la,s.lo);
+ if(realD>180){toast(`Estás a ${fmtD(realD)}. Acércate a menos de 180 m para hacer Check.`);map.flyTo([s.la,s.lo],16);return}
  if(!S.checks[key]){S.checks[key]=Date.now();S.points+=100;localStorage.setItem('cv_checks',JSON.stringify(S.checks));localStorage.setItem('cv_points',S.points);
-  fetch('/api/public?plan=reto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a:'check',reto:rid,stop:sid,anon:anon(),lat:S.lat,lng:S.lng})}).catch(()=>{});
+  fetch('/api/public?plan=reto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a:'check',reto:rid,stop:sid,anon:anon(),lat:S.userPos.lat,lng:S.userPos.lng})}).catch(()=>{});
   toast('Check hecho. +100 puntos');openRating(s,true)}render();
 }
 function initMap(){
@@ -264,21 +304,24 @@ function initMap(){
  map.on('click',e=>{S.lat=e.latlng.lat;S.lng=e.latlng.lng;loadAll()});
  map.on('zoomend moveend',drawMap);
 }
+function showAreaDetail(a,zoom){const userD=S.userPos?dist(S.userPos.lat,S.userPos.lng,a.la,a.lo):99999;return zoom>=16||userD<300||S.selected===a.id||S.hoverArea===a.id}
 function drawMap(){
  if(!map)return;layer.clearLayers();areaLayer.clearLayers();
- userMarker=L.circleMarker([S.lat,S.lng],{radius:9,color:'#111512',weight:3,fillColor:'#1F7A4D',fillOpacity:1}).addTo(layer).bindTooltip('Tú',{permanent:false});
+ userMarker=L.circleMarker([S.lat,S.lng],{radius:8,color:'#111512',weight:3,fillColor:'#1F7A4D',fillOpacity:1}).addTo(layer).bindTooltip(S.userPos?'Tú':'Punto del mapa',{permanent:false});
  const zoom=map.getZoom();
  allAreas().forEach(a=>{
-   L.circle([a.la,a.lo],{radius:a.r,color:a.fresh?'#1F7A4D':'#111512',weight:1.5,opacity:.55,fillColor:a.fresh?'#1F7A4D':'#111512',fillOpacity:.07}).addTo(areaLayer);
-   const m=L.marker([a.la,a.lo],{icon:L.divIcon({className:'',html:`<div class="areaIcon ${a.fresh?'fresh':''}">${icon(a.cat,22)}</div>`,iconSize:[44,44],iconAnchor:[22,22]})}).addTo(areaLayer);
-   const nearUser=dist(S.lat,S.lng,a.la,a.lo)<a.r+250;
-   if(zoom>=15||nearUser||S.selected===a.id)m.bindTooltip(a.name,{permanent:true,direction:'top',offset:[0,-24],className:'areaName'});
+   const detail=showAreaDetail(a,zoom);
+   if(detail)L.circle([a.la,a.lo],{radius:a.r,color:a.fresh?'#1F7A4D':'#111512',weight:1.4,opacity:.55,fillColor:a.fresh?'#1F7A4D':'#111512',fillOpacity:.07}).addTo(areaLayer);
+   const m=L.marker([a.la,a.lo],{icon:L.divIcon({className:'',html:`<div class="areaIcon ${a.fresh?'fresh':''}">${icon(a.cat,17)}</div>`,iconSize:[34,34],iconAnchor:[17,17]})}).addTo(areaLayer);
+   if(detail)m.bindTooltip(a.name,{permanent:true,direction:'top',offset:[0,-20],className:'areaName'});
+   m.on('mouseover',()=>{S.hoverArea=a.id;drawMap()});m.on('mouseout',()=>{S.hoverArea=null;drawMap()});
    m.on('click',()=>{S.selected=a.id;openArea(a);drawMap()});
  });
- filteredSites().slice(0,90).forEach(x=>{
-   const m=L.marker([x.la,x.lo],{icon:L.divIcon({className:'',html:`<div class="placeIcon">${icon(x.cat,18)}</div>`,iconSize:[36,36],iconAnchor:[18,18]})}).addTo(layer);
-   if(zoom>=16)m.bindTooltip(x.name,{direction:'top',offset:[0,-18]});
-   m.on('click',()=>openDetail(x));
+ const sites=filteredSites().slice(0,120),cell=zoom>=16?0.0012:zoom>=15?0.0025:0.005,groups={};
+ sites.forEach(x=>{const k=Math.round(x.la/cell)+':'+Math.round(x.lo/cell);(groups[k]??=[]).push(x)});
+ Object.values(groups).forEach(g=>{
+   if(g.length>1&&zoom<16){const la=g.reduce((s,x)=>s+x.la,0)/g.length,lo=g.reduce((s,x)=>s+x.lo,0)/g.length;const m=L.marker([la,lo],{icon:L.divIcon({className:'',html:`<div class="clusterIcon">${g.length}</div>`,iconSize:[34,34],iconAnchor:[17,17]})}).addTo(layer);m.on('click',()=>map.flyTo([la,lo],Math.min(17,zoom+2)));return}
+   g.forEach(x=>{const m=L.marker([x.la,x.lo],{icon:L.divIcon({className:'',html:`<div class="placeIcon">${icon(x.cat,15)}</div>`,iconSize:[30,30],iconAnchor:[15,15]})}).addTo(layer);if(zoom>=16)m.bindTooltip(x.name,{direction:'top',offset:[0,-16]});m.on('click',()=>openDetail(x))});
  });
 }
 async function fetchJSON(url,opts){const r=await fetch(url,opts);if(!r.ok)throw new Error(r.status);return r.json()}
@@ -298,19 +341,11 @@ async function loadEvents(){
  const seen=new Set();S.events=out.filter(e=>{const k=norm(e.title||e.titulo||e.name);if(seen.has(k))return false;seen.add(k);return true});
 }
 async function loadExtras(){
- const calls=[
-  fetchJSON(`/api/near?lat=${S.lat}&lng=${S.lng}&a=${encodeURIComponent(anon())}`).then(j=>S.people=j.people||j.near||[]).catch(()=>{}),
-  fetchJSON(`/api/near?webs=${S.lat.toFixed(4)},${S.lng.toFixed(4)}`).then(j=>S.webs=j.webs||j.sites||[]).catch(()=>{}),
-  fetchJSON(`/api/search?near=1&lat=${S.lat}&lng=${S.lng}`).catch(()=>{}),
-  fetchJSON('/api/rankings').catch(()=>{}),
-  fetchJSON(`/api/public?plan=props&lat=${S.lat}&lng=${S.lng}`).catch(()=>{}),
-  fetchJSON(`/api/public?plan=reports&lat=${S.lat}&lng=${S.lng}`).catch(()=>{}),
-  fetchJSON(`/api/public?plan=cofre&lat=${S.lat}&lng=${S.lng}`).catch(()=>{}),
-  fetchJSON(`/api/public?plan=reto&a=org&lat=${S.lat}&lng=${S.lng}`).catch(()=>{}),
-  fetchJSON('/api/near?vapid=1').catch(()=>{})
- ];await Promise.allSettled(calls);
+ // Segundo plano: no bloquea sitios+eventos ni se pinta aún (personas/webs cercanas).
+ try{const j=await fetchJSON(`/api/near?lat=${S.lat}&lng=${S.lng}&a=${encodeURIComponent(anon())}`);S.people=j.people||j.near||[]}catch(e){}
+ try{const j=await fetchJSON(`/api/near?webs=${S.lat.toFixed(4)},${S.lng.toFixed(4)}`);S.webs=j.webs||j.sites||[]}catch(e){}
 }
-async function loadAll(){S.loading=true;render();await Promise.allSettled([loadSites(),loadEvents(),loadExtras()]);S.loading=false;render()}
+async function loadAll(){S.loading=true;render();await Promise.allSettled([loadSites(),loadEvents()]);S.loading=false;render();loadExtras()}
 function openModal(html){$('#sheet').innerHTML=`<button class="close" id="closeModal" aria-label="Cerrar">×</button>`+html;$('#modal').classList.add('open');$('#closeModal').onclick=closeModal}
 function closeModal(){$('#modal').classList.remove('open')}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
@@ -339,39 +374,39 @@ function openRating(x,afterCheck=false){
   try{await fetch('/api/ratings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:Date.now().toString(36),anon_id:anon(),source:'map',type:'place',subject:x.name,rating:i+1,comment:$('#rateText').value.trim()||null,email:$('#rateEmail').value.trim()||null,place_name:x.name,lat:x.la,lng:x.lo,lang:'es',created_at:new Date().toISOString(),website:''})});toast('Gracias. Valoración enviada.')}catch(e){toast('Valoración guardada en este dispositivo.')}
   closeModal()});
 }
-let createState={step:1,funcs:new Set(['Información','Check','Gana']),seed:null};
-function openCreate(seed=null){createState={step:1,funcs:new Set(['Información','Check','Gana']),seed};renderCreate()}
+let createState={intent:'Informar',funcs:new Set(['Información','Check']),seed:null,advanced:false};
+const INTENT_FUNCS={Informar:['Información','Avisos','Check'],Ganar:['Información','Gana','Check','Ruta'],Participar:['Información','Muro','Pregunta','Check'],Reservar:['Información','Reserva','Agenda']};
+function openCreate(seed=null){createState={intent:'Informar',funcs:new Set(INTENT_FUNCS.Informar),seed,advanced:false};renderCreate()}
+function inferCreate(d){const n=norm(d);const typeRules=[['gastronomia',/panaderia|bar |restaurante|cafeteria|cafe|comida|esmorzar/],['comercio',/tienda|ropa|moda|comercio|zapateria|libreria/],['cultura',/museo|biblioteca|teatro|cultura|exposicion/],['ayuntamiento',/ayuntamiento|ajuntament|municipal|participacion/],['transporte',/parada|bus|metro|transporte|emt/],['ocio',/parque|deporte|ocio|plaza|jardin|gimnasio/]];const found=typeRules.find(([,re])=>re.test(n));const intent=/reserva|turno|cita|mesa/.test(n)?'Reservar':/promo|2x1|descuento|oferta|sello|reto|puntos|gana/.test(n)?'Ganar':/muro|vecinos|pregunta|opinion|encuesta|vota/.test(n)?'Participar':'Informar';return{cat:found?found[0]:'ocio',intent}}
 function renderCreate(){
  const seed=createState.seed||{};const funcs=['Información','Agenda','Avisos','Muro','Pregunta','Gana','Reserva','Ruta','Check'];
- openModal(`<div class="eyebrow" style="color:var(--green)">Crear área activa</div><h2>En 3 pasos, sin rollo.</h2>
- <div class="steps">${['Dónde','Qué pasa','Acción'].map((s,i)=>`<span class="${createState.step===i+1?'active':''}">${i+1}. ${s}</span>`).join('')}</div>
- <div id="createBody"></div>`);
- const body=$('#createBody');
- if(createState.step===1){body.innerHTML=`
-  <div class="field"><label>Cuéntaselo a Roi y te lo rellena</label><textarea id="aiDesc" rows="2" placeholder="Ej.: panadería en la plaza, 2x1 en café y muro para vecinos"></textarea></div>
-  <button class="btn black" id="aiFill" style="width:100%">Crear con IA</button>
-  <div class="field"><label>Nombre del área</label><input id="areaName" value="${esc(seed.name||'')}" placeholder="Ej.: Plaza del Ayuntamiento"></div>
-  <div class="field"><label>Tipo</label><select id="areaType">${CATS.slice(1).map(([k,l])=>`<option value="${k}" ${seed.cat===k?'selected':''}>${l}</option>`).join('')}</select></div>
-  <div class="field"><label>Radio: <span id="radiusVal">150</span> m</label><input id="areaRadius" type="range" min="25" max="1000" step="25" value="150"></div>
-  <p class="sub">Se crea en el punto actual del mapa: ${S.city}. Toca el mapa antes si quieres otro sitio.</p>
-  <button class="btn black" id="next1" style="width:100%">Siguiente</button>`;
-  $('#areaRadius').oninput=e=>$('#radiusVal').textContent=e.target.value;
-  $('#aiFill').onclick=()=>{const d=$('#aiDesc').value.trim();if(!d)return toast('Cuéntale algo a Roi');openRoi('Crea un área activa con esta descripción y dime nombre, tipo, funciones y acción principal: '+d)};
-  $('#next1').onclick=()=>{createState.name=$('#areaName').value.trim()||'Mi área activa';createState.cat=$('#areaType').value;createState.r=+$('#areaRadius').value;createState.step=2;renderCreate()};
- }else if(createState.step===2){body.innerHTML=`<p class="sub">Enciende solo lo que tenga vida hoy.</p><div class="toggleGrid">${funcs.map(f=>`<button class="toggle ${createState.funcs.has(f)?'on':''}" data-func="${f}"><i></i>${f}</button>`).join('')}</div>
-  <div class="actions"><button class="btn" id="back2">Atrás</button><button class="btn black" id="next2">Siguiente</button></div>`;
-  $$('[data-func]').forEach(b=>b.onclick=()=>{createState.funcs.has(b.dataset.func)?createState.funcs.delete(b.dataset.func):createState.funcs.add(b.dataset.func);renderCreate()});
-  $('#back2').onclick=()=>{createState.step=1;renderCreate()};$('#next2').onclick=()=>{createState.step=3;renderCreate()};
- }else{body.innerHTML=`<div class="field"><label>Acción principal</label><select id="areaAction"><option>Participar</option><option>Ganar sello</option><option>Reservar</option><option>Solo informar</option><option>Hacer Check</option></select></div>
-  <div class="field"><label>Correo opcional</label><input id="areaEmail" type="email" placeholder="Para gestionar tu área"></div>
-  <p class="sub">Al publicar se propone a CitizenVoice para revisión y queda guardada aquí para verla en el mapa. QR/NFC real al activarse en backend.</p>
-  <div class="actions"><button class="btn" id="back3">Atrás</button><button class="btn black" id="publishArea">Publicar área</button></div>`;
-  $('#back3').onclick=()=>{createState.step=2;renderCreate()};
-  $('#publishArea').onclick=async()=>{const a={id:'def'+Date.now(),name:createState.name,cat:createState.cat,r:createState.r,la:seed.la||S.lat,lo:seed.lo||S.lng,funcs:[...createState.funcs],action:$('#areaAction').value,fresh:true};
-   S.defined.push(a);localStorage.setItem('cv_defined_areas',JSON.stringify(S.defined));
-   try{await fetch('/api/public?plan=propose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:`[${a.cat}] Activar: ${a.funcs.join(', ')}. Acción: ${a.action}. Radio ${a.r} m.`,lat:a.la,lng:a.lo,city:S.city,sitio:a.name,tipo:a.cat,email:$('#areaEmail').value.trim()})});toast('Área propuesta y visible en tu mapa')}catch(e){toast('Área guardada aquí; falta conexión para proponerla')}
-   closeModal();S.view='cerca';render();map.flyTo([a.la,a.lo],16)};
- }
+ openModal(`<div class="eyebrow" style="color:var(--green)">Crear área</div><h2>Tu área en 1 minuto.</h2><p class="sub">Sin registro: radio automático de 25 m. Lo demás lo pone CitizenVoice.</p>
+ <div class="simpleSteps">
+  <div class="simpleStep"><b>1. Qué es</b><div class="field" style="margin:0"><textarea id="aiDesc" rows="2" placeholder="Ej.: panadería en la plaza, 2x1 en café">${esc(seed.name||'')}</textarea></div><button class="btn" id="aiFill" style="width:100%;margin-top:8px">Rellenar con IA</button><div class="field"><label>Nombre</label><input id="areaName" value="${esc(seed.name||'')}" placeholder="Ej.: Panadería de la plaza"></div></div>
+  <div class="simpleStep"><b>2. Dónde</b><p class="sub" style="margin:0 0 8px" id="whereText">${seed.la?'En el lugar elegido':'En el punto actual del mapa'} · ${esc(S.city)}</p><div class="whereGrid"><button class="btn" id="useMap">Usar punto del mapa</button><button class="btn" id="useMe">Mi ubicación</button></div><div class="field"><label>Buscar lugar</label><input id="areaSearch" placeholder="Calle, plaza o comercio"></div></div>
+  <div class="simpleStep"><b>3. Qué quieres que pase</b><div class="intentGrid">${Object.keys(INTENT_FUNCS).map(k=>`<button class="intent ${createState.intent===k?'on':''}" data-intent="${k}">${k}</button>`).join('')}</div></div>
+  <button class="btn black" id="publishArea" style="width:100%;height:52px">Crear mi área</button>
+  <details class="advanced"><summary>Avanzado · para nosotros / registrado</summary>
+   <div class="field"><label>Tipo</label><select id="areaType">${CATS.slice(1).map(([k,l])=>`<option value="${k}" ${seed.cat===k?'selected':''}>${l}</option>`).join('')}</select></div>
+   <div class="field"><label>Radio: <span id="radiusVal">25</span> m</label><input id="areaRadius" type="range" min="25" max="1000" step="25" value="25"></div>
+   <div class="toggleGrid">${funcs.map(f=>`<button class="toggle ${createState.funcs.has(f)?'on':''}" data-func="${f}"><i></i>${f}</button>`).join('')}</div>
+   <div class="field"><label>Acción principal</label><select id="areaAction"><option>Participar</option><option>Ganar sello</option><option>Reservar</option><option>Solo informar</option><option>Hacer Check</option></select></div>
+   <div class="field"><label>Correo opcional</label><input id="areaEmail" type="email" placeholder="Para gestionar tu área"></div>
+   <p class="sub">Dar vida hoy queda en la ficha del área: Aviso, Promo, Pregunta, Reto, Check y Agenda.</p>
+  </details>
+ </div>`);
+ let la=seed.la||S.lat,lo=seed.lo||S.lng,cat=seed.cat||'ocio';
+ $('#aiFill').onclick=()=>{const d=$('#aiDesc').value.trim();if(!d)return toast('Describe tu área en una frase');const inf=inferCreate(d);cat=inf.cat;createState.intent=inf.intent;createState.funcs=new Set(INTENT_FUNCS[inf.intent]);if(!$('#areaName').value.trim())$('#areaName').value=d.replace(/[,.;].*$/,'').slice(0,60);renderCreate();setTimeout(()=>{const n=$('#areaName');if(n)n.value=d.replace(/[,.;].*$/,'').slice(0,60);const t=$('#areaType');if(t)t.value=cat},0);toast('Rellenado sin salir. Revisa y crea.')};
+ $$('[data-intent]').forEach(b=>b.onclick=()=>{createState.intent=b.dataset.intent;createState.funcs=new Set(INTENT_FUNCS[b.dataset.intent]);renderCreate()});
+ $$('[data-func]').forEach(b=>b.onclick=()=>{createState.funcs.has(b.dataset.func)?createState.funcs.delete(b.dataset.func):createState.funcs.add(b.dataset.func);b.classList.toggle('on')});
+ const rv=$('#areaRadius');if(rv)rv.oninput=e=>$('#radiusVal').textContent=e.target.value;
+ $('#useMap').onclick=()=>{la=S.lat;lo=S.lng;$('#whereText').textContent='En el punto actual del mapa · '+S.city;toast('Punto del mapa elegido')};
+ $('#useMe').onclick=()=>{if(!S.userPos)return toast('Activa Cerca de mí primero');la=S.userPos.lat;lo=S.userPos.lng;$('#whereText').textContent='En tu ubicación actual';toast('Tu ubicación elegida')};
+ $('#areaSearch').addEventListener('keydown',async e=>{if(e.key!=='Enter')return;try{const j=await fetchJSON('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=es&q='+encodeURIComponent(e.target.value));if(j[0]){la=+j[0].lat;lo=+j[0].lon;$('#whereText').textContent=j[0].display_name;toast('Lugar encontrado')}}catch(err){toast('No encontrado')}});
+ $('#publishArea').onclick=async()=>{const name=$('#areaName').value.trim()||$('#aiDesc').value.trim().slice(0,60)||'Mi área activa';const adv=$('#areaType');const a={id:'def'+Date.now(),name,cat:adv?adv.value:cat,r:$('#areaRadius')?+$('#areaRadius').value:25,la,lo,funcs:[...createState.funcs],action:$('#areaAction')?.value||createState.intent,fresh:true};
+  S.defined.push(a);localStorage.setItem('cv_defined_areas',JSON.stringify(S.defined));
+  try{await fetch('/api/public?plan=propose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:`[${a.cat}] ${createState.intent}. Activar: ${a.funcs.join(', ')}. Radio ${a.r} m.`,lat:a.la,lng:a.lo,city:S.city,sitio:a.name,tipo:a.cat,email:$('#areaEmail')?.value.trim()||''})});toast('Área creada y propuesta para revisión')}catch(e){toast('Área guardada aquí; falta conexión para proponerla')}
+  closeModal();S.view='cerca';S.selected=a.id;render();map.flyTo([a.la,a.lo],16)};
 }
 function openUpdate(a){if(!a)return;
  openModal(`<div class="eyebrow" style="color:var(--green)">Dar vida hoy</div><h2>${esc(a.name)}</h2><p class="sub">Actualiza en un toque. Lo sensible se confirma antes de publicar.</p>
@@ -387,7 +422,7 @@ function roiContext(){return{city:S.city,lat:S.lat,lng:S.lng,view:S.view,cat:S.c
 function openRoi(prefill=''){
  const tc=timeContext();
  openModal(`<div class="eyebrow" style="color:var(--green)">Roi · IA CitizenVoice</div><h2>Pregúntame y te monto el plan.</h2>
- <div class="quick"><button class="btn black" data-quick="Qué puedo hacer ahora cerca">Plan ahora</button><button class="btn" data-quick="${esc(tc.q)}">${tc.k==='esmorzar'?'Esmorzar cerca':tc.k==='cena'?'Cenar cerca':'Comer cerca'}</button><button class="btn" data-quick="Créame un reto de 3 checks cerca">Reto 3 checks</button><button class="btn" data-quick="Ayúdame a crear un área activa aquí">Crear área con IA</button></div>
+ <div class="quick"><button class="btn black" data-quick="Qué puedo hacer ahora cerca">Plan ahora</button><button class="btn" data-quick="${esc(tc.q)}">${tc.k==='esmorzar'?'Esmorzar cerca':tc.k==='cena'?'Cenar cerca':'Comer cerca'}</button><button class="btn" data-quick="Créame un reto de 3 checks cerca">Reto 3 checks</button><button class="btn" data-quick="Ayúdame a crear un área activa aquí">Crear área con IA</button><button class="btn" data-quick="Resume lo que puedo hacer ahora aquí sin inventar datos">Resúmeme esto</button></div>
  <div class="chatLog" id="chatLog"><div class="bub ai">${esc(tc.p)} Dime tiempo, con quién vas y qué te apetece.</div></div>
  <div class="field"><textarea id="roiMsg" rows="2" placeholder="Ej.: tengo 2 horas, voy con peques y quiero algo gratis cerca">${esc(prefill)}</textarea></div>
  <button class="btn black" id="roiSend" style="width:100%">Preguntar a Roi</button>`);
@@ -416,11 +451,11 @@ async function searchPlace(q){
  toast('No he encontrado ese lugar');
 }
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter')searchPlace(e.target.value.trim())});
-$('#nearMe').onclick=()=>{if(!navigator.geolocation)return toast('Tu navegador no da ubicación');navigator.geolocation.getCurrentPosition(p=>{S.lat=p.coords.latitude;S.lng=p.coords.longitude;S.city='Cerca de ti';map.flyTo([S.lat,S.lng],16);loadAll()},()=>toast('Ubicación denegada. Toca el mapa o busca ciudad.'),{enableHighAccuracy:true,timeout:9000})};
+$('#nearMe').onclick=()=>{if(!navigator.geolocation)return toast('Tu navegador no da ubicación');navigator.geolocation.getCurrentPosition(p=>{S.userPos={lat:p.coords.latitude,lng:p.coords.longitude};S.lat=p.coords.latitude;S.lng=p.coords.longitude;S.city='Cerca de ti';map.flyTo([S.lat,S.lng],16);loadAll()},()=>toast('Ubicación denegada. Toca el mapa o busca ciudad.'),{enableHighAccuracy:true,timeout:9000})};
 $('#createTop').onclick=()=>openCreate();
 $('#roiBtn').onclick=()=>openRoi();
 $('#contactBtn').onclick=()=>openModal('<h2>Contactar</h2><p class="sub">CitizenVoice para empresas, ayuntamientos y agentes IA.</p><a class="btn black" href="https://www.citizenvoice.es" target="_blank" rel="noopener">Ir a CitizenVoice</a>');
-$('#avatarBtn').onclick=()=>{const moods=['●','◐','◑','★'];const cur=$('#moodFace').textContent;$('#moodFace').textContent=moods[(moods.indexOf(cur)+1)%moods.length];toast('Estado de ánimo actualizado')};
+let moodIdx=Math.min(4,Math.max(0,+localStorage.getItem('cv_mood')||3));const paintMood=()=>{$('#moodFace').innerHTML=facesSVG(moodIdx)};paintMood();$('#avatarBtn').onclick=()=>{moodIdx=(moodIdx+1)%5;localStorage.setItem('cv_mood',moodIdx);paintMood();toast('Estado de ánimo actualizado')};
 let installPrompt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
 $('#installBtn').onclick=async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null}else toast('En el menú del navegador: Añadir a pantalla de inicio')};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
