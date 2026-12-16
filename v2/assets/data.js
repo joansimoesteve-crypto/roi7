@@ -82,7 +82,7 @@
     if(source==="event" || source==="agenda"){
       if(!functions.includes("agenda")) functions.push("agenda");
     }
-    if(source==="site"){
+    if(source==="site"||source==="osm"){
       if(!functions.includes("informacion")) functions.push("informacion");
       if(category==="Transporte" && !functions.includes("check")) functions.push("check");
     }
@@ -121,6 +121,17 @@
       date, dateLabel: fmtDate(date), distance: dist, distanceLabel: fmtDistance(dist),
       radius_m: num(raw.radius_m,raw.radius,raw.radio) || 150,
       url: text(raw.url,raw.link,raw.web,tags.website),
+      opening: text(raw.opening_hours,tags.opening_hours),
+      promo: text(raw.promo,raw.promotion,raw.oferta,raw.offer),
+      freshAt: (parseDate(raw.updated_at||raw.fresh_at||raw.last_check_at||raw.checked_at)||{}).getTime?.() || null,
+      freshLabel: text(raw.status_label,raw.estado),
+      sourceLabel: source==="osm" ? "OpenStreetMap" : source==="area" ? "Área CitizenVoice" : source==="event"||source==="agenda" ? "Agenda" : "CitizenVoice",
+      free: /gratis|free|0\s*€/.test(slug([raw.price,raw.precio,raw.description,raw.desc,raw.title,raw.name].filter(Boolean).join(" "))),
+      audience: [
+        /nino|familia|infantil|peques|children|family/.test(slug([raw.audience,raw.publico,raw.description,raw.title,raw.name].filter(Boolean).join(" "))) ? "Familia" : null,
+        /joven|juvenil|youth|estudiante/.test(slug([raw.audience,raw.publico,raw.description,raw.title,raw.name].filter(Boolean).join(" "))) ? "Jóvenes" : null,
+        /adulto|adult|mayores/.test(slug([raw.audience,raw.publico,raw.description,raw.title,raw.name].filter(Boolean).join(" "))) ? "Adultos" : null
+      ].filter(Boolean),
       score
     };
   }
@@ -176,5 +187,29 @@
     return {items, sourcesOk, coverage};
   }
 
-  window.CV_DATA = {loadNearby, normalize, fmtDistance, slug};
+  const cacheKey=(center)=>"cv_cache_"+center[0].toFixed(3)+"_"+center[1].toFixed(3);
+  function getCached(center){try{const j=JSON.parse(localStorage.getItem(cacheKey(center))||"null");if(!j||Date.now()-j.at>(cfg.cacheTtlMs||43200000))return null;j.items.forEach(i=>{if(i.date)i.date=new Date(i.date)});return j}catch(e){return null}}
+  function saveCached(center,items){try{localStorage.setItem(cacheKey(center),JSON.stringify({at:Date.now(),items:items.slice(0,120)}))}catch(e){}}
+  const OSM_QUERY={
+    "Gastronomía":'nwr["amenity"~"restaurant|cafe|bar|fast_food|ice_cream|bakery"](around:RADIUS,LAT,LNG);',
+    "Ocio":'nwr["leisure"~"park|playground|sports_centre|fitness_centre"](around:RADIUS,LAT,LNG);nwr["amenity"~"cinema|theatre"](around:RADIUS,LAT,LNG);',
+    "Transporte":'nwr["highway"="bus_stop"](around:RADIUS,LAT,LNG);nwr["public_transport"~"station|stop_position|platform"](around:RADIUS,LAT,LNG);nwr["railway"~"station|tram_stop"](around:RADIUS,LAT,LNG);',
+    "Comercio":'nwr["shop"](around:RADIUS,LAT,LNG);',
+    "Cultura":'nwr["amenity"~"library|theatre|arts_centre"](around:RADIUS,LAT,LNG);nwr["tourism"~"museum|gallery|attraction"](around:RADIUS,LAT,LNG);',
+    "Ayuntamiento":'nwr["amenity"~"townhall|community_centre|public_building"](around:RADIUS,LAT,LNG);nwr["office"="government"](around:RADIUS,LAT,LNG);'
+  };
+  async function loadOsm(center,category){
+    const q=OSM_QUERY[category]; if(!q) return [];
+    const cacheK="cv_osm_"+category+"_"+center[0].toFixed(3)+"_"+center[1].toFixed(3);
+    try{const c=JSON.parse(localStorage.getItem(cacheK)||"null");if(c&&Date.now()-c.at<6*3600000){c.items.forEach(i=>{if(i.date)i.date=new Date(i.date)});return c.items}}catch(e){}
+    const query="[out:json][timeout:12];("+q.replaceAll("RADIUS",cfg.osmRadiusMeters||1400).replaceAll("LAT",center[0]).replaceAll("LNG",center[1])+");out center tags 90;";
+    const j=await CV_API.overpass(query);
+    const items=(j.elements||[]).map(el=>{
+      const tags=el.tags||{}; if(!tags.name) return null;
+      return normalize({id:"osm-"+el.type+"-"+el.id,name:tags.name,lat:el.lat||el.center?.lat,lng:el.lon||el.center?.lon,tags,description:[tags.cuisine,tags.amenity,tags.shop,tags.leisure,tags.tourism].filter(Boolean).join(" · "),opening_hours:tags.opening_hours,url:tags.website||tags["contact:website"]},"osm",center);
+    }).filter(Boolean).map(i=>({...i,category})).sort((a,b)=>(a.distance??1e9)-(b.distance??1e9)).slice(0,80);
+    try{localStorage.setItem(cacheK,JSON.stringify({at:Date.now(),items}))}catch(e){}
+    return items;
+  }
+  window.CV_DATA = {loadNearby, loadOsm, getCached, saveCached, normalize, fmtDistance, slug};
 })();

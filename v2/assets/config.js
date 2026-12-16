@@ -7,9 +7,13 @@ window.CV_CONFIG = {
   center: [39.4699, -0.3763],
   proximityMeters: 800,
   radiusKm: 5,
-  maxPins: 60,
+  maxPins: 90,
   maxCards: 80,
-  requestTimeoutMs: 9000,
+  requestTimeoutMs: 7000,
+  cacheTtlMs: 12*60*60*1000,
+  osmRadiusMeters: 1400,
+  servicePositionsUrl: "", // Adaptador real autorizado: JSON [{type,label,icon,lat,lng,updated_at,expires_at}]
+  cities: ["València","Alicante","Castelló","Elche","Torrent","Gandia","Benidorm","Sagunto","Alcoy","Orihuela"],
   chatTimeoutMs: 25000,
   endpoints: {
     areas: "/api/v1/areas",

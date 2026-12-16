@@ -44,6 +44,24 @@
     // Contrato observado en el /planes original: POST {msg, ctx} -> {ok, plan:{pasos:[...]}}.
     roiChat: (msg, ctx={}) => post(cfg.endpoints.public + "?plan=chat", {msg,ctx}, cfg.chatTimeoutMs || 25000),
     proposeArea: ({texto,lat,lng,city,tareas=[]}) =>
-      post(cfg.endpoints.public + "?plan=propose", {texto,lat,lng,city,tareas})
+      post(cfg.endpoints.public + "?plan=propose", {texto,lat,lng,city,tareas}),
+    searchPlace: async (q) => {
+      const r = await fetch("https://photon.komoot.io/api/?limit=6&lang=es&q=" + encodeURIComponent(q));
+      if(!r.ok) throw new Error("Photon " + r.status);
+      const j = await r.json();
+      return (j.features||[]).map(f=>({label:[f.properties.name,f.properties.street,f.properties.city,f.properties.state].filter(Boolean).join(", "),lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]})).filter(x=>x.label);
+    },
+    overpass: async (query) => {
+      const mirrors=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
+      let last;
+      for(const m of mirrors){try{const r=await fetch(m,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(query)});if(!r.ok)throw new Error(r.status);return await r.json()}catch(e){last=e}}
+      throw last;
+    },
+    servicePositions: async () => {
+      if(!cfg.servicePositionsUrl) return [];
+      const r=await fetch(cfg.servicePositionsUrl,{headers:{Accept:"application/json"}});
+      if(!r.ok) throw new Error("services "+r.status);
+      const j=await r.json(); return Array.isArray(j)?j:(j.services||j.items||[]);
+    }
   };
 })();
