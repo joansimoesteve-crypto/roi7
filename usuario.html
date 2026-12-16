@@ -1,0 +1,56 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CitizenVoice — Tu área</title><link rel="stylesheet" href="assets/app.css"><script src="assets/config.js"></script><script src="assets/api.js"></script></head>
+<body><div class="wrap">
+<header><a class="brand" href="index.html"><img src="assets/logo.svg" alt="">Citizen<span>Voice</span></a><a class="pill" href="mapa.html">Ver mapa</a></header>
+<p class="eyebrow" style="margin-top:42px">Usuario · comercio · ayuntamiento · agente IA</p>
+<h1>Dar vida hoy, <em>sin complicarte.</em></h1>
+<p class="lead">Configura rápido en 3 pasos. Después actualiza con botones de un toque: aviso, actividad, estado, pregunta o recompensa.</p>
+
+<section id="crear"><p class="eyebrow">Paso 1</p><h2>Dónde y qué es.</h2>
+<label>Nombre del área</label><input id="name" placeholder="Mercado del barrio">
+<label>Tipo</label><select id="kind"><option>Comercio</option><option>Gastronomía</option><option>Ocio</option><option>Transporte</option><option>Cultura</option><option>Ayuntamiento</option></select>
+<label>Radio</label><select id="radius"><option value="25">25 m · propuesta sin registro</option><option value="50">50 m · local</option><option value="150" selected>150 m · plaza/mercado</option><option value="500">500 m · barrio</option></select>
+<div class="actions" style="margin-top:16px"><button class="btn" id="locate">Usar mi ubicación</button><a class="btn" href="mapa.html">Elegir en el mapa</a></div>
+<p id="coords" class="lead" style="font-size:16px">Ubicación pendiente.</p></section>
+
+<section><p class="eyebrow">Paso 2</p><h2>Qué vida tiene.</h2><p class="lead">Encendemos solo lo que produce una acción hoy.</p>
+<div class="funcs" id="funcs">
+<button class="func on" data-f="informacion"><span>Información<small>Info / escaparate / web</small></span><span class="toggle"></span></button>
+<button class="func on" data-f="agenda"><span>Agenda<small>Plan / actividades</small></span><span class="toggle"></span></button>
+<button class="func on" data-f="avisos"><span>Avisos<small>Aviso / incidencia</small></span><span class="toggle"></span></button>
+<button class="func on" data-f="muro"><span>Muro<small>Solo estando allí</small></span><span class="toggle"></span></button>
+<button class="func on" data-f="pregunta"><span>Pregunta<small>Voz / votación</small></span><span class="toggle"></span></button>
+<button class="func on" data-f="gana"><span>Gana<small>Promo / reto / check-in / ruleta</small></span><span class="toggle"></span></button>
+<button class="func" data-f="reserva"><span>Reserva<small>Turno / acceso / pago</small></span><span class="toggle"></span></button>
+<button class="func on" data-f="ruta"><span>Ruta<small>Parada y progreso</small></span><span class="toggle"></span></button>
+</div></section>
+
+<section><p class="eyebrow">Paso 3</p><h2>Acción principal y salida.</h2>
+<label>Acción que manda en la tarjeta</label><select id="action"><option>Ver ahora</option><option>Participar</option><option>Ganar sello</option><option>Reservar</option><option>Seguir avisos</option><option>Solo informar</option></select>
+<label>Qué ocurre aquí, en una frase</label><textarea id="text" rows="3" placeholder="Mercado abierto, ruta de sellos y pregunta vecinal cada semana."></textarea>
+<div class="actions" style="margin-top:16px"><button class="btn dark" id="propose">Enviar a revisión</button><button class="btn" id="draft">Guardar borrador</button></div>
+<p id="msg" class="lead" style="font-size:16px">Sin registro nace pendiente de revisión. Registrado/agente autorizado publica con confirmación.</p></section>
+
+<section><p class="eyebrow">Actualizar fácil</p><h2>Botones de hoy.</h2>
+<div class="funcs">
+<button class="func"><span>📣 Publicar aviso<small>Caduca solo</small></span><span class="toggle"></span></button>
+<button class="func"><span>🗓️ Añadir actividad<small>Salta cuando toca</small></span><span class="toggle"></span></button>
+<button class="func"><span>● Cambiar estado<small>Abierto, cola, cierre</small></span><span class="toggle"></span></button>
+<button class="func"><span>🏅 Activar recompensa<small>Sello, promo o reto</small></span><span class="toggle"></span></button>
+</div>
+<div class="note" style="margin-top:22px"><p>Check-in suave estando allí. <span>QR/NFC para canjear, reservar, pagar o entrar.</span></p></div>
+</section>
+</div>
+<script>
+let lat=CV_CONFIG.center[0],lng=CV_CONFIG.center[1];
+document.querySelectorAll('#funcs .func').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
+locate.onclick=()=>navigator.geolocation?.getCurrentPosition(p=>{lat=p.coords.latitude;lng=p.coords.longitude;coords.textContent=`Ubicación lista: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;},()=>coords.textContent='No he podido leer tu ubicación.');
+draft.onclick=()=>{localStorage.setItem('cv_area_draft',JSON.stringify({name:name.value,kind:kind.value,radius:radius.value,action:action.value,text:text.value,lat,lng,functions:[...document.querySelectorAll('#funcs .func.on')].map(x=>x.dataset.f)}));msg.textContent='Borrador guardado en este dispositivo.'};
+propose.onclick=async()=>{
+  const functions=[...document.querySelectorAll('#funcs .func.on')].map(x=>x.dataset.f);
+  const texto=`${name.value||'Nueva área'} (${kind.value}, radio ${radius.value} m). Funciones: ${functions.join(', ')}. Acción principal: ${action.value}. ${text.value}`;
+  msg.textContent='Enviando a revisión…';
+  try{const r=await CV_API.proposeArea({texto,lat,lng,city:CV_CONFIG.city,tareas:['Revisar funciones','Confirmar responsable','Generar QR/NFC']});msg.textContent='Recibida y pendiente de revisión. '+(r.id?('ID '+r.id):'');}
+  catch(e){msg.textContent='No se ha podido enviar desde aquí. Revisa apiBase/CORS o entra desde citizenvoice.es.';}
+};
+</script></body></html>
