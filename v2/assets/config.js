@@ -6,6 +6,11 @@ window.CV_CONFIG = {
   city: "Valencia",
   center: [39.4699, -0.3763],
   proximityMeters: 800,
+  radiusKm: 5,
+  maxPins: 60,
+  maxCards: 80,
+  requestTimeoutMs: 9000,
+  chatTimeoutMs: 25000,
   endpoints: {
     areas: "/api/v1/areas",
     events: "/api/v1/events",
