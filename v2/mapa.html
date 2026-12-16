@@ -1,0 +1,71 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CitizenVoice — Áreas vivas cerca de ti</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="assets/app.css"><script src="assets/config.js"></script><script src="assets/api.js"></script></head>
+<body><div class="map-shell">
+<div class="map-top">
+  <div class="map-row"><button class="avatar" id="avatar" aria-label="Avatar y ánimo">😊</button><div class="search" id="place">📍 València · tu zona ahora</div><button class="near" id="near">Cerca de mí</button></div>
+  <div class="cats" id="cats"><button class="cat on">Todo</button><button class="cat">Comercio</button><button class="cat">Cultura</button><button class="cat">Ocio</button><button class="cat">Transporte</button><button class="cat">Ayuntamiento</button></div>
+</div>
+<div style="position:relative;min-height:0"><div id="map"></div>
+<article class="sheet" id="sheet"><p class="eyebrow" id="sheetType">Ahora cerca</p><h2 id="sheetTitle">Buscando vida cerca de ti…</h2><p id="sheetText">Toca el mapa para mover tu zona. El listado amplio de ciudad vive en Quiero ir.</p>
+<div class="actions"><button class="btn dark" id="check">✓ Estoy aquí</button><button class="btn" id="save">Quiero ir</button></div></article>
+</div>
+<nav class="bottom"><button class="nav on" data-layer="ahora">Ahora <span id="cAhora">·</span></button><button class="nav" data-layer="gana">Gana <span id="cGana">·</span></button><button class="nav" data-layer="participa">Participa <span id="cParticipa">·</span></button><button class="nav" data-layer="quiero">Quiero ir <span id="cQuiero">·</span></button></nav>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const cfg=window.CV_CONFIG, qs=new URLSearchParams(location.search);
+let center=[parseFloat(qs.get('lat'))||cfg.center[0], parseFloat(qs.get('lng'))||cfg.center[1]];
+let layer=location.hash.replace('#','')||'ahora', selected=null, markers=[];
+const map=L.map('map',{zoomControl:false}).setView(center,15);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+const proximity=L.circle(center,{radius:cfg.proximityMeters,color:'#1f7a4d',weight:2,dashArray:'6 8',fillColor:'#1f7a4d',fillOpacity:.05}).addTo(map);
+const me=L.circleMarker(center,{radius:11,color:'#fff',weight:3,fillColor:'#111512',fillOpacity:1}).addTo(map);
+let radiusCircle=null;
+const iconFor=a=>{const f=(a.functions||[]).join(' '); if(/reto|promo|ruleta|gana/.test(f))return'🏅'; if(/voz|vota|muro|pregunta/.test(f))return'🗳️'; if(/plan|agenda/.test(f))return'🗓️'; if(/aviso/.test(f))return'📣'; return'●'};
+const layerFor=a=>{const f=(a.functions||[]).join(' '); const out=['ahora']; if(/reto|promo|ruleta|gana/.test(f))out.push('gana'); if(/voz|vota|muro|pregunta|aviso/.test(f))out.push('participa'); out.push('quiero'); return out};
+function showArea(a){
+  selected=a;
+  document.getElementById('sheetType').textContent=(a.kind||'Área viva')+' · '+(a.functions?.length?a.functions.join(' · '):'actividad cerca');
+  document.getElementById('sheetTitle').textContent=a.name||a.title||'Área CitizenVoice';
+  document.getElementById('sheetText').textContent=a.description||'Entra, participa o guárdala en Quiero ir.';
+  if(radiusCircle) radiusCircle.remove();
+  if(a.lat&&a.lng) radiusCircle=L.circle([a.lat,a.lng],{radius:a.radius_m||150,color:'#1f7a4d',weight:2,fillColor:'#1f7a4d',fillOpacity:.08}).addTo(map);
+}
+function draw(areas){
+  markers.forEach(m=>m.remove()); markers=[];
+  const counts={ahora:0,gana:0,participa:0,quiero:0};
+  areas.forEach(a=>{
+    if(!a.lat||!a.lng)return;
+    const layers=layerFor(a); layers.forEach(l=>counts[l]++);
+    if(!layers.includes(layer))return;
+    const html=`<div class="cv-pin ${a.functions?.length?'live':''}"><i></i>${iconFor(a)} ${a.name||a.title||'Área'}</div>`;
+    const m=L.marker([a.lat,a.lng],{icon:L.divIcon({className:'',html,iconSize:null})}).addTo(map).on('click',()=>showArea(a));
+    markers.push(m);
+  });
+  cAhora.textContent=counts.ahora||'·'; cGana.textContent=counts.gana||'·'; cParticipa.textContent=counts.participa||'·'; cQuiero.textContent=counts.quiero||'·';
+  if(areas[0]) showArea(areas[0]);
+}
+async function load(){
+  try{
+    const [areasRes,eventsRes]=await Promise.allSettled([
+      CV_API.areas(center[0],center[1],5),
+      CV_API.events(cfg.city,center[0],center[1])
+    ]);
+    const areas=areasRes.status==='fulfilled'?(areasRes.value.areas||[]):[];
+    const events=eventsRes.status==='fulfilled'?(eventsRes.value.events||eventsRes.value.items||[]):[];
+    draw([...areas,...events]);
+    if(!areas.length&&!events.length) sheetText.textContent='Sin actividad devuelta por la API en esta zona todavía.';
+  }catch(e){ sheetText.textContent='No he podido leer la API existente desde aquí. Revisa apiBase/CORS en assets/config.js.'; }
+}
+map.on('click',e=>{center=[e.latlng.lat,e.latlng.lng];proximity.setLatLng(center);me.setLatLng(center);place.textContent='📍 Zona elegida en el mapa';load();});
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav').forEach(x=>x.classList.remove('on'));b.classList.add('on');layer=b.dataset.layer;load();});
+document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{document.querySelectorAll('.cat').forEach(x=>x.classList.remove('on'));b.classList.add('on');});
+near.onclick=()=>navigator.geolocation?.getCurrentPosition(p=>{center=[p.coords.latitude,p.coords.longitude];map.setView(center,16);proximity.setLatLng(center);me.setLatLng(center);place.textContent='📍 Cerca de ti';load();},()=>place.textContent='📍 Busca tu ciudad');
+check.onclick=e=>{e.target.textContent='✓ Check-in hecho';sheetText.textContent='Presencia confirmada. Para canjear premio, promo o acceso usa el QR/NFC del sitio.';};
+save.onclick=e=>{e.target.textContent='✓ En Quiero ir';};
+avatar.onclick=()=>{const moods=['😊','😄','😎','😴','🥵','🤩'];avatar.textContent=moods[(moods.indexOf(avatar.textContent)+1)%moods.length];localStorage.setItem('cv_mood',avatar.textContent)};
+avatar.textContent=localStorage.getItem('cv_mood')||'😊';
+load();
+</script></body></html>

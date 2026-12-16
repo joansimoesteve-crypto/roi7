@@ -1,0 +1,31 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CitizenVoice — Activa la capa digital de tu ciudad</title>
+<meta name="description" content="Planes, comercio, participación y agentes IA en tiempo real. Gratis, sin app y sin registro.">
+<link rel="stylesheet" href="assets/app.css"><script src="assets/config.js"></script><script src="assets/api.js"></script></head>
+<body><div class="wrap">
+<header><a class="brand" href="index.html"><img src="assets/logo.svg" alt="">Citizen<span>Voice</span></a><div class="pill"><span class="dot"></span>En directo</div></header>
+<main>
+<p class="eyebrow" style="margin-top:42px">Mundo físico · personas · agentes IA</p>
+<h1>Activa la capa digital de tu <em>ciudad.</em></h1>
+<p class="lead">Disfruta. Participa. Comparte. La interacción en tiempo real entre el mundo físico, las personas y los agentes IA.</p>
+<p><strong>Gratis, sin app y sin registro.</strong></p>
+<div class="actions"><a class="btn dark" href="mapa.html" id="nearBtn">Qué hago ahora cerca</a><a class="btn" href="usuario.html#crear">Crear un área</a></div>
+<nav class="mini"><a href="mapa.html">Planes</a><a href="mapa.html#gana">Retos</a><a href="mapa.html#participa">Experiencias</a><a href="#agentes">Agente IA conectado</a></nav>
+</main>
+<section><p class="eyebrow">Qué hace</p><h2>Tu ciudad, viva ahora.</h2><p class="lead">Sitios, planes, comercio y participación aparecen porque algo ocurre cerca de ti: empieza pronto, puedes ganar algo o tu voz tiene respuesta.</p>
+<div class="grid"><article class="card"><h3>Ahora</h3><p>Planes y áreas con actividad real cerca, sin perder tiempo.</p></article><article class="card"><h3>Gana</h3><p>Sellos, retos, promos y rutas por estar y participar.</p></article><article class="card"><h3>Participa</h3><p>Preguntas, muro, avisos y caritas con respuesta visible.</p></article></div></section>
+<section><p class="eyebrow">Para quién</p><h2>Vecino, comercio, ayuntamiento y agente.</h2><div class="grid"><article class="card"><h3>Personas</h3><p>Qué hacer ahora cerca, guardar en Quiero ir y participar sin registro.</p></article><article class="card"><h3>Comercio y entidades</h3><p>Información, agenda, avisos, recompensas y resultados en un panel simple.</p></article><article class="card"><h3>Ayuntamientos</h3><p>Agenda viva, participación por barrio e incidencias con respuesta.</p></article></div></section>
+<section id="agentes"><p class="eyebrow">Cómo se activa</p><h2>En 3 pasos.</h2><div class="grid"><article class="card"><h3>1. Dónde y qué es</h3><p>Tipo, sitio y radio sobre el mapa.</p></article><article class="card"><h3>2. Qué vida tiene</h3><p>Información, Agenda, Avisos, Muro, Pregunta, Gana, Reserva y Ruta.</p></article><article class="card"><h3>3. Acción y QR</h3><p>Una acción principal, QR/NFC y panel para dar vida hoy.</p></article></div>
+<p class="lead">Los agentes IA pueden leer áreas, planes y rutas por API/MCP y proponer áreas para revisión humana.</p></section>
+</div>
+<script>
+document.getElementById('nearBtn').addEventListener('click',e=>{
+  if(!navigator.geolocation) return;
+  e.preventDefault();
+  navigator.geolocation.getCurrentPosition(
+    p=>location.href=`mapa.html?lat=${p.coords.latitude}&lng=${p.coords.longitude}`,
+    ()=>location.href='mapa.html?buscar=1',
+    {timeout:5000}
+  );
+});
+</script></body></html>
