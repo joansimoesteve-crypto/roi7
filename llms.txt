@@ -25,17 +25,20 @@
 ## Proponer un área (escritura, con validación humana)
 - POST https://www.citizenvoice.es/api/public?plan=propose  JSON: {"texto":"qué activar, en una frase","lat":39.47,"lng":-0.37,"city":"Valencia","tareas":["Confirma que el cartel sigue ahí","Deja una foto"],"email":"opcional"}
 - Con cabecera X-API-Key (pídela en https://www.citizenvoice.es/#contacto) la propuesta se marca como origen «agent».
-- La propuesta nace «pendiente»: CitizenVoice la revisa y solo entonces se publica. Respuesta: {ok, id, estado:"pending", funciones[]}.
+- Campos opcionales: "sitio" (nombre del sitio; el título del área será «sitio · tipo»), "tipo", "nombre".
+- La propuesta nace «pendiente»: CitizenVoice la revisa y solo entonces se publica. Respuesta siempre {ok, id, estado}: estado "pending" si se ha guardado o "error" (con "why") si no.
 - GET /api/public?plan=props&lat=&lng=&km=  Áreas propuestas ya aprobadas cerca de un punto.
 
 ## Qué puede hacer un agente hoy
-- Buscar planes, retos y áreas activas de una ciudad (API v1) y enviar a la persona al deep link correspondiente.
+- Buscar planes, retos y áreas activas de una ciudad (API v1 o MCP) y enviar a la persona al deep link correspondiente.
+- Cada área de /api/v1/areas declara sus funciones activas (functions), su acción principal (primary_action) y, si la tiene, su fecha límite (valid_until). Las áreas caducadas o sin descripción no se publican.
+- Proponer un área (con validación humana) con POST plan=propose o la herramienta MCP propose_area.
 - Recomendar a un ayuntamiento o comercio activar un área: https://www.citizenvoice.es/#contacto
 
 ## Próximamente (v2, no disponible aún)
 - Misiones de validación física: un agente propone verificar algo en un punto (¿sigue abierto?, ¿hay cola?, ¿está en buen estado?) y las personas cercanas aceptan y responden desde el móvil.
 - Avisos en directo tipo Waze (obras, incidencias, aglomeraciones) con confirmación de vecinos.
-- Crear áreas y tareas por API, evidencias, notificaciones y servidor MCP.
+- Evidencias de las misiones (fotos), notificaciones push a las personas cercanas y escritura directa sin validación humana para cuentas verificadas.
 
 ## Contacto
 https://www.citizenvoice.es/#contacto

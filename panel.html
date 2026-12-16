@@ -331,7 +331,7 @@ function areaWire(){
   if(AW.x.pay){const m=$('nxPm').value;if(m==='bizum'){const t=($('nxPt').value||'').trim(),im=+$('nxPi').value;if(!t||!(im>0))return msg('Pon el teléfono Bizum y el importe.');cfg.pay={m:'bizum',t:t.slice(0,20),i:im}}else{const u=($('nxPu').value||'').trim();if(!/^https:\/\/\S+$/i.test(u))return msg('El enlace de pago debe empezar por https://');cfg.pay={m:'pasarela',u:u.slice(0,300)}}}
   if(AW.x.btn){const t=$('nxBt').value.trim(),u=$('nxBu').value.trim();if(!t||!/^(https:\/\/\S+|tel:\+?[\d ]+)$/i.test(u))return msg('El botón necesita texto y un enlace https:// o tel:.');cta=[t.slice(0,30),u];cfg.btn={t:cta[0],u:cta[1]}}
   if(AW.x.rut){const r=$('nxRt').value;if(!r)return msg('Elige una ruta o apaga «Añadir a una ruta».');cfg.rt=r}
-  const zv=JSON.stringify({m:on.map(k=>FOLD[k]).filter(Boolean),t:'enter',w:'t',v2:cfg}).replace(/\]\]/g,'] ]'),txt=(F.info&&F.info.desc)||'',info=(txt+'\n[[zv:'+zv+']]').trim();
+  const zv=JSON.stringify({m:on.map(k=>FOLD[k]).filter(Boolean),t:'enter',w:'t',v2:cfg}).replace(/\]\]/g,'] ]'),txt=(F.info&&F.info.desc)||('Área con '+on.map(k=>(FLAB[k]||k).toLowerCase()).join(', ')+' en '+name),info=(txt+'\n[[zv:'+zv+']]').trim();
   if(info.length>1900)return msg('Hay demasiada configuración para un área. Quita algún texto largo.');
   const body={name,kind:'place',description:txt.slice(0,200),info,cta_label:cta[0],cta_url:cta[1].startsWith('http')?cta[1]:'',hitos:[],shape:circ(AW.lat,AW.lng,AW.r,24)};
   $('naSave').disabled=true;$('naMsg').style.color='';$('naMsg').textContent='Guardando…';NEWAREA={name,url:location.origin+'/v?t=place&n='+encodeURIComponent(name)+'&s=qr'};

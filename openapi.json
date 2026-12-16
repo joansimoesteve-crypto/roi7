@@ -3,7 +3,7 @@
   "info": {
     "title": "CitizenVoice Agent API",
     "version": "1.0.0",
-    "description": "Read-only public API so AI agents can discover Digital Areas (places with activated functions such as promos, challenges, polls, queues, walls), routes, real-world events and community flags. All data is public and contains no personal information of passers-by. If the server has AGENT_API_KEYS set, send your key in the X-API-Key header. Rate limited. Writing (tasks, evidence, proposals) is planned for v2 and is not available yet."
+    "description": "Public API so AI agents can discover Digital Areas (places with activated functions such as promos, stamps, polls, queues, walls, notices), routes, real-world events and community flags. Reads are public and contain no personal information of passers-by. Writing is available through area proposals (POST /api/public?plan=propose, also exposed as the MCP tool propose_area): proposals are created as 'pending' and published only after human validation. MCP server: https://www.citizenvoice.es/mcp. If the server has AGENT_API_KEYS set, send your key in the X-API-Key header. Rate limited."
   },
   "servers": [
     {
@@ -100,8 +100,27 @@
                           },
                           "functions": {
                             "type": "array",
+                            "minItems": 1,
+                            "description": "Functions turned on in the area (never empty).",
                             "items": {
-                              "type": "string"
+                              "type": "string",
+                              "enum": [
+                                "info",
+                                "promo",
+                                "sello",
+                                "turno",
+                                "votacion",
+                                "plan",
+                                "aviso",
+                                "muro",
+                                "pregunta",
+                                "ruleta",
+                                "acceso",
+                                "sos",
+                                "etiquetas",
+                                "qr",
+                                "valoracion"
+                              ]
                             }
                           },
                           "config": {
@@ -110,6 +129,26 @@
                           },
                           "link": {
                             "type": "string"
+                          },
+                          "primary_action": {
+                            "type": "object",
+                            "description": "Main thing a person can do in the area.",
+                            "properties": {
+                              "type": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "valid_until": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Last day (YYYY-MM-DD) the area is active, if it has one. Expired areas are not returned."
                           }
                         }
                       }
@@ -244,6 +283,121 @@
           }
         },
         "description": "Devuelve level (none|low|medium|high), señales de personas en 30 días, áreas activas y tiempo esperado de validación. Úsala antes de proponer un área."
+      }
+    },
+    "/api/public": {
+      "post": {
+        "operationId": "proposeArea",
+        "summary": "Propose a Digital Area (pending human validation)",
+        "parameters": [
+          {
+            "name": "plan",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "propose"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "texto",
+                  "lat",
+                  "lng"
+                ],
+                "properties": {
+                  "texto": {
+                    "type": "string",
+                    "description": "What to activate, in one sentence."
+                  },
+                  "lat": {
+                    "type": "number"
+                  },
+                  "lng": {
+                    "type": "number"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "sitio": {
+                    "type": "string",
+                    "description": "Name of the place; the area title is built as '<sitio> · <tipo>'."
+                  },
+                  "tipo": {
+                    "type": "string"
+                  },
+                  "nombre": {
+                    "type": "string",
+                    "description": "Optional explicit title."
+                  },
+                  "tareas": {
+                    "type": "array",
+                    "maxItems": 6,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "email": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Always {ok, id, estado}. estado is 'pending' on success or 'error'.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "id",
+                    "estado"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "estado": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "error"
+                      ]
+                    },
+                    "nombre": {
+                      "type": "string"
+                    },
+                    "funciones": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "why": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

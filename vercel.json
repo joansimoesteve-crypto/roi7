@@ -137,11 +137,6 @@
   },
   "redirects": [
     {
-      "source": "/mapa",
-      "destination": "/planes",
-      "permanent": false
-    },
-    {
       "source": "/empresas.html",
       "destination": "/#contacto",
       "permanent": false
