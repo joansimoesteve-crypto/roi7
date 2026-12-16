@@ -16,6 +16,7 @@ module.exports = async (req, res) => {
         pl = await db.select(`places?select=${cols}&active=eq.true&limit=500`); if (Array.isArray(pl)) break;
       }
       pl = (Array.isArray(pl) ? pl : []).map(p => { const o = p.organizations; delete p.organizations; delete p.org_id; if (o && o.name) p.org = o.name; if (p.info) { const m = String(p.info).match(/\[\[zv:(\{[\s\S]*?\})\]\]/); if (m) { try { p.zv = JSON.parse(m[1]); } catch (e) { } p.info = String(p.info).replace(m[0], '').trim(); } } return p });
+      if (Array.isArray(pl)) pl = pl.filter(p => !areaExpired(p, zvOf(p.info)) && areaOk(p));
       let rt = await db.select('routes?select=id,name,description,reward,place_ids&active=eq.true&limit=100');
       res.setHeader('Cache-Control', 's-maxage=60'); return res.status(200).json({ ok: true, places: pl, routes: Array.isArray(rt) ? rt : [] });
     }
@@ -109,6 +110,18 @@ async function sb(method, path, body, prefer) {
   return { ok: r.ok, j };
 }
 const kmd = (a, b, c, d) => { const t = x => x * Math.PI / 180, h = Math.sin(t(c - a) / 2) ** 2 + Math.cos(t(a)) * Math.cos(t(c)) * Math.sin(t(d - b) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+
+// ---- Áreas: funciones normalizadas, acción principal, caducidad y calidad ----
+const FNORM = { info: 'info', promo: 'promo', reto: 'sello', voz: 'pregunta', turno: 'turno', muro: 'muro', ruleta: 'ruleta', aviso: 'aviso', plan: 'plan', vota: 'votacion', acceso: 'acceso', sos: 'sos', ficha: 'info', vent: 'promo', cons: 'pregunta', cola: 'turno', ani: 'valoracion', tag: 'etiquetas', sello: 'sello', qr: 'qr' };
+const FACT = { promo: 'Canjear promoción', sello: 'Sellar reto', turno: 'Pedir turno', votacion: 'Votar', plan: 'Ver el plan', aviso: 'Enviar un aviso', muro: 'Escribir en el muro', pregunta: 'Preguntar', ruleta: 'Girar la ruleta', acceso: 'Pedir acceso', sos: 'Pedir ayuda', info: 'Ver información', etiquetas: 'Etiquetar', qr: 'Escanear QR', valoracion: 'Valorar con caritas' };
+const FPRI = ['promo', 'sello', 'turno', 'votacion', 'plan', 'aviso', 'muro', 'pregunta', 'ruleta', 'acceso', 'sos', 'info', 'etiquetas', 'qr', 'valoracion'];
+const zvOf = info => { const m = String(info || '').match(/\[\[zv:(\{[\s\S]*?\})\]\]/); if (!m) return {}; try { return JSON.parse(m[1]) } catch (e) { return {} } };
+const areaFns = z => { const o = [], add = k => { const n = FNORM[k]; if (n && !o.includes(n)) o.push(n) }; if (z.v2 && z.v2.f) Object.keys(z.v2.f).forEach(add); (z.m || []).forEach(add); if (!o.length) o.push('valoracion'); return o.sort((a, b) => FPRI.indexOf(a) - FPRI.indexOf(b)) };
+const areaPrimary = (fns, p, z) => { const t = fns[0], b = z.v2 && z.v2.btn; return { type: t, label: (p.cta_label || (b && b.t) || FACT[t] || 'Participar'), url: p.cta_url || (b && b.u) || '' } };
+const todayMad = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+const areaExpired = (p, z) => { const t = todayMad(); if (p.ends_on && String(p.ends_on).slice(0, 10) < t) return true; const v = z.v2 || {}, pl = v.f && v.f.plan; if (pl && pl.cuando && !(v.s && v.s.length) && String(pl.cuando).slice(0, 10) < t) return true; return false };
+const areaOk = p => String(p.description || '').replace(/\[\[zv:[\s\S]*?\]\]/g, '').trim().length >= 8;
+const selPlaces = async tail => { for (const c of ['id,org_id,name,kind,description,lat,lng,radius_m,shape,info,cta_label,cta_url,starts_on,ends_on', 'id,org_id,name,kind,description,lat,lng,radius_m,shape,info,cta_label,cta_url', 'id,name,kind,description,lat,lng,radius_m,shape,info']) { const r = await db.select('places?select=' + c + tail); if (Array.isArray(r)) return r } return [] };
 const pubUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) && !/^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|0\.|\[)/i.test(x.hostname) && x.hostname.includes('.'); } catch (e) { return false; } };
 // Lee los eventos con marcado schema.org/Event (JSON-LD) de una página pública: fechas reales, no inventadas.
 async function pageEvents(u) {
@@ -514,20 +527,21 @@ async function plan(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'content-type,x-api-key');
     if (req.method === 'OPTIONS') return res.status(204).end();
     if (req.method !== 'POST') return res.status(405).json({ ok: false });
-    if (db.limited(req, 20)) return res.status(429).json({ ok: false, why: 'Vas muy rápido. Espera un minuto y vuelve a enviarla.' });
-    if (!sbU() || !sbK()) return res.status(200).json({ ok: false, why: 'Propuestas no disponibles ahora.' });
+    if (db.limited(req, 20)) return res.status(429).json({ ok: false, id: null, estado: 'error', why: 'Vas muy rápido. Espera un minuto y vuelve a enviarla.' });
+    if (!sbU() || !sbK()) return res.status(200).json({ ok: false, id: null, estado: 'error', why: 'Propuestas no disponibles ahora.' });
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
     const tareas = (Array.isArray(b.tareas) ? b.tareas : []).slice(0, 6).map(x => T(x, 160)).filter(Boolean), texto = (T(b.texto, 800) + (tareas.length ? '. Tareas concretas para los usuarios: ' + tareas.map((x, i) => (i + 1) + ') ' + x).join(' ') : '')).slice(0, 1200), la = +b.lat, lo = +b.lng, email = T(b.email, 120);
-    if (texto.length < 8) return res.status(200).json({ ok: false, why: 'Cuéntanos qué quieres activar (una frase basta).' });
-    if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return res.status(200).json({ ok: false, why: 'Falta la ubicación del área.' });
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(200).json({ ok: false, why: 'Revisa el email.' });
+    if (texto.length < 8) return res.status(200).json({ ok: false, id: null, estado: 'error', why: 'Cuéntanos qué quieres activar (una frase basta).' });
+    if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return res.status(200).json({ ok: false, id: null, estado: 'error', why: 'Falta la ubicación del área.' });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(200).json({ ok: false, id: null, estado: 'error', why: 'Revisa el email.' });
     const keys = String(process.env.AGENT_API_KEYS || '').split(',').map(x => x.trim()).filter(Boolean), kk = String(req.headers['x-api-key'] || '');
     const origin = kk && keys.includes(kk) ? 'agent' : 'user';
     const now = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16).replace(' ', 'T');
     let cfg = null; try { const a = await aiJson(AREA_SYS.replace('{{now}}', now), texto, { t: 11000, max: 1400, temp: 0.2 }); if (a.o && !Array.isArray(a.o)) { const f = cleanF(a.o.funciones), on = Object.keys(f); if (on.length) cfg = { nombre: T(a.o.nombre, 120), lugar: T(a.o.lugar, 160), radio: Math.min(300, Math.max(10, Math.round(+a.o.radio) || 30)), f, sch: cleanSch(a.o.bloques, on) }; } } catch (e) { }
-    const row = { origin, status: 'pending', nombre: T(b.nombre, 120) || (cfg && cfg.nombre) || texto.slice(0, 60), lugar: T(b.lugar, 160) || (cfg && cfg.lugar) || '', city: T(b.city, 80), lat: la, lng: lo, radio: cfg ? cfg.radio : 30, texto, f: cfg ? cfg.f : null, sch: cfg ? cfg.sch : null, email };
+    const lugar0 = T(b.lugar, 160) || (cfg && cfg.lugar) || '', tipoL = { muro: 'Muro', promo: 'Promoción', sello: 'Reto con sello', reto: 'Reto con sello', vota: 'Votación', aviso: 'Aviso', plan: 'Plan', turno: 'Turno', voz: 'Pregunta', info: 'Información' }[Object.keys((cfg && cfg.f) || {})[0]] || T(b.tipo, 30) || 'Área', siteN = (T(b.sitio, 80) || lugar0.split(',')[0] || T(b.city, 60)).trim(), autoN = siteN ? (siteN + ' · ' + tipoL).slice(0, 120) : ((cfg && cfg.nombre) || texto.replace(/^\[[^\]]*\]\s*(Activar:)?\s*/, '').slice(0, 60));
+    const row = { origin, status: 'pending', nombre: T(b.nombre, 120) || autoN, lugar: lugar0, city: T(b.city, 80), lat: la, lng: lo, radio: cfg ? cfg.radio : 30, texto, f: cfg ? cfg.f : null, sch: cfg ? cfg.sch : null, email };
     const x = await sb('POST', 'area_props', row, 'return=representation'); const r0 = Array.isArray(x.j) && x.j[0];
-    if (!r0) return res.status(200).json({ ok: false, why: 'No hemos podido guardarla ahora. Inténtalo en un rato.' });
+    if (!r0) return res.status(200).json({ ok: false, id: null, estado: 'error', why: 'No hemos podido guardarla ahora. Inténtalo en un rato.' });
     const key = process.env.RESEND_API_KEY, to = process.env.CONTACT_TO;
     if (key && to) { const e2 = s0 => String(s0 || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), base = 'https://www.citizenvoice.es/api/public?plan=propdec&id=' + r0.id; try { await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM || 'CitizenVoice <onboarding@resend.dev>', to: [to], reply_to: email || undefined, subject: 'Área por validar · ' + row.nombre + ' (' + origin + ')', html: `<p><b>${e2(row.nombre)}</b> · ${e2(row.lugar)} · origen ${origin}</p><p>${e2(texto)}</p><p>Funciones: ${e2(Object.keys(row.f || {}).join(', ') || 'sin interpretar')} · radio ${row.radio} m</p><p><a href="https://www.google.com/maps?q=${la},${lo}">Ver en el mapa</a></p><p><a href="${base}&a=ok&sig=${propSig(r0.id, 'ok')}">✅ Aprobar</a> &nbsp; <a href="${base}&a=no&sig=${propSig(r0.id, 'no')}">❌ Rechazar</a></p>` }) }) } catch (e) { } }
     let cov = null; try { cov = await coverage(la, lo, 5) } catch (e) { }
@@ -546,8 +560,8 @@ async function plan(req, res) {
     const d = km / 111, r = await sb('GET', 'area_props?select=id,nombre,lugar,lat,lng,radio,f,origin,texto&status=eq.approved&lat=gte.' + (la - d) + '&lat=lte.' + (la + d) + '&lng=gte.' + (lo - d * 1.4) + '&lng=lte.' + (lo + d * 1.4) + '&limit=40');
     let areas = Array.isArray(r.j) ? r.j : [];
     try { // áreas creadas desde el panel (tabla places con configuración [[zv:…]])
-      const pl = await db.select('places?select=id,name,kind,description,lat,lng,radius_m,shape,info&active=eq.true&limit=400');
-      (Array.isArray(pl) ? pl : []).forEach(p => { const m = String(p.info || '').match(/\[\[zv:(\{[\s\S]*?\})\]\]/); if (!m) return; let z = {}; try { z = JSON.parse(m[1]) } catch (e) { } const v = z.v2 || {};
+      const pl = await selPlaces('&active=eq.true&limit=400');
+      (Array.isArray(pl) ? pl : []).forEach(p => { const z = zvOf(p.info); if (!p.info || !/\[\[zv:/.test(p.info) || areaExpired(p, z) || !areaOk(p)) return; const v = z.v2 || {};
         let a0 = p.lat, o0 = p.lng; if ((a0 == null || o0 == null) && Array.isArray(p.shape) && p.shape.length) { a0 = p.shape.reduce((t, x) => t + (+x[0] || 0), 0) / p.shape.length; o0 = p.shape.reduce((t, x) => t + (+x[1] || 0), 0) / p.shape.length }
         if (a0 == null || o0 == null || kmd(la, lo, +a0, +o0) > km) return; areas.push({ id: 'pl-' + p.id, nombre: p.name, lugar: p.description || '', lat: +a0, lng: +o0, radio: v.r || p.radius_m || 40, f: v.f || null, origin: 'panel', texto: '' }) });
     } catch (e) { }
@@ -582,11 +596,13 @@ async function plan(req, res) {
     const la = +q.lat, lo = +q.lng, km = Math.min(100, Math.max(0.1, +q.radius_km || 10)), hasPos = isFinite(la) && isFinite(lo) && q.lat !== '' && q.lng !== '';
     res.setHeader('Cache-Control', 's-maxage=60');
     if (r === 'areas') {
-      const base = 'id,org_id,name,kind,description,lat,lng,radius_m,shape,info,cta_label,cta_url,organizations(name)';
-      let pl = await db.select(`places?select=${base}&active=eq.true&limit=500`); if (!Array.isArray(pl)) pl = await db.select('places?select=id,name,kind,description,lat,lng,radius_m,shape,info&active=eq.true&limit=500');
-      const A = (Array.isArray(pl) ? pl : []).map(p => { const m = String(p.info || '').match(/\[\[zv:(\{[\s\S]*?\})\]\]/); let z = {}; try { z = m ? JSON.parse(m[1]) : {} } catch (e) { } const v = z.v2 || null; let c = null; if (v) { c = JSON.parse(JSON.stringify(v)); if (c.f && c.f.sos) delete c.f.sos.dest; if (c.f && c.f.aviso) delete c.f.aviso.mail; if (c.pay) delete c.pay.t; }
+      let pl = await db.select('places?select=id,org_id,name,kind,description,lat,lng,radius_m,shape,info,cta_label,cta_url,starts_on,ends_on,organizations(name)&active=eq.true&limit=500'); if (!Array.isArray(pl)) pl = await db.select('places?select=id,org_id,name,kind,description,lat,lng,radius_m,shape,info,cta_label,cta_url,organizations(name)&active=eq.true&limit=500'); if (!Array.isArray(pl)) pl = await selPlaces('&active=eq.true&limit=500');
+      const gone = []; const A = (Array.isArray(pl) ? pl : []).map(p => { const z = zvOf(p.info), v = z.v2 || null; if (areaExpired(p, z)) { gone.push(p.id); return null } if (!areaOk(p)) return null;
+        let c = null; if (v) { c = JSON.parse(JSON.stringify(v)); if (c.f && c.f.sos) delete c.f.sos.dest; if (c.f && c.f.aviso) delete c.f.aviso.mail; if (c.pay) delete c.pay.t } else if (z.m) c = { legacy_modules: z.m, schedule: z.h || null, always_on: !!z.a };
         let la0 = p.lat, lo0 = p.lng; if ((la0 == null || lo0 == null) && Array.isArray(p.shape) && p.shape.length) { la0 = p.shape.reduce((a, x) => a + (+x[0] || 0), 0) / p.shape.length; lo0 = p.shape.reduce((a, x) => a + (+x[1] || 0), 0) / p.shape.length; }
-        return { id: p.id, name: p.name, kind: p.kind, description: p.description || '', lat: la0, lng: lo0, radius_m: (v && v.r) || p.radius_m || null, organization: (p.organizations && p.organizations.name) || '', functions: v && v.f ? Object.keys(v.f) : [], config: c, link: p.cta_url || '' } });
+        const fns = areaFns(z);
+        return { id: p.id, name: p.name, kind: p.kind, description: String(p.description || '').replace(/\[\[zv:[\s\S]*?\]\]/g, '').trim(), lat: la0, lng: lo0, radius_m: (v && v.r) || p.radius_m || null, organization: (p.organizations && p.organizations.name) || '', functions: fns, primary_action: areaPrimary(fns, p, z), valid_until: p.ends_on ? String(p.ends_on).slice(0, 10) : (v && v.f && v.f.plan && v.f.plan.cuando ? String(v.f.plan.cuando).slice(0, 10) : null), config: c, link: p.cta_url || '' } }).filter(Boolean);
+      gone.slice(0, 20).forEach(id => { sb('PATCH', 'places?id=eq.' + id, { active: false }, 'return=minimal').catch(() => { }) }); // se apagan solas al pasar su fecha
       const out = hasPos ? A.filter(x => x.lat != null && kmd(la, lo, x.lat, x.lng) <= km) : A;
       return res.status(200).json({ ok: true, count: out.length, areas: out.slice(0, 200) });
     }
