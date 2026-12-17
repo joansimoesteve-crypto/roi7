@@ -208,6 +208,7 @@ async function plan(req, res) {
   if (q.plan === 'diag') { // diagnóstico sin secretos: ¿hay clave?, ¿responde Gemini?, ¿funciona la búsqueda de Google?
     const out = { clave: !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY), supabase: !!(sbU() && sbK()) };
     if (q.ia) { const t1 = await gemx({ contents: [{ role: 'user', parts: [{ text: 'Responde solo: ok' }] }] }); out.gemini = t1.err ? t1.err : 'ok (' + t1.model + ')'; } else out.gemini = 'no se consulta (añade &ia=1 para probarlo; solo se usa en el chat con Roi)';
+    if (q.ia) { const g1 = await groqx([{ role: 'user', content: 'Responde en JSON: {"ok":true}' }], { t: 8000, max: 20 }); out.groq = g1.err ? g1.err : 'ok'; } else out.groq = process.env.GROQ_API_KEY ? 'clave presente (añade &ia=1 para probarlo)' : 'sin clave GROQ_API_KEY';
     out.buscador = process.env.SERPER_API_KEY ? 'serper' : process.env.BRAVE_API_KEY ? 'brave' : (process.env.GOOGLE_CSE_KEY && process.env.GOOGLE_CSE_CX) ? 'google-cse' : 'ninguno (solo fuentes curadas de kids_sources; opcional: SERPER_API_KEY gratis)';
     if (sbU() && sbK()) {
       const s1 = await sb('GET', 'kids_sources?select=url,lat,lng&active=eq.true&limit=500'), S1 = Array.isArray(s1.j) ? s1.j : [];
@@ -478,7 +479,7 @@ async function plan(req, res) {
     const now = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16).replace(' ', 'T');
     const sys = AREA_SYS.replace('{{now}}', now);
     const a = await aiJson(sys, text, { t: 12000, max: 1400, temp: 0.2 });
-    if (!a.o || Array.isArray(a.o)) return res.status(200).json({ ok: false, why: 'La IA no ha podido ahora. Inténtalo de nuevo o crea el área a mano.' });
+    if (!a.o || Array.isArray(a.o)) return res.status(200).json({ ok: false, why: 'La IA no ha podido ahora' + (a.err ? ' (' + String(a.err).slice(0, 120) + ')' : '') + '. Inténtalo de nuevo o crea el área a mano.' });
     const o = a.o, f = cleanF(o.funciones), on = Object.keys(f);
     if (!on.length) return res.status(200).json({ ok: false, why: 'No he visto ninguna función clara. Prueba con algo como «cupón 2x1 y un muro de mensajes».' });
     return res.status(200).json({ ok: true, motor: a.motor, area: { nombre: T(o.nombre, 120), lugar: T(o.lugar, 160), radio: Math.min(500, Math.max(5, Math.round(+o.radio) || 30)), f, sch: cleanSch(o.bloques, on), faltan: missing(f) } });
@@ -627,9 +628,12 @@ async function plan(req, res) {
     const sys = `Eres Roi, la guía de planes familiares de CitizenVoice. Tuteas, eres cercano y concreto. Armas un plan para ${T(c.cuando, 20) || 'hoy'} (${T(c.dia, 12)} ${T(c.fecha, 12)}) en ${T(c.ciudad, 60)} ${T(c.provincia, 60)}. Tiempo: ${T(c.tiempo, 40)}${c.lluvia ? ' (llueve: prioriza sitios interiores)' : ''}. Edad de los peques por defecto: ${T(c.edad, 10)}.
 REGLAS: usa SOLO sitios de la lista "lugares" (campo "lugar" = nombre exacto) o actividades de "eventos"; no inventes sitios, precios ni horarios; si no hay horario, di que lo confirmen. Respeta lo que pida la persona (presupuesto, edades, duración, sin coche). Máximo 6 pasos, cada uno con hora aproximada. Si pide algo que no puedes cubrir con la lista, dilo en "resumen" y ofrece lo más parecido.
 Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"10:30","titulo":"","lugar":"","motivo":""}],"consejos":[""]}`;
-    const ai = await aiJson(sys, 'Petición: ' + msg + '\n\nlugares: ' + JSON.stringify(lugares) + '\neventos: ' + JSON.stringify(eventos), { t: 9000, max: 1200, temp: 0.5 });
+    const ai = await aiJson(sys, 'Petición: ' + msg + '\n\nlugares: ' + JSON.stringify(lugares) + '\neventos: ' + JSON.stringify(eventos), { t: 4500, max: 900, temp: 0.5 });
     const p = ai.o;
-    if (!p || !Array.isArray(p.pasos)) { const e = ai.err || ''; const why = /sin clave/i.test(e) ? 'falta la clave de IA' : /tiempo agotado|abort/i.test(e) ? 'la IA tardó demasiado' : /429|quota/i.test(e) ? 'cuota de IA agotada' : /401|403|API key/i.test(e) ? 'clave de IA no válida' : 'respuesta no válida'; return res.status(200).json({ ok: false, why }); }
+    if (!p || !Array.isArray(p.pasos)) { const e = ai.err || ''; const why = /sin clave/i.test(e) ? 'falta la clave de IA' : /tiempo agotado|abort/i.test(e) ? 'la IA tardó demasiado' : /429|quota/i.test(e) ? 'cuota de IA agotada' : /401|403|API key/i.test(e) ? 'clave de IA no válida' : 'respuesta no válida'; const hs = ['Ahora', 'Después', 'Más tarde', 'Al final'], base = lugares.slice(0, 4);
+      if (!base.length && !eventos.length) return res.status(200).json({ ok: false, why });
+      const pasos = (eventos.length ? eventos.slice(0, 1).map(x => ({ hora: '', titulo: x.titulo, lugar: x.lugar, motivo: x.fecha })) : []).concat(base.map((x, i) => ({ hora: hs[i], titulo: x.nombre, lugar: x.nombre, motivo: x.metros ? 'A ' + x.metros + ' m' : x.tipo }))).slice(0, 5);
+      return res.status(200).json({ ok: true, ia: false, why, plan: { titulo: 'Plan cerca de ti', resumen: 'La IA no ha respondido (' + why + '). Te dejo un plan básico con sitios reales cercanos.', pasos, consejos: ['Confirma horarios antes de salir.'] } }); }
     const names = new Set(lugares.map(x => x.nombre));
     p.pasos = p.pasos.slice(0, 6).map(s => ({ hora: T(s.hora, 8), titulo: T(s.titulo, 90), lugar: names.has(s.lugar) ? s.lugar : T(s.lugar, 80), motivo: T(s.motivo, 220) }));
     return res.status(200).json({ ok: true, plan: { titulo: T(p.titulo, 90), resumen: T(p.resumen, 300), pasos: p.pasos, consejos: (Array.isArray(p.consejos) ? p.consejos : []).slice(0, 4).map(x => T(x, 160)) } });
@@ -668,7 +672,7 @@ async function groqx(messages, opt) {
   try {
     const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', signal: ac.signal, headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', messages, temperature: opt.temp == null ? 0.1 : opt.temp, max_tokens: opt.max || 2500, response_format: { type: 'json_object' } }) });
-    if (!r.ok) return { err: 'groq ' + r.status };
+    if (!r.ok) { let tx = ''; try { tx = (await r.text()).slice(0, 140) } catch (e) { } return { err: 'groq ' + r.status + ' ' + tx }; }
     const j = await r.json(); return { text: (((j.choices || [])[0] || {}).message || {}).content || '' };
   } catch (e) { return { err: /abort/i.test(String(e)) ? 'groq: tiempo agotado' : 'groq: ' + String(e.message || e).slice(0, 80) }; } finally { clearTimeout(tm); }
 }
