@@ -3,6 +3,8 @@
 const db = require('./_db');
 module.exports = async (req, res) => {
   if (db.cors(req, res)) return;
+  if (req.query && req.query.plan === 'roi') return (await import('../lib/roi.mjs')).default(req, res);
+  if (!db.ok()) return res.status(503).json({ ok: false });
   if (!db.ok()) return res.status(503).json({ ok: false });
   if (db.limited(req, 60)) return res.status(429).json({ ok: false });
   const { pulse, n, places, sitemap, c, l, hub } = req.query || {};
