@@ -684,13 +684,13 @@ async function plan(req, res) {
 REGLAS: usa SOLO sitios de la lista "lugares" (campo "lugar" = nombre exacto) o actividades de "eventos"; no inventes sitios, precios ni horarios. Cada lugar trae "abierto": true (abierto ahora), false (cerrado ahora) o null (sin horario fiable: di que lo confirmen). Si la persona pide algo «ahora» (comer, almorzar, café…), propón primero lugares con abierto=true y mira la hora: almuerzo 13:00-16:00, cena a partir de las 20:00; no recomiendes lugares cerrados salvo que pida otra hora, y entonces avisa del horario. Respeta presupuesto, edades, duración y «sin coche». Ordena por cercanía y encaje. Máximo 5 pasos con hora aproximada. Si no puedes cubrirlo con la lista, dilo en "resumen" y ofrece lo más parecido.
 Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"14:00","titulo":"","lugar":"","motivo":""}],"consejos":[""]}`;
     const user = 'Petición: ' + msg + '\n\nlugares: ' + JSON.stringify(lugares) + '\neventos: ' + JSON.stringify(eventos);
-    const okP = r => r && r.o && Array.isArray(r.o.pasos) && r.o.pasos.length ? r : Promise.reject(new Error((r && r.err) || 'respuesta no válida'));
-    let ai; try { ai = await Promise.any([aiJson(sys, user, { t: 5500, max: 900, temp: 0.4 }).then(okP), orx(sys, user, 8500).then(okP)]); } catch (e) { const errs = (e && e.errors) || [e]; ai = { o: null, err: errs.map(x => String(x && x.message || x)).join(' | ').slice(0, 160) } }
+    const okP = r => { const o = r && r.o && (r.o.plan || r.o); if (o && !Array.isArray(o.pasos) && Array.isArray(o.steps)) o.pasos = o.steps; if (o && Array.isArray(o.pasos) && o.pasos.length) { r.o = o; return r } return Promise.reject(new Error((r && r.err) || 'respuesta no válida (' + String(JSON.stringify(o || null)).slice(0, 60) + ')')) };
+    let ai; try { ai = await Promise.any([aiJson(sys, user, { t: 14000, max: 900, temp: 0.4 }).then(okP), orx(sys, user, 14000).then(okP)]); } catch (e) { const errs = (e && e.errors) || [e]; ai = { o: null, err: errs.map(x => String(x && x.message || x)).join(' | ').slice(0, 160) } }
     const p = ai.o;
     if (!p || !Array.isArray(p.pasos)) { const e = ai.err || ''; const why = /sin clave/i.test(e) && !/openrouter/i.test(e) ? 'falta la clave de IA' : /tiempo agotado|abort|timeout/i.test(e) ? 'la IA tardó demasiado' : /429|quota/i.test(e) ? 'cuota de IA agotada' : /401|403|API key/i.test(e) ? 'clave de IA no válida' : 'respuesta no válida'; const hs = ['Ahora', 'Después', 'Más tarde', 'Al final'], base = lugares.filter(x => x.abierto !== false).slice(0, 4);
       if (!base.length && !eventos.length) return res.status(200).json({ ok: false, why });
       const pasos = (eventos.length ? eventos.slice(0, 1).map(x => ({ hora: '', titulo: x.titulo, lugar: x.lugar, motivo: x.fecha })) : []).concat(base.map((x, i) => ({ hora: hs[i], titulo: x.nombre, lugar: x.nombre, motivo: (x.abierto === true ? 'Abierto ahora · ' : '') + (x.metros ? 'a ' + x.metros + ' m' : x.tipo) }))).slice(0, 5);
-      return res.status(200).json({ ok: true, ia: false, why, plan: { titulo: 'Plan cerca de ti', resumen: 'La IA no ha respondido (' + why + '). Te dejo un plan básico con sitios reales cercanos.', pasos, consejos: ['Confirma horarios antes de salir.'] } }); }
+      return res.status(200).json({ ok: true, ia: false, why, dbg: String(ai.err || '').slice(0, 200), plan: { titulo: 'Plan cerca de ti', resumen: 'La IA no ha respondido (' + why + '). Te dejo un plan básico con sitios reales cercanos.', pasos, consejos: ['Confirma horarios antes de salir.'] } }); }
     const names = new Set(lugares.map(x => x.nombre));
     p.pasos = p.pasos.slice(0, 6).map(s => ({ hora: T(s.hora, 8), titulo: T(s.titulo, 90), lugar: names.has(s.lugar) ? s.lugar : T(s.lugar, 80), motivo: T(s.motivo, 220) }));
     return res.status(200).json({ ok: true, plan: { titulo: T(p.titulo, 90), resumen: T(p.resumen, 300), pasos: p.pasos, consejos: (Array.isArray(p.consejos) ? p.consejos : []).slice(0, 4).map(x => T(x, 160)) } });
@@ -740,7 +740,7 @@ async function aiJson(system, user, opt) {
   if (g.text) { const o = jparse(g.text, /[\[{][\s\S]*[\]}]/); if (o) return { o, motor: 'groq' }; }
   const m = await gemx({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: opt.temp == null ? 0.1 : opt.temp, responseMimeType: 'application/json' } }, null, { t: opt.t || 9000, max: 1 });
   if (m.j) { const o = jparse(gtext(m.j), /[\[{][\s\S]*[\]}]/); if (o) return { o, motor: 'gemini' }; }
-  return { o: null, err: g.err || m.err || 'sin respuesta' };
+  return { o: null, err: m.err || g.err || 'sin respuesta' };
 }
 // «Redactor jefe»: deja solo planes reales (con sitio y hora), titula en ≤6 palabras y descarta artículos/listicles.
 async function redactor(ev, city, hoy) {
