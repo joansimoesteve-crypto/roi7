@@ -3,8 +3,6 @@
 const db = require('./_db');
 module.exports = async (req, res) => {
   if (db.cors(req, res)) return;
-  if (req.query && req.query.plan === 'roi') return (await import('../lib/roi.mjs')).default(req, res);
-  if (!db.ok()) return res.status(503).json({ ok: false });
   if (!db.ok()) return res.status(503).json({ ok: false });
   if (db.limited(req, 60)) return res.status(429).json({ ok: false });
   const { pulse, n, places, sitemap, c, l, hub } = req.query || {};
@@ -111,12 +109,38 @@ async function sb(method, path, body, prefer) {
   let j = null; try { j = await r.json(); } catch (e) { /* sin cuerpo */ }
   return { ok: r.ok, j };
 }
+// ---- Horarios OSM (opening_hours) y OpenRouter ----
+function openNow(oh, now) {
+  try {
+    oh = String(oh || '').trim(); if (!oh) return null; if (/^24\/7$/.test(oh)) return true;
+    const D = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'], parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(now || new Date());
+    const wd = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 }[(parts.find(p => p.type === 'weekday') || {}).value], hh = +(parts.find(p => p.type === 'hour') || {}).value % 24, mm = +(parts.find(p => p.type === 'minute') || {}).value, min = hh * 60 + mm;
+    let res = null, seen = false;
+    for (let r of oh.split(';')) {
+      r = r.trim(); if (!r || /PH|SH|week|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|sunrise|sunset/.test(r)) continue;
+      const m = r.match(/^([A-Za-z,\- ]*?)\s*((?:\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}\s*,?\s*)+|off|closed)$/i); if (!m) continue;
+      let days = [0, 1, 2, 3, 4, 5, 6]; const dp = m[1].trim();
+      if (dp) { days = []; for (const t of dp.split(',')) { const x = t.trim().split('-').map(z => D.indexOf(z.trim().slice(0, 2))); if (x.some(v => v < 0)) { days = null; break } if (x.length === 1) days.push(x[0]); else { let i = x[0]; for (let k = 0; k < 8; k++) { days.push(i); if (i === x[1]) break; i = (i + 1) % 7 } } } if (!days) continue; }
+      if (!days.includes(wd)) continue; seen = true;
+      if (/off|closed/i.test(m[2])) { res = false; continue }
+      res = m[2].split(',').some(t => { const q = t.match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/); if (!q) return false; const a = +q[1] * 60 + +q[2]; let z = +q[3] * 60 + +q[4]; if (z <= a) z += 1440; return min >= a && min < z });
+    }
+    return seen ? res : (res === null ? null : res);
+  } catch (e) { return null; }
+}
+async function orx(sys, user, t) {
+  const key = process.env.OPENROUTER_API_KEY; if (!key) throw new Error('openrouter sin clave');
+  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://www.citizenvoice.es', 'X-Title': 'CitizenVoice Roi' }, body: JSON.stringify({ model: process.env.OPENROUTER_MODEL || 'openrouter/free', max_tokens: 800, temperature: 0.4, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }), signal: AbortSignal.timeout(t || 8000) });
+  if (!r.ok) throw new Error('openrouter ' + r.status);
+  const j = await r.json(), tx = (((j.choices || [])[0] || {}).message || {}).content || '', o = jparse(tx, /\{[\s\S]*\}/);
+  return { o, err: o ? '' : 'openrouter respuesta no válida' };
+}
 const kmd = (a, b, c, d) => { const t = x => x * Math.PI / 180, h = Math.sin(t(c - a) / 2) ** 2 + Math.cos(t(a)) * Math.cos(t(c)) * Math.sin(t(d - b) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
 
 // ---- Áreas: funciones normalizadas, acción principal, caducidad y calidad ----
-const FNORM = { info: 'info', promo: 'promo', reto: 'sello', voz: 'pregunta', turno: 'turno', muro: 'muro', ruleta: 'ruleta', aviso: 'aviso', plan: 'plan', vota: 'votacion', acceso: 'acceso', sos: 'sos', ficha: 'info', vent: 'promo', cons: 'pregunta', cola: 'turno', ani: 'valoracion', tag: 'etiquetas', sello: 'sello', qr: 'qr' };
-const FACT = { promo: 'Canjear promoción', sello: 'Sellar reto', turno: 'Pedir turno', votacion: 'Votar', plan: 'Ver el plan', aviso: 'Enviar un aviso', muro: 'Escribir en el muro', pregunta: 'Preguntar', ruleta: 'Girar la ruleta', acceso: 'Pedir acceso', sos: 'Pedir ayuda', info: 'Ver información', etiquetas: 'Etiquetar', qr: 'Escanear QR', valoracion: 'Valorar con caritas' };
-const FPRI = ['promo', 'sello', 'turno', 'votacion', 'plan', 'aviso', 'muro', 'pregunta', 'ruleta', 'acceso', 'sos', 'info', 'etiquetas', 'qr', 'valoracion'];
+const FNORM = { info: 'info', promo: 'promo', reto: 'sello', voz: 'pregunta', turno: 'turno', muro: 'muro', ruleta: 'ruleta', aviso: 'aviso', plan: 'plan', vota: 'votacion', acceso: 'acceso', sos: 'sos', agenda: 'plan', avisos: 'aviso', pregunta: 'pregunta', check: 'check', gana: 'sello', reserva: 'turno', ruta: 'ruta', ficha: 'info', vent: 'promo', cons: 'pregunta', cola: 'turno', ani: 'valoracion', tag: 'etiquetas', sello: 'sello', qr: 'qr' };
+const FACT = { promo: 'Canjear promoción', sello: 'Sellar reto', turno: 'Pedir turno', votacion: 'Votar', plan: 'Ver el plan', aviso: 'Enviar un aviso', muro: 'Escribir en el muro', pregunta: 'Preguntar', ruleta: 'Girar la ruleta', acceso: 'Pedir acceso', sos: 'Pedir ayuda', info: 'Ver información', check: 'Hacer Check', ruta: 'Añadir a Quiero ir', etiquetas: 'Etiquetar', qr: 'Escanear QR', valoracion: 'Valorar con caritas' };
+const FPRI = ['promo', 'sello', 'turno', 'votacion', 'plan', 'aviso', 'muro', 'pregunta', 'ruleta', 'acceso', 'sos', 'info', 'check', 'ruta', 'etiquetas', 'qr', 'valoracion'];
 const zvOf = info => { const m = String(info || '').match(/\[\[zv:(\{[\s\S]*?\})\]\]/); if (!m) return {}; try { return JSON.parse(m[1]) } catch (e) { return {} } };
 const areaFns = z => { const o = [], add = k => { const n = FNORM[k]; if (n && !o.includes(n)) o.push(n) }; if (z.v2 && z.v2.f) Object.keys(z.v2.f).forEach(add); (z.m || []).forEach(add); if (!o.length) o.push('valoracion'); return o.sort((a, b) => FPRI.indexOf(a) - FPRI.indexOf(b)) };
 const areaPrimary = (fns, p, z) => { const t = fns[0], b = z.v2 && z.v2.btn; return { type: t, label: (p.cta_label || (b && b.t) || FACT[t] || 'Participar'), url: p.cta_url || (b && b.u) || '' } };
@@ -211,6 +235,8 @@ async function plan(req, res) {
     const out = { clave: !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY), supabase: !!(sbU() && sbK()) };
     if (q.ia) { const t1 = await gemx({ contents: [{ role: 'user', parts: [{ text: 'Responde solo: ok' }] }] }); out.gemini = t1.err ? t1.err : 'ok (' + t1.model + ')'; } else out.gemini = 'no se consulta (añade &ia=1 para probarlo; solo se usa en el chat con Roi)';
     if (q.ia) { const g1 = await groqx([{ role: 'user', content: 'Responde en JSON: {"ok":true}' }], { t: 8000, max: 20 }); out.groq = g1.err ? g1.err : 'ok'; } else out.groq = process.env.GROQ_API_KEY ? 'clave presente (añade &ia=1 para probarlo)' : 'sin clave GROQ_API_KEY';
+    out.openrouter = process.env.OPENROUTER_API_KEY ? 'clave presente · modelo ' + (process.env.OPENROUTER_MODEL || 'openrouter/free') : 'sin clave OPENROUTER_API_KEY';
+    if (q.ia && process.env.OPENROUTER_API_KEY) { try { const o1 = await orx('Responde solo JSON {"ok":true}', 'ok', 9000); out.openrouter_prueba = o1.o ? 'ok' : o1.err } catch (e) { out.openrouter_prueba = String(e.message || e).slice(0, 80) } }
     out.buscador = process.env.SERPER_API_KEY ? 'serper' : process.env.BRAVE_API_KEY ? 'brave' : (process.env.GOOGLE_CSE_KEY && process.env.GOOGLE_CSE_CX) ? 'google-cse' : 'ninguno (solo fuentes curadas de kids_sources; opcional: SERPER_API_KEY gratis)';
     if (sbU() && sbK()) {
       const s1 = await sb('GET', 'kids_sources?select=url,lat,lng&active=eq.true&limit=500'), S1 = Array.isArray(s1.j) ? s1.j : [];
@@ -338,19 +364,19 @@ async function plan(req, res) {
     return res.status(200).json({ ok: true, retos: Object.fromEntries(ids.map(i => [i, { vecinos: C[i].v.size, sellos: C[i].n }])) });
   }
   const sitesH = async (res, q) => { // sitios de OpenStreetMap desde el servidor y guardados 7 días (el navegador a veces no llega a Overpass)
-    const la = +q.lat, lo = +q.lng, eat = q.k === 'eat', r = eat ? Math.min(Math.max(+q.r || 3, 1), 4) : Math.min(Math.max(+q.r || 6, 1), 8); if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 85 || Math.abs(lo) > 180) return res.status(400).json({ ok: false });
-    const gl = Math.round(la * 50) / 50, go = Math.round(lo * 50) / 50, cell = (eat ? 'sitese:' : 'sites:') + r + ':' + gl.toFixed(2) + ':' + go.toFixed(2); let row = null;
+    const la = +q.lat, lo = +q.lng, eat = q.k === 'eat', shops = q.k === 'shops', r = shops ? Math.min(Math.max(+q.r || 2, 1), 3) : eat ? Math.min(Math.max(+q.r || 3, 1), 4) : Math.min(Math.max(+q.r || 6, 1), 8); if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 85 || Math.abs(lo) > 180) return res.status(400).json({ ok: false });
+    const gl = Math.round(la * 50) / 50, go = Math.round(lo * 50) / 50, cell = (shops ? 'sitesc:' : eat ? 'sitese:' : 'sites:') + r + ':' + gl.toFixed(2) + ':' + go.toFixed(2); let row = null;
     if (sbU() && sbK()) { const x = await sb('GET', 'kids_agenda?select=data,updated_at&cell=eq.' + encodeURIComponent(cell) + '&limit=1'); row = Array.isArray(x.j) && x.j[0] || null; }
     const have = row && Array.isArray(row.data) && row.data.length;
     if (have && Date.now() - Date.parse(row.updated_at) < 7 * 864e5) { res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400'); return res.status(200).json({ ok: true, els: row.data, cache: true }); }
     const deadline = Date.now() + 42000, errs = [];
-    const SQ = eat ? ['["amenity"~"^(restaurant|cafe)$"]["name"]'] : ['["leisure"="playground"]', '["leisure"~"^(park|nature_reserve|garden)$"]["name"]', '["amenity"="library"]', '["tourism"~"^(museum|gallery)$"]', '["leisure"="swimming_pool"]["access"!~"private|customers"]["name"]', '["tourism"~"^(zoo|aquarium|theme_park)$"]', '["amenity"~"^(cinema|theatre)$"]', '["leisure"~"^(amusement_arcade|trampoline_park|bowling_alley|miniature_golf|water_park|escape_game|indoor_play)$"]', '["amenity"="ice_cream"]', '["tourism"~"^(attraction|viewpoint)$"]'];
-    const ar = '(around:' + (r + 1) * 1000 + ',' + gl + ',' + go + ')', body = '[out:json][timeout:15];(' + SQ.map(z => 'nwr' + z + ar + ';').join('') + ');out center ' + (eat ? 600 : 400) + ';';
+    const SQ = shops ? ['["shop"]["name"]', '["amenity"~"^(bar|pub|fast_food|pharmacy|bank|post_office|dentist|clinic|doctors|veterinary|marketplace|townhall)$"]["name"]', '["leisure"~"^(fitness_centre|sports_centre)$"]["name"]', '["railway"~"^(station|tram_stop|subway_entrance)$"]["name"]', '["amenity"="bus_station"]["name"]'] : eat ? ['["amenity"~"^(restaurant|cafe)$"]["name"]'] : ['["leisure"="playground"]', '["leisure"~"^(park|nature_reserve|garden)$"]["name"]', '["amenity"="library"]', '["tourism"~"^(museum|gallery)$"]', '["leisure"="swimming_pool"]["access"!~"private|customers"]["name"]', '["tourism"~"^(zoo|aquarium|theme_park)$"]', '["amenity"~"^(cinema|theatre)$"]', '["leisure"~"^(amusement_arcade|trampoline_park|bowling_alley|miniature_golf|water_park|escape_game|indoor_play)$"]', '["amenity"="ice_cream"]', '["tourism"~"^(attraction|viewpoint)$"]'];
+    const ar = '(around:' + (r + 1) * 1000 + ',' + gl + ',' + go + ')', body = '[out:json][timeout:15];(' + SQ.map(z => 'nwr' + z + ar + ';').join('') + ');out center ' + (shops ? 1200 : eat ? 600 : 400) + ';';
     const MIR = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.openstreetmap.fr/api/interpreter'];
     const f = async u => { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 14000); try { const rs = await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(body), signal: ac.signal, headers: { 'User-Agent': 'CitizenVoiceBot/1.0 (+https://www.citizenvoice.es)', Accept: '*/*', 'Content-Type': 'application/x-www-form-urlencoded' } }); if (!rs.ok) throw new Error(new URL(u).host + ' http ' + rs.status); const j = await rs.json(); if (!j.elements) throw new Error(new URL(u).host + ' vacío'); return j.elements; } catch (e) { errs.push(String(e && e.message || e).slice(0, 60)); throw e; } finally { clearTimeout(tm); } };
     let els = null; try { els = await Promise.any(MIR.map(f)); } catch (e) { els = null; }
     let fuente = 'overpass';
-    if (!els) { // plan B: Nominatim (el buscador de OpenStreetMap), una categoría por segundo
+    if (!els && !shops) { // plan B: Nominatim (el buscador de OpenStreetMap), una categoría por segundo
       fuente = 'nominatim'; els = []; const d = r / 111, dl = r / (111 * Math.max(.2, Math.cos(la * Math.PI / 180))), vb = [(go - dl).toFixed(4), (gl + d).toFixed(4), (go + dl).toFixed(4), (gl - d).toFixed(4)].join(',');
       const NQ = eat ? ['restaurante', 'cafetería'] : ['parque infantil', 'parque', 'biblioteca', 'museo', 'piscina', 'zoo', 'cine', 'teatro', 'heladería', 'mirador'], OK = { leisure: /^(playground|park|nature_reserve|garden|swimming_pool|amusement_arcade|trampoline_park|bowling_alley|miniature_golf|water_park)$/, amenity: /^(library|cinema|theatre|ice_cream|restaurant|cafe)$/, tourism: /^(museum|gallery|zoo|aquarium|theme_park|attraction|viewpoint)$/ }, seen = new Set();
       for (const term of NQ) {
@@ -362,7 +388,7 @@ async function plan(req, res) {
       if (!els.length) els = null;
     }
     if (!els) { if (have) return res.status(200).json({ ok: true, els: row.data, cache: true, viejo: true }); return res.status(502).json({ ok: false, error: 'sin datos de OpenStreetMap', detail: [...new Set(errs)].slice(0, 8) }); }
-    const K = ['cuisine', 'name', 'leisure', 'amenity', 'tourism', 'access', 'website', 'contact:website', 'opening_hours', 'fee', 'min_age', 'max_age'];
+    const K = ['shop', 'phone', 'contact:phone', 'railway', 'public_transport', 'healthcare', 'cuisine', 'name', 'leisure', 'amenity', 'tourism', 'access', 'website', 'contact:website', 'opening_hours', 'fee', 'min_age', 'max_age'];
     const out = els.map(x => { const tg = x.tags || {}, o = {}; K.forEach(k => { if (tg[k] != null) o[k] = String(tg[k]).slice(0, 120); }); return { la: x.lat != null ? x.lat : x.center && x.center.lat, lo: x.lon != null ? x.lon : x.center && x.center.lon, t: o, ts: x.timestamp || '' }; }).filter(x => x.la != null && x.lo != null);
     if (sbU() && sbK() && out.length) await sb('POST', 'kids_agenda?on_conflict=cell', { cell, data: out, updated_at: new Date().toISOString(), fail_at: null, why: null }, 'resolution=merge-duplicates,return=minimal');
     res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400'); return res.status(200).json({ ok: true, els: out, fuente });
@@ -397,6 +423,7 @@ async function plan(req, res) {
     if (db.limited(req, 8)) return res.status(429).json({ ok: false, why: 'Demasiados envíos. Prueba en unos minutos.' });
     const nombre = T(b.nombre || b.name, 80), org = T(b.org, 100), email = T(b.email, 120), tel = T(b.tel || b.phone, 25), rol = T(b.rol || b.kind, 60), msg = T(b.msg || b.message, 800), inter = T(b.interest, 120);
     if (!nombre || !org || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, why: 'Revisa nombre, entidad y email.' });
+    if (tel.replace(/\D/g, '').length < 6) return res.status(400).json({ ok: false, why: 'Añade un teléfono o WhatsApp para poder llamarte.' });
     if (+b.elapsed > 0 && +b.elapsed < 1500) return res.status(200).json({ ok: true }); // robot: lo damos por bueno sin guardarlo
     let saved = false; try { const x = await sb('POST', 'leads', { name: nombre, org, email, phone: tel, kind: rol, interest: inter, message: msg, consent: !!b.consent }, 'return=minimal'); saved = !!x.ok } catch (e) { }
     const key = process.env.RESEND_API_KEY, to = process.env.CONTACT_TO; let sent = false;
@@ -540,7 +567,8 @@ async function plan(req, res) {
     const keys = String(process.env.AGENT_API_KEYS || '').split(',').map(x => x.trim()).filter(Boolean), kk = String(req.headers['x-api-key'] || '');
     const origin = kk && keys.includes(kk) ? 'agent' : 'user';
     const now = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16).replace(' ', 'T');
-    let cfg = null; try { const a = await aiJson(AREA_SYS.replace('{{now}}', now), texto, { t: 11000, max: 1400, temp: 0.2 }); if (a.o && !Array.isArray(a.o)) { const f = cleanF(a.o.funciones), on = Object.keys(f); if (on.length) cfg = { nombre: T(a.o.nombre, 120), lugar: T(a.o.lugar, 160), radio: Math.min(300, Math.max(10, Math.round(+a.o.radio) || 30)), f, sch: cleanSch(a.o.bloques, on) }; } } catch (e) { }
+    let cfg = null; try { const a = await aiJson(AREA_SYS.replace('{{now}}', now), texto, { t: 6500, max: 1400, temp: 0.2 }); if (a.o && !Array.isArray(a.o)) { const f = cleanF(a.o.funciones), on = Object.keys(f); if (on.length) cfg = { nombre: T(a.o.nombre, 120), lugar: T(a.o.lugar, 160), radio: Math.min(300, Math.max(10, Math.round(+a.o.radio) || 30)), f, sch: cleanSch(a.o.bloques, on) }; } } catch (e) { }
+    { const F9K = ['info', 'agenda', 'avisos', 'muro', 'pregunta', 'check', 'gana', 'reserva', 'ruta'], fx = (Array.isArray(b.funciones) ? b.funciones : []).filter(k => F9K.includes(k)); if (fx.length) { cfg = cfg || { nombre: '', lugar: '', radio: 25, f: {}, sch: [] }; cfg.f = cfg.f || {}; fx.forEach(k => { cfg.f[k] = cfg.f[k] || {} }); if (+b.radio) cfg.radio = Math.min(300, Math.max(10, Math.round(+b.radio))) } }
     const lugar0 = T(b.lugar, 160) || (cfg && cfg.lugar) || '', tipoL = { muro: 'Muro', promo: 'Promoción', sello: 'Reto con sello', reto: 'Reto con sello', vota: 'Votación', aviso: 'Aviso', plan: 'Plan', turno: 'Turno', voz: 'Pregunta', info: 'Información' }[Object.keys((cfg && cfg.f) || {})[0]] || T(b.tipo, 30) || 'Área', siteN = (T(b.sitio, 80) || lugar0.split(',')[0] || T(b.city, 60)).trim(), autoN = siteN ? (siteN + ' · ' + tipoL).slice(0, 120) : ((cfg && cfg.nombre) || texto.replace(/^\[[^\]]*\]\s*(Activar:)?\s*/, '').slice(0, 60));
     const row = { origin, status: 'pending', nombre: T(b.nombre, 120) || autoN, lugar: lugar0, city: T(b.city, 80), lat: la, lng: lo, radio: cfg ? cfg.radio : 30, texto, f: cfg ? cfg.f : null, sch: cfg ? cfg.sch : null, email };
     const x = await sb('POST', 'area_props', row, 'return=representation'); const r0 = Array.isArray(x.j) && x.j[0];
@@ -557,10 +585,34 @@ async function plan(req, res) {
     await sb('PATCH', 'area_props?id=eq.' + id, { status: a === 'ok' ? 'approved' : 'rejected', decided_at: new Date().toISOString() });
     return res.status(200).send('<p style="font:18px system-ui;padding:30px">' + (a === 'ok' ? '✅ Área aprobada. Ya aparece en CitizenVoice.' : '❌ Área rechazada.') + '</p>');
   }
+  if (q.plan === 'areaadm') { // /panel (solo administrador): listar, crear, editar, aprobar o rechazar áreas
+    res.setHeader('Cache-Control', 'no-store');
+    let a; try { a = await require('./_org').auth(req) } catch (e) { a = {} }
+    if (!a || !a.org || !a.org.all_data) return res.status(401).json({ ok: false, why: 'Solo administrador' });
+    try {
+      if (req.method === 'POST') {
+        let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
+        const id = String(b.id || ''), okId = /^[0-9a-f-]{32,40}$/i.test(id);
+        const f = (o => { if (!o || typeof o !== 'object' || Array.isArray(o)) return null; const r = {}; Object.keys(o).slice(0, 20).forEach(k => { if (/^[a-z]{2,12}$/.test(k)) r[k] = (o[k] && typeof o[k] === 'object') ? JSON.parse(JSON.stringify(o[k]).slice(0, 1500)) : {} }); return r })(b.f);
+        const sch = Array.isArray(b.sch) ? b.sch.slice(0, 30).map(x => ({ fn: T(x && x.fn, 12), acc: T(x && x.acc, 60), txt: T(x && x.txt, 160), hora: /^\d\d:\d\d$/.test(x && x.hora) ? x.hora : '', hasta: /^\d{4}-\d\d-\d\d$/.test(x && x.hasta) ? x.hasta : '', avisa: T(x && x.avisa, 30) })) : null;
+        const fields = {}; if (b.nombre != null) fields.nombre = T(b.nombre, 120); if (b.lugar != null) fields.lugar = T(b.lugar, 160); if (b.city != null) fields.city = T(b.city, 80); if (b.texto != null) fields.texto = T(b.texto, 1200);
+        if (isFinite(+b.lat) && b.lat !== '' && b.lat != null) fields.lat = +b.lat; if (isFinite(+b.lng) && b.lng !== '' && b.lng != null) fields.lng = +b.lng; if (b.radio != null) fields.radio = Math.min(500, Math.max(5, Math.round(+b.radio) || 25)); if (f) fields.f = f; if (sch) fields.sch = sch;
+        if (b.a === 'create') { if (!fields.nombre || fields.lat == null || fields.lng == null) return res.status(200).json({ ok: false, why: 'Faltan nombre o punto en el mapa.' }); const x = await sb('POST', 'area_props', { origin: 'admin', status: 'approved', decided_at: new Date().toISOString(), radio: 25, ...fields }, 'return=representation'); const r0 = Array.isArray(x.j) && x.j[0]; return res.status(200).json({ ok: !!r0, id: r0 && r0.id, why: r0 ? '' : 'No se ha podido guardar (¿SQL de area_props ejecutado?)' }) }
+        if (!okId) return res.status(400).json({ ok: false, why: 'id' });
+        if (b.a === 'decide') { const x = await sb('PATCH', 'area_props?id=eq.' + id, { status: b.ok ? 'approved' : 'rejected', decided_at: new Date().toISOString(), ...fields }, 'return=minimal'); return res.status(200).json({ ok: !!x.ok }) }
+        if (b.a === 'save') { let x = await sb('PATCH', 'area_props?id=eq.' + id, fields, 'return=minimal'); if (!x.ok && fields.sch) { delete fields.sch; x = await sb('PATCH', 'area_props?id=eq.' + id, fields, 'return=minimal'); if (x.ok) return res.status(200).json({ ok: true, warn: 'Guardado sin acciones programadas: falta la columna sch en area_props.' }) } return res.status(200).json({ ok: !!x.ok }) }
+        if (b.a === 'off') { const x = await sb('PATCH', 'area_props?id=eq.' + id, { status: 'rejected', decided_at: new Date().toISOString() }, 'return=minimal'); return res.status(200).json({ ok: !!x.ok }) }
+        return res.status(400).json({ ok: false });
+      }
+      const x = await sb('GET', 'area_props?select=*&status=in.(pending,approved)&order=created_at.desc&limit=200');
+      return res.status(200).json({ ok: true, areas: Array.isArray(x.j) ? x.j : [] });
+    } catch (e) { return res.status(200).json({ ok: false, why: 'error servidor' }) }
+  }
   if (q.plan === 'props') { // áreas aprobadas cerca de un punto (para /planes y agentes)
     res.setHeader('Access-Control-Allow-Origin', '*');
     const la = +q.lat, lo = +q.lng, km = Math.min(30, Math.max(1, +q.km || 8)); if (!isFinite(la) || !isFinite(lo) || !sbU() || !sbK()) return res.status(200).json({ ok: true, areas: [] });
-    const d = km / 111, r = await sb('GET', 'area_props?select=id,nombre,lugar,lat,lng,radio,f,origin,texto&status=eq.approved&lat=gte.' + (la - d) + '&lat=lte.' + (la + d) + '&lng=gte.' + (lo - d * 1.4) + '&lng=lte.' + (lo + d * 1.4) + '&limit=40');
+    const d = km / 111, geo = '&status=eq.approved&lat=gte.' ; let r = await sb('GET', 'area_props?select=id,nombre,lugar,lat,lng,radio,f,sch,origin,texto&status=eq.approved&lat=gte.' + (la - d) + '&lat=lte.' + (la + d) + '&lng=gte.' + (lo - d * 1.4) + '&lng=lte.' + (lo + d * 1.4) + '&limit=40');
+    if (!Array.isArray(r.j)) r = await sb('GET', 'area_props?select=id,nombre,lugar,lat,lng,radio,f,origin,texto&status=eq.approved&lat=gte.' + (la - d) + '&lat=lte.' + (la + d) + '&lng=gte.' + (lo - d * 1.4) + '&lng=lte.' + (lo + d * 1.4) + '&limit=40');
     let areas = Array.isArray(r.j) ? r.j : [];
     try { // áreas creadas desde el panel (tabla places con configuración [[zv:…]])
       const pl = await selPlaces('&active=eq.true&limit=400');
@@ -625,16 +677,19 @@ async function plan(req, res) {
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } }
     const msg = T(b && b.msg, 400), c = (b && b.ctx) || {};
     if (!msg) return res.status(400).json({ ok: false });
-    const lugares = (Array.isArray(c.lugares) ? c.lugares : []).slice(0, 30).map(x => ({ nombre: T(x.nombre, 80), tipo: T(x.tipo, 30), metros: +x.m || 0, interior: !!x.interior, horario: T(x.horario, 60) }));
+    const nowM = new Date(), hmM = nowM.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
+    const lugares = (Array.isArray(c.lugares) ? c.lugares : []).slice(0, 60).map(x => { const h = T(x.horario, 120); return { nombre: T(x.nombre, 80), tipo: T(x.tipo, 30), metros: +x.m || 0, interior: !!x.interior, horario: h, abierto: openNow(h, nowM) } });
     const eventos = (Array.isArray(c.eventos) ? c.eventos : []).slice(0, 8).map(x => ({ titulo: T(x.titulo, 120), fecha: T(x.fecha, 60), lugar: T(x.lugar, 80) }));
-    const sys = `Eres Roi, la guía de planes familiares de CitizenVoice. Tuteas, eres cercano y concreto. Armas un plan para ${T(c.cuando, 20) || 'hoy'} (${T(c.dia, 12)} ${T(c.fecha, 12)}) en ${T(c.ciudad, 60)} ${T(c.provincia, 60)}. Tiempo: ${T(c.tiempo, 40)}${c.lluvia ? ' (llueve: prioriza sitios interiores)' : ''}. Edad de los peques por defecto: ${T(c.edad, 10)}.
-REGLAS: usa SOLO sitios de la lista "lugares" (campo "lugar" = nombre exacto) o actividades de "eventos"; no inventes sitios, precios ni horarios; si no hay horario, di que lo confirmen. Respeta lo que pida la persona (presupuesto, edades, duración, sin coche). Máximo 6 pasos, cada uno con hora aproximada. Si pide algo que no puedes cubrir con la lista, dilo en "resumen" y ofrece lo más parecido.
-Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"10:30","titulo":"","lugar":"","motivo":""}],"consejos":[""]}`;
-    const ai = await aiJson(sys, 'Petición: ' + msg + '\n\nlugares: ' + JSON.stringify(lugares) + '\neventos: ' + JSON.stringify(eventos), { t: 4500, max: 900, temp: 0.5 });
+    const sys = `Eres Roi, la guía local de CitizenVoice. Tuteas, eres cercano, breve y concreto. Ahora son las ${hmM} (hora de Madrid) del ${T(c.dia, 12)} ${T(c.fecha, 12)} en ${T(c.ciudad, 60)} ${T(c.provincia, 60)}. Tiempo: ${T(c.tiempo, 40)}${c.lluvia ? ' (llueve: prioriza sitios interiores)' : ''}.
+REGLAS: usa SOLO sitios de la lista "lugares" (campo "lugar" = nombre exacto) o actividades de "eventos"; no inventes sitios, precios ni horarios. Cada lugar trae "abierto": true (abierto ahora), false (cerrado ahora) o null (sin horario fiable: di que lo confirmen). Si la persona pide algo «ahora» (comer, almorzar, café…), propón primero lugares con abierto=true y mira la hora: almuerzo 13:00-16:00, cena a partir de las 20:00; no recomiendes lugares cerrados salvo que pida otra hora, y entonces avisa del horario. Respeta presupuesto, edades, duración y «sin coche». Ordena por cercanía y encaje. Máximo 5 pasos con hora aproximada. Si no puedes cubrirlo con la lista, dilo en "resumen" y ofrece lo más parecido.
+Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"14:00","titulo":"","lugar":"","motivo":""}],"consejos":[""]}`;
+    const user = 'Petición: ' + msg + '\n\nlugares: ' + JSON.stringify(lugares) + '\neventos: ' + JSON.stringify(eventos);
+    const okP = r => r && r.o && Array.isArray(r.o.pasos) && r.o.pasos.length ? r : Promise.reject(new Error((r && r.err) || 'respuesta no válida'));
+    let ai; try { ai = await Promise.any([aiJson(sys, user, { t: 5500, max: 900, temp: 0.4 }).then(okP), orx(sys, user, 8500).then(okP)]); } catch (e) { const errs = (e && e.errors) || [e]; ai = { o: null, err: errs.map(x => String(x && x.message || x)).join(' | ').slice(0, 160) } }
     const p = ai.o;
-    if (!p || !Array.isArray(p.pasos)) { const e = ai.err || ''; const why = /sin clave/i.test(e) ? 'falta la clave de IA' : /tiempo agotado|abort/i.test(e) ? 'la IA tardó demasiado' : /429|quota/i.test(e) ? 'cuota de IA agotada' : /401|403|API key/i.test(e) ? 'clave de IA no válida' : 'respuesta no válida'; const hs = ['Ahora', 'Después', 'Más tarde', 'Al final'], base = lugares.slice(0, 4);
+    if (!p || !Array.isArray(p.pasos)) { const e = ai.err || ''; const why = /sin clave/i.test(e) && !/openrouter/i.test(e) ? 'falta la clave de IA' : /tiempo agotado|abort|timeout/i.test(e) ? 'la IA tardó demasiado' : /429|quota/i.test(e) ? 'cuota de IA agotada' : /401|403|API key/i.test(e) ? 'clave de IA no válida' : 'respuesta no válida'; const hs = ['Ahora', 'Después', 'Más tarde', 'Al final'], base = lugares.filter(x => x.abierto !== false).slice(0, 4);
       if (!base.length && !eventos.length) return res.status(200).json({ ok: false, why });
-      const pasos = (eventos.length ? eventos.slice(0, 1).map(x => ({ hora: '', titulo: x.titulo, lugar: x.lugar, motivo: x.fecha })) : []).concat(base.map((x, i) => ({ hora: hs[i], titulo: x.nombre, lugar: x.nombre, motivo: x.metros ? 'A ' + x.metros + ' m' : x.tipo }))).slice(0, 5);
+      const pasos = (eventos.length ? eventos.slice(0, 1).map(x => ({ hora: '', titulo: x.titulo, lugar: x.lugar, motivo: x.fecha })) : []).concat(base.map((x, i) => ({ hora: hs[i], titulo: x.nombre, lugar: x.nombre, motivo: (x.abierto === true ? 'Abierto ahora · ' : '') + (x.metros ? 'a ' + x.metros + ' m' : x.tipo) }))).slice(0, 5);
       return res.status(200).json({ ok: true, ia: false, why, plan: { titulo: 'Plan cerca de ti', resumen: 'La IA no ha respondido (' + why + '). Te dejo un plan básico con sitios reales cercanos.', pasos, consejos: ['Confirma horarios antes de salir.'] } }); }
     const names = new Set(lugares.map(x => x.nombre));
     p.pasos = p.pasos.slice(0, 6).map(s => ({ hora: T(s.hora, 8), titulo: T(s.titulo, 90), lugar: names.has(s.lugar) ? s.lugar : T(s.lugar, 80), motivo: T(s.motivo, 220) }));
@@ -647,7 +702,7 @@ Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"10:30","titulo":
 
 // ---- Áreas Digitales con IA: esquema de funciones y saneado ----
 let AGP = null;
-const AF = { info: [['desc', 't'], ['link', 'u']], promo: [['titulo', 't'], ['n', 'n']], reto: [['acc', 's', 'Solo pasar|Foto|Acertijo'], ['premio', 't']], voz: [['preg', 't'], ['fmt', 's', 'Caritas|Sí/No|Votación']], turno: [['modo', 's', 'Cola|Cita'], ['aforo', 'n']], muro: [['tema', 't'], ['mod', 's', 'Directo|Revisar']], ruleta: [['prem', 'l'], ['tir', 'n']], aviso: [['cats', 't'], ['mail', 'e']], plan: [['titulo', 't'], ['cuando', 'd']], vota: [['prop', 't'], ['ops', 'l']], acceso: [['modo', 's', 'Registro de visitas|Lista autorizada|Aforo máximo'], ['aforo', 'n']], sos: [['dest', 't'], ['tipo', 's', 'Seguridad vecinal|Emergencia sanitaria|Acoso o agresión']] };
+const AF = { info: [['desc', 't'], ['link', 'u']], promo: [['titulo', 't'], ['n', 'n']], reto: [['acc', 's', 'Solo pasar|Foto|Acertijo'], ['premio', 't']], voz: [['preg', 't'], ['fmt', 's', 'Caritas|Sí/No|Votación']], turno: [['modo', 's', 'Cola|Cita'], ['aforo', 'n']], muro: [['tema', 't'], ['mod', 's', 'Directo|Revisar']], ruleta: [['prem', 'l'], ['tir', 'n']], aviso: [['cats', 't'], ['mail', 'e']], plan: [['titulo', 't'], ['cuando', 'd']], vota: [['prop', 't'], ['ops', 'l']], acceso: [['modo', 's', 'Registro de visitas|Lista autorizada|Aforo máximo'], ['aforo', 'n']], check: [['modo', 's', 'Estoy aquí|Estoy esperando|Ha llegado|Está abierto|Hay cola']], ruta: [['paradas', 't']], sos: [['dest', 't'], ['tipo', 's', 'Seguridad vecinal|Emergencia sanitaria|Acoso o agresión']] };
 const AFL = { desc: 'Descripción', link: 'Enlace', titulo: 'Título', n: 'Nº de cupones', acc: 'Acción', premio: 'Premio', preg: 'Pregunta', fmt: 'Formato', modo: 'Modo', aforo: 'Aforo', tema: 'Tema', mod: 'Moderación', prem: 'Premios', tir: 'Tiradas', cats: 'Categorías', mail: 'Email', cuando: 'Fecha y hora', prop: 'Propuesta', ops: 'Opciones', dest: 'Contacto SOS', tipo: 'Tipo' };
 function cleanF(f) {
   const o = {}; if (!f || typeof f !== 'object') return o;
