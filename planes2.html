@@ -4,7 +4,7 @@
 <meta name="cv-ver" content="v94">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Planes cerca de ti: qué hacer hoy — CitizenVoice</title>
+<title>Planazo by CitizenVoice</title>
 <meta name="description" content="Qué pasa ahora cerca de ti: sitios activos, planes, áreas del barrio y rutas con Roi. Gratis y sin registro.">
 <link rel="canonical" href="https://www.citizenvoice.es/planes">
 <meta name="theme-color" content="#F7F5F0"><meta name="robots" content="noindex"><link rel="manifest" href="/manifest-planes.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" href="/favicon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CitizenVoice"><link rel="alternate" type="text/plain" href="/llms.txt" title="Guía para agentes IA"><link rel="alternate" type="application/json" href="/openapi.json" title="API abierta"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"CitizenVoice Planes","url":"https://www.citizenvoice.es/planes","applicationCategory":"LifestyleApplication","operatingSystem":"Web","description":"Planes, sitios, retos y áreas digitales cerca de ti. Usa ?ciudad=valencia&t=agenda|near|retos|ruta para abrir una ciudad.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
@@ -1298,7 +1298,6 @@ button, input, textarea, select {
 .fyt:hover{border-color:var(--ink)}
 .tagbar[hidden]{display:none}
 .nav-grid button{font-size:12px}
-.sheet-head .eyebrow,.hero-sub{display:none}
 .hero-title{white-space:nowrap}
 @media(min-width:980px){.tg-grid{display:none}.tagbar.open .tg-grid{display:flex}.tg-tog{display:inline-flex}.tg-cur{display:block}}
 #roiMsg{cursor:pointer}
@@ -1307,6 +1306,18 @@ button, input, textarea, select {
 .roi-bubble.ask #chatLog{display:block;max-height:34vh;overflow:auto}
 .roi-bubble.ask #chatForm{display:flex}
 .roi-bubble.ask #roiMsg,.roi-bubble.ask #roiAct{display:none}
+.tg-tog,.tg-cur{display:none!important}
+.tagbar .tg-grid{display:flex!important}
+.tg-grid,.chips2{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+.tg-grid>*,.chips2>*{flex:none;white-space:nowrap;font-size:12px}
+.fyt .t,.fyt .k{white-space:normal;overflow:visible;display:block;-webkit-line-clamp:unset}
+.fyt .t{font-size:13px;line-height:1.25}
+.fyt .k{font-size:10px}
+.live{animation:vivo 1.6s ease-in-out infinite}
+@keyframes vivo{50%{filter:drop-shadow(0 0 7px #1F7A4D) brightness(1.25)}}
+.sheet-head{position:relative}
+.max-btn{position:absolute;right:12px;top:12px;font:600 12px inherit;padding:6px 10px;border-radius:99px;border:1px solid currentColor;background:none;color:inherit;cursor:pointer}
+@media(min-width:980px){.max-btn{display:none}}
 </style>
 </head>
 <body>
@@ -1558,7 +1569,7 @@ function roiCue(){const v=visSites(),a=visAreas(),c=[];
 setInterval(()=>{if(!document.hidden&&!$('roiBubble').hidden&&!$('roiBubble').classList.contains('ask')&&!document.querySelector('.modal-backdrop'))roiCue()},18000);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=document.querySelector('.modal-backdrop');if(m)m.remove();else $('roiBubble').hidden=true}});
 /* ---------- hoja ---------- */
-function setSheet(st){sheetSt=st;const h=st==='peek'?206:st==='half'?Math.round(innerHeight*.5):Math.round(innerHeight*.84);document.documentElement.style.setProperty('--sheet-h',h+'px');$('roiStage').classList.toggle('compact',st!=='peek'&&innerWidth<980);if(map)setTimeout(()=>map.invalidateSize(),280)}
+function setSheet(st){sheetSt=st;const h=st==='max'?innerHeight-8:st==='peek'?206:st==='half'?Math.round(innerHeight*.5):Math.round(innerHeight*.84);document.documentElement.style.setProperty('--sheet-h',h+'px');$('roiStage').classList.toggle('compact',st!=='peek'&&innerWidth<980);if(map)setTimeout(()=>map.invalidateSize(),280)}
 setSheet('half');
 (()=>{const g=$('grab');let y0=0,h0=0,mv=false;g.addEventListener('pointerdown',e=>{y0=e.clientY;h0=$('sheet').getBoundingClientRect().height;mv=false;g.setPointerCapture(e.pointerId);$('sheet').style.transition='none'});
 g.addEventListener('pointermove',e=>{if(!g.hasPointerCapture(e.pointerId))return;const dy=y0-e.clientY;if(Math.abs(dy)>6)mv=true;document.documentElement.style.setProperty('--sheet-h',Math.round(Math.max(150,Math.min(innerHeight*.88,h0+dy)))+'px')});
@@ -1575,7 +1586,8 @@ const evEnd=e=>e.fin&&e.fin>e.ts?e.fin:e.ts;
 function whenSet(){const D=[];for(let i=0;i<14;i++)D.push(dayKey(Date.now()+i*864e5));if(S.when==='hoy')return new Set([D[0]]);if(S.when==='man')return new Set([D[1]]);if(S.when==='fin'){const f=D.filter(k=>{const g=new Date(k+'T12:00:00').getDay();return g===0||g===6}).slice(0,3);return new Set(f.length?f:[D[0]])}return null}
 function evOverlap(e,set){if(!set||!e.ts)return true;const a=dayKey(e.ts),b=dayKey(evEnd(e));for(const k of set)if(k>=a&&k<=b)return true;return false}
 function fineEv(e){if(S.fine.has('gra')&&e.gratis!==true)return false;const n=(String(e.ages||'').match(/\d+/g)||[]).map(Number);if(S.fine.has('fam')&&(e.fam===false||(n.length&&Math.min(...n)>12)))return false;if(S.fine.has('adu')&&e.fam!==false&&n.length&&Math.max(...n)<16)return false;if(S.fine.has('jov')&&!/joven|univers|concierto|musica|fiesta|deporte/.test(nrm(e.cat+' '+e.titulo+' '+e.ages)))return false;return true}
-function visEvs(){const ws=whenSet();return S.evs.filter(e=>(S.g==='all'||e.g===S.g)&&evOverlap(e,ws)&&fineEv(e))}
+function visEvs(){const ws=whenSet();return S.evs.filter(e=>(S.g==='all'||e.g===S.g)&&evOverlap(e,ws)&&fineEv(e)).sort((a,b)=>evRank(a)-evRank(b)||a.ts-b.ts)}
+function evRank(e){const d=new Date().setHours(0,0,0,0);return e.ts>=d&&e.ts<=Date.now()+7*864e5?0:e.ts&&e.ts<d&&evEnd(e)>=d?1:2}
 function visAreas(){return S.areas.filter(a=>(S.g==='all'||a.g===S.g)&&(!S.fine.has('gra')||true))}
 function visRetos(){return S.g==='all'||S.g==='ayu'?S.retos:[]}
 function ref(){return S.me||[S.lat,S.lng]}
@@ -1607,14 +1619,15 @@ function pinIcon(g,cls,label){return L.divIcon({className:'',html:'<div class="p
 function drawMap(){if(!map||!LS)return;const z=map.getZoom();LA.clearLayers();LS.clearLayers();LE.clearLayers();
  const stamped=RT.g().sitios||{};
  if(S.layers.areas)visAreas().forEach(a=>{if(z>=15){L.circle([a.la,a.lo],{radius:a.r||60,color:'#1F7A4D',weight:1.5,dashArray:'5 5',fillColor:'#1F7A4D',fillOpacity:.07,interactive:false}).addTo(LA)}
-  L.marker([a.la,a.lo],{icon:pinIcon('area','ar',z>=15?a.title:''),zIndexOffset:700}).addTo(LA).on('click',e=>{L.DomEvent.stopPropagation(e);openArea(a)})});
+  L.marker([a.la,a.lo],{icon:pinIcon(a.g,'ar live',z>=15?a.title:''),zIndexOffset:700}).addTo(LA).on('click',e=>{L.DomEvent.stopPropagation(e);openArea(a)})});
  if(S.layers.sites){const v=visSites(),lim=z>=16?150:z>=14?70:30;v.slice(0,lim).forEach(x=>{const fresh=stamped['s:'+x.id]&&Date.now()-stamped['s:'+x.id]<72e5;L.marker([x.la,x.lo],{icon:pinIcon(x.g,fresh?'fresh':'',z>=17?x.name:''),zIndexOffset:300}).addTo(LS).on('click',e=>{L.DomEvent.stopPropagation(e);openSite(x)})})}
  if(S.layers.planes)visEvs().filter(e=>e.la!=null).slice(0,40).forEach(e=>{L.marker([e.la,e.lo],{icon:pinIcon('cal','',z>=17?e.titulo:''),zIndexOffset:500}).addTo(LE).on('click',ev=>{L.DomEvent.stopPropagation(ev);openEv(e)})})}
 function initMap(){if(map||!window.L)return;map=L.map('map',{zoomControl:false,scrollWheelZoom:true,tap:true}).setView([S.lat||39.4699,S.lng||-0.3763],S.lat==null?6:15);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(map);LA=L.layerGroup().addTo(map);LS=L.layerGroup().addTo(map);LE=L.layerGroup().addTo(map);
  let zt=0;map.on('zoomend moveend',()=>{clearTimeout(zt);zt=setTimeout(drawMap,160)});
  map.on('click',e=>{if(S.pick){S.pick(e.latlng);return}if(tapMk)map.removeLayer(tapMk);tapMk=L.marker(e.latlng,{icon:L.divIcon({className:'',html:'<svg width="30" height="38" viewBox="0 0 30 38"><path d="M15 1C7 1 1 7 1 14.6 1 25 15 37 15 37s14-12 14-22.4C29 7 23 1 15 1Z" fill="#111512" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14.5" r="5" fill="#fff"/></svg>',iconSize:[30,38],iconAnchor:[15,38]}),interactive:false}).addTo(map);roiSay('Cargando lo que hay cerca de este punto…','piensa');loadZone(e.latlng.lat,e.latlng.lng,null,Math.max(map.getZoom(),15)).then(()=>{const v=visSites()[0];if(v)roiSay(`Aquí cerca: ${v.name} a ${fmtD(v.d)}.`,'habla','Ver',()=>openSite(v));else roiSay('Aquí no tengo sitios listados todavía. ¿Creamos un área?','escucha','Crear área',()=>openCreate())})});
  drawMap()}
-window.__initLeaflet=initMap;if(window.L)initMap();
+window.__initLeaflet=initMap;
+{const b=document.createElement('button');b.type='button';b.className='max-btn';b.textContent='Ver listado';b.onclick=e=>{e.stopPropagation();const m=sheetSt!=='max';setSheet(m?'max':'half');b.textContent=m?'Ver mapa':'Ver listado'};document.querySelector('.sheet-head').append(b)}if(window.L)initMap();
 function flyTo(la,lo,z){if(map)map.flyTo([la,lo],z||17,{duration:.7})}
 /* ---------- tarjetas ---------- */
 function mia(it){const a=MIA.get(),had=a.some(x=>x.id===it.id);if(had)MIA.save(a.filter(x=>x.id!==it.id));else{a.unshift(it);MIA.save(a);addPts(2)}return !had}
@@ -1635,9 +1648,9 @@ function empty(msg,btn,fn){const d=document.createElement('div');d.className='em
 function load0(){const d=document.createElement('div');d.innerHTML='<div class="sk"></div><div class="sk"></div>';return d}
 /* ---------- render ---------- */
 const TT={ahora:['Sitios cerca <span class="acc">ahora</span>','Planes <span class="acc">hoy</span>','<span class="acc">Áreas</span> activas','Quiero <span class="acc">ir</span>']};
-function hero(){const c=esc(S.city||'tu zona'),T={ahora:'Qué hay <span class="acc">cerca</span>',planes:'Planes <span class="acc">hoy</span>',areas:'<span class="acc">Reto</span> y gana',ruta:'Quiero <span class="acc">ir</span>'};
+function hero(){const c=esc(S.city||'tu zona'),T={ahora:'Qué hay <span class="acc">cerca</span>',planes:'Plan<span class="acc">azo</span>',areas:'<span class="acc">Reto</span> y gana',ruta:'Quiero <span class="acc">ir</span>'};
  const sub={ahora:S.loading&&!S.sites.length?'Buscando sitios reales cerca…':visSites().length+' sitios ordenados por distancia.',planes:visEvs().length+' planes de las agendas de tu zona.',areas:visAreas().length+' áreas activas y '+visRetos().length+' retos.',ruta:MIA.get().length+' guardados · sella para sumar XP.'};
- $('eyebrowTxt').textContent='En directo · '+(S.city||'Tu zona');$('heroTitle').innerHTML=T[S.tab];$('heroSub').textContent=sub[S.tab]}
+ $('eyebrowTxt').textContent=(S.tab==='planes'?'Planazo by CitizenVoice · ':'En directo · ')+(S.city||'Tu zona');$('heroTitle').innerHTML=T[S.tab];$('heroSub').textContent=sub[S.tab]}
 function cnt(){const set=(id,n)=>{const e=$(id);e.textContent=n>0?n:'';e.hidden=!(n>0)};set('c-ahora',visSites().length);set('c-planes',visEvs().length);set('c-areas',visAreas().length+visRetos().length);set('c-ruta',MIA.get().length)}
 function fyRender(box,arr,title){box.innerHTML='';if(!arr.length)return;box.insertAdjacentHTML('beforeend','<h3><span class="live-dot"></span>'+(title||'Para ti')+'</h3>');const g=document.createElement('div');g.className='fy';arr.slice(0,3).forEach(a=>{const b=document.createElement('button');b.type='button';b.className='fyt';b.innerHTML='<span class="ic">'+(IC[a.ic]||IC.pin)+'</span><span class="k">'+esc(a.kick)+'</span><span class="t">'+esc(a.title)+'</span>';b.onclick=a.open;g.append(b)});box.append(g)}
 function fyPick(){const t=S.tab,h=new Date().getHours(),meal=(h>=12&&h<16)||(h>=19&&h<23)||(h>=7&&h<11);let a=[];
@@ -1749,7 +1762,7 @@ $('leg').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.
 function ctx(){const d=new Date();return {perfil:'',ciudad:S.city,provincia:S.prov,lat:S.lat,lng:S.lng,fecha:d.toISOString().slice(0,10),dia:['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()],cuando:'hoy',edad:'Todas',precio:S.fine.has('gra')?'free':'all',tipo:S.g,zona:S.city,tiempo:'',lluvia:false,enRuta:MIA.get().map(x=>x.t),hora:d.toTimeString().slice(0,5),lugares:[...S.sites].sort((a,b)=>(a.d||0)-(b.d||0)).slice(0,60).map(x=>({nombre:x.name,tipo:(CATS[x.k]&&CATS[x.k].n)||GN[x.g],m:Math.round(x.d||0),interior:!!(CATS[x.k]&&CATS[x.k].inn),gratis:x.fee==='no'||GRAT.includes(x.k),horario:x.oh&&x.oh.length<60?x.oh:''})),eventos:S.evs.filter(e=>e.ts).slice(0,8).map(e=>({titulo:e.titulo,fecha:evWhen(e),lugar:e.lugar||''}))}}
 function localPlan(){const p=S.sites.slice(0,3);return {titulo:'Plan cerca de ti',resumen:'Plan básico con los sitios más cercanos.',pasos:p.map((x,i)=>({hora:['Ahora','Después','Al final'][i],titulo:x.name,lugar:x.name,motivo:fmtD(x.d)+' desde aquí'})),consejos:['Confirma horarios antes de salir.']}}
 $('chatForm').onsubmit=async e=>{e.preventDefault();const inp=$('chatInput'),t=inp.value.trim();if(!t)return;if(S.lat==null){roiSay('Primero elige una ubicación.','escucha');return}inp.value='';const log=$('chatLog');log.insertAdjacentHTML('beforeend','<div class="chat-msg u">'+esc(t)+'</div><div class="chat-msg r" id="typ">…</div>');log.scrollTop=log.scrollHeight;roiState('piensa');
- let p=null,why='',noia=false;try{const o={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg:t,ctx:ctx()})};let r=await fetch('/api/roi',o);if(!r.ok)r=await fetch('/api/public?plan=chat',o);if(r.ok){const j=await r.json();if(j&&j.ok&&j.plan&&Array.isArray(j.plan.pasos)&&j.plan.pasos.length){p=j.plan;if(j.ia===false){why=j.why||'';noia=true}}else why=(j&&j.why)||''}else why='http'+r.status}catch(x){why='red'}
+ let p=null,why='',noia=false;try{const o={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg:t,ctx:ctx()})};let r=await fetch('/api/public?plan=roi',o);if(!r.ok)r=await fetch('/api/public?plan=chat',o);if(r.ok){const j=await r.json();if(j&&j.ok&&j.plan&&Array.isArray(j.plan.pasos)&&j.plan.pasos.length){p=j.plan;if(j.ia===false){why=j.why||'';noia=true}}else why=(j&&j.why)||''}else why='http'+r.status}catch(x){why='red'}
  let ia=!!p&&!noia;if(!p)p=localPlan();const ty=$('typ');if(ty)ty.remove();
  log.insertAdjacentHTML('beforeend','<div class="chat-msg r"><b>'+esc(p.titulo||'Tu plan')+'</b><br>'+esc(p.resumen||'')+(p.pasos||[]).slice(0,6).map(s=>'<br>• '+esc((s.hora?s.hora+' · ':'')+s.titulo+(s.lugar&&s.lugar!==s.titulo?' ('+s.lugar+')':''))).join('')+(!ia?'<br><small>Roi IA no está disponible ahora'+(why?' ('+esc(why)+')':'')+'. Te enseño un plan básico.</small>':'')+'</div>');
  const b=document.createElement('div');b.className='btn-group g1';b.style.margin='6px 0';b.innerHTML='<button type="button" class="btn-u">Guardar en Quiero ir</button>';b.firstChild.onclick=()=>{const a=MIA.get();(p.pasos||[]).forEach(s=>{const x=S.sites.find(z=>z.name===s.lugar||z.name===s.titulo);if(x&&!a.some(y=>y.id===x.id))a.unshift(siteIt(x))});MIA.save(a);render();roiSay('Guardado en Quiero ir.','feliz')};log.append(b);log.scrollTop=log.scrollHeight;roiState('idle')};
