@@ -685,7 +685,9 @@ REGLAS: usa SOLO sitios de la lista "lugares" (campo "lugar" = nombre exacto) o 
 Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"14:00","titulo":"","lugar":"","motivo":""}],"consejos":[""]}`;
     const user = 'Petición: ' + msg + '\n\nlugares: ' + JSON.stringify(lugares) + '\neventos: ' + JSON.stringify(eventos);
     const okP = r => { const o = r && r.o && (r.o.plan || r.o); if (o && !Array.isArray(o.pasos) && Array.isArray(o.steps)) o.pasos = o.steps; if (o && Array.isArray(o.pasos) && o.pasos.length) { r.o = o; return r } return Promise.reject(new Error((r && r.err) || 'respuesta no válida (' + String(JSON.stringify(o || null)).slice(0, 60) + ')')) };
-    let ai; try { ai = await Promise.any([aiJson(sys, user, { t: 14000, max: 900, temp: 0.4 }).then(okP), orx(sys, user, 14000).then(okP)]); } catch (e) { const errs = (e && e.errors) || [e]; ai = { o: null, err: errs.map(x => String(x && x.message || x)).join(' | ').slice(0, 160) } }
+    let ai; const ers = [];
+    try { ai = await okP(await orx(sys, user, 15000)); } catch (e1) { ers.push('openrouter: ' + String(e1 && e1.message || e1).slice(0, 90));
+      try { ai = await okP(await aiJson(sys, user, { t: 12000, max: 900, temp: 0.4 })); } catch (e2) { ers.push('respaldo: ' + String(e2 && e2.message || e2).slice(0, 90)); ai = { o: null, err: ers.join(' | ') } } }
     const p = ai.o;
     if (!p || !Array.isArray(p.pasos)) { const e = ai.err || ''; const why = /sin clave/i.test(e) && !/openrouter/i.test(e) ? 'falta la clave de IA' : /tiempo agotado|abort|timeout/i.test(e) ? 'la IA tardó demasiado' : /429|quota/i.test(e) ? 'cuota de IA agotada' : /401|403|API key/i.test(e) ? 'clave de IA no válida' : 'respuesta no válida'; const hs = ['Ahora', 'Después', 'Más tarde', 'Al final'], base = lugares.filter(x => x.abierto !== false).slice(0, 4);
       if (!base.length && !eventos.length) return res.status(200).json({ ok: false, why });
