@@ -1,4 +1,3 @@
-import type { NextApiRequest, NextApiResponse } from "next";
 import { timingSafeEqual } from "crypto";
 import { put, list } from "@vercel/blob";
 
@@ -7,7 +6,7 @@ const SLUGS = [
   "torrevieja", "sagunto", "alzira", "denia", "cullera", "xativa",
 ];
 
-function tokenOk(req: NextApiRequest) {
+function tokenOk(req) {
   const esperado = process.env.PRECARGA_TOKEN || "";
   const recibido = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!esperado || recibido.length !== esperado.length) return false;
@@ -18,14 +17,14 @@ function hoyMadrid() {
   return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req, res) {
   if (req.method === "GET") {
     const ciudad = String(req.query.ciudad || "");
     if (!SLUGS.includes(ciudad)) return res.status(200).json({ ok: false });
     const fecha = hoyMadrid();
     const { blobs } = await list({ prefix: `precarga/${fecha}-${ciudad}.json`, limit: 1 });
     if (!blobs.length) return res.status(200).json({ ok: false, fecha, ciudad });
-    const r = await fetch(blobs[0].url, { cache: "no-store" } as any);
+    const r = await fetch(blobs[0].url, { cache: "no-store" });
     if (!r.ok) return res.status(200).json({ ok: false, fecha, ciudad });
     const precarga = await r.json();
     return res.status(200).json({ ok: true, fecha, ciudad, precarga });
