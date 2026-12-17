@@ -1325,6 +1325,20 @@ button, input, textarea, select {
 .my-av svg{width:22px;height:22px}
 .my-av small{font-size:9px;font-weight:800;max-width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .op{font-weight:800}.op.y{color:var(--accent)}.op.n{color:#9b2c2c}
+
+/* Para ti 3+3+3: tarjetas con foto predefinida por hueco */
+.fy{align-items:stretch}
+.fyt{padding:0;overflow:hidden;min-height:0}
+.fyt .ph{position:relative;height:96px;flex:none}
+.fyt .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.fyt .chip{position:absolute;left:8px;top:8px;background:var(--ink);color:#fff;border-radius:999px;padding:5px 9px;font-size:10.5px;font-weight:900;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fyt .bd{padding:10px 11px 12px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.fyt .t{font-size:14px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:32px}
+.fyt .m{font-size:11.5px;color:var(--mut);font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fyt .st{display:flex;gap:5px;margin-top:2px}
+.fyt .st i{width:24px;height:24px;border-radius:50%;border:2px dashed #b9beb8;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:950;color:var(--mut);background:var(--bg)}
+.fyt .st i.ok{border-style:solid;border-color:var(--accent);background:#E7F3EC;color:var(--accent)}
+@media(max-width:560px){.fy{grid-template-columns:repeat(3,1fr);gap:7px}.fyt .ph{height:74px}.fyt .bd{padding:8px}.fyt .t{font-size:12.5px;min-height:29px}.fyt .m{font-size:10.5px}}
 </style>
 </head>
 <body>
@@ -1683,13 +1697,57 @@ function hero(){livePillUp();const c=esc(S.city||'tu zona'),T={ahora:'Qué hay <
  const sub={ahora:S.loading&&!S.sites.length?'Buscando sitios reales cerca…':visSites().length+' sitios ordenados por distancia.',planes:visEvs().length+' planes de las agendas de tu zona.',areas:visAreas().length+' áreas activas y '+visRetos().length+' retos.',ruta:MIA.get().length+' guardados · sella para sumar XP.'};
  $('eyebrowTxt').textContent='En directo · '+(S.city||'Tu zona');$('heroTitle').innerHTML=T[S.tab];$('heroSub').textContent=sub[S.tab]}
 function cnt(){const set=(id,n)=>{const e=$(id);e.textContent=n>0?n:'';e.hidden=!(n>0)};set('c-ahora',visSites().length);set('c-planes',visEvs().length);set('c-areas',visAreas().length+visRetos().length);set('c-ruta',MIA.get().length)}
-function fyRender(box,arr,title){box.innerHTML='';if(!arr.length)return;box.insertAdjacentHTML('beforeend','<h3><span class="live-dot"></span>'+(title||'Para ti')+'</h3>');const g=document.createElement('div');g.className='fy';arr.slice(0,3).forEach(a=>{const b=document.createElement('button');b.type='button';b.className='fyt';b.innerHTML='<span class="ic">'+(IC[a.ic]||IC.pin)+'</span><span class="k">'+esc(a.kick)+'</span><span class="t">'+esc(a.title)+'</span>';b.onclick=a.open;g.append(b)});box.append(g)}
-function fyPick(){const t=S.tab,h=new Date().getHours(),meal=(h>=12&&h<16)||(h>=19&&h<23)||(h>=7&&h<11);let a=[];
- if(t==='ahora'){const sc=[];visAreas().slice(0,4).forEach(x=>sc.push([(x.d||0)-400,{id:'a|'+x.id,ic:'area',kick:'Área activa'+(x.d!=null?' · '+fmtD(x.d):''),title:x.title,open:()=>openArea(x)}]));const seen={};visSites().slice(0,60).forEach(x=>sc.push([(x.d||0)+(openNow(x.oh)===false?3000:0)-(meal&&x.g==='gas'?250:0)+(seen[x.g]?0:0),{id:x.id,ic:x.g,kick:(KN[x.k]||(CATS[x.k]&&CATS[x.k].n)||GN[x.g])+' · '+fmtD(x.d),title:x.name,open:()=>openSite(x)}]));sc.sort((p,q)=>p[0]-q[0]);const g={};sc.forEach(z=>{const k=z[1].ic;if(a.length<3&&(g[k]||0)<1){g[k]=1;a.push(z[1])}});sc.forEach(z=>{if(a.length<3&&!a.includes(z[1]))a.push(z[1])})}
- else if(t==='planes'){visEvs().slice(0,3).forEach(e=>a.push({id:e.id,ic:e.g==='oci'?'oci':'cal',kick:evWhen(e),title:e.titulo,open:()=>openEv(e)}))}
- else if(t==='areas'){visRetos().forEach(R=>a.push({id:'r|'+R.id,ic:'flag',kick:'Reto',title:R.titulo,open:()=>openReto(R)}));visAreas().forEach(x=>a.push({id:'a|'+x.id,ic:'area',kick:'Área'+(x.d!=null?' · '+fmtD(x.d):''),title:x.title,open:()=>openArea(x)}));a=a.slice(0,3)}
- else if(t==='ruta'){const dn=RT.g().sitios||{};MIA.get().filter(x=>!dn['s:'+x.id]).slice(0,3).forEach(it=>a.push({id:it.id,ic:it.g||'pin',kick:it.ts?evWhen(it):'Por hacer',title:it.t,open:()=>{if(it.la!=null){flyTo(it.la,it.lo,17);setSheet('peek')}}}));if(!a.length)visSites().slice(0,3).forEach(x=>a.push({id:x.id,ic:x.g,kick:'Sugerido · '+fmtD(x.d),title:x.name,open:()=>openSite(x)}))}
+/* ===== Para ti 3+3+3: huecos fijos, contenido vivo =====
+   Cerca: Comer ahora · Aire libre/deporte · Ciudad
+   Planes: Tranquilo · Visita · Cultural
+   Retos: Ruta de caminar · Ruta gastronómica · Descubre tu ciudad
+   Fotos predefinidas locales en fotos/ (una por hueco). */
+const FY_PH={comer:'fotos/comer.jpg',aire:'fotos/aire-libre.webp',ciudad:'fotos/ciudad.jpg',tranquilo:'fotos/tranquilo.jpg',visita:'fotos/visita.jpg',cultural:'fotos/cultural.jpg',caminar:'fotos/caminar.jpg',gastro:'fotos/gastronomica.jpg',descubre:'fotos/descubre.webp'};
+function fyRender(box,arr,title){box.innerHTML='';if(!arr.length)return;box.insertAdjacentHTML('beforeend','<h3><span class="live-dot"></span>'+(title||'Para ti')+'</h3>');const g=document.createElement('div');g.className='fy';arr.slice(0,3).forEach(a=>{const b=document.createElement('button');b.type='button';b.className='fyt';b.innerHTML='<span class="ph"><img src="'+esc(a.ph||FY_PH.ciudad)+'" alt="" loading="lazy"><span class="chip">'+esc(a.kick)+'</span></span><span class="bd"><span class="t">'+esc(a.title)+'</span>'+(a.meta?'<span class="m">'+esc(a.meta)+'</span>':'')+(a.stamps?'<span class="st">'+a.stamps.map((s,i)=>'<i class="'+(s?'ok':'')+'">'+(s?'✓':(i+1))+'</i>').join('')+'</span>':'')+'</span>';b.onclick=a.open;g.append(b)});box.append(g)}
+function fyPick(){const t=S.tab,h=new Date().getHours();let a=[];
+ const used=new Set(),take=x=>{if(!x||used.has(x.id))return null;used.add(x.id);return x};
+ const siteMeta=x=>[(KN[x.k]||(CATS[x.k]&&CATS[x.k].n)||GN[x.g]),x.d!=null?fmtD(x.d):'',opTxt(x)].filter(Boolean).join(' · ');
+ const siteCard=(x,kick,ph)=>({id:x.id,ic:x.g,kick,ph,title:x.name,meta:siteMeta(x),open:()=>openSite(x)});
+ if(t==='ahora'){
+  const sites=visSites(),open=x=>openNow(x.oh)!==false;
+  const meal=h<12?'Para esmorzar':h<17?'Para comer ahora':h<20?'Para merendar':'Para cenar ahora';
+  const comer=take(sites.find(x=>x.g==='gas'&&open(x))||sites.find(x=>x.g==='gas'));
+  const aire=take(sites.find(x=>['park','play','dep','pool'].includes(x.k)&&open(x))||sites.find(x=>x.g==='oci'));
+  const ciudadSite=sites.find(x=>(x.g==='ayu'||x.g==='cul')&&open(x))||sites.find(x=>x.g==='ayu'||x.g==='cul');
+  const ciudadArea=visAreas().find(x=>x.g==='ayu'||x.g==='cul')||visAreas()[0];
+  if(comer)a.push(siteCard(comer,meal,FY_PH.comer));
+  if(aire)a.push(siteCard(aire,'Aire libre y deporte',FY_PH.aire));
+  if(ciudadSite&&take(ciudadSite))a.push(siteCard(ciudadSite,'Pasa en tu ciudad',FY_PH.ciudad));
+  else if(ciudadArea)a.push({id:'a|'+ciudadArea.id,ic:ciudadArea.g||'area',kick:'Pasa en tu ciudad',ph:FY_PH.ciudad,title:ciudadArea.title,meta:[ciudadArea.tag,ciudadArea.d!=null?fmtD(ciudadArea.d):''].filter(Boolean).join(' · '),open:()=>openArea(ciudadArea)});
+  sites.forEach(x=>{if(a.length<3&&take(x))a.push(siteCard(x,GN[x.g]||'Cerca',FY_PH.ciudad))});
+ }
+ else if(t==='planes'){
+  const evs=visEvs().filter(e=>!/vivienda|ayuda de alquiler|alquiler para j/i.test(e.titulo));
+  const evCard=(e,kick,ph)=>({id:e.id,ic:e.g==='oci'?'oci':'cal',kick,ph,title:e.titulo,meta:[evWhen(e),e.lugar,e.gratis===true?'Gratis':''].filter(Boolean).join(' · '),open:()=>openEv(e)});
+  const tranquilo=take(evs.find(e=>/paseo|parque|caf|tranquil|famil|cuentacuentos|taller/i.test(nrm(e.titulo+' '+e.cat)))||evs.find(e=>e.g==='oci'));
+  const visita=take(evs.find(e=>/visita|guiada|ruta|tour|mercado|plaza|navidad|feria/i.test(nrm(e.titulo+' '+e.cat))));
+  const cultural=take(evs.find(e=>e.g==='cul')||evs.find(e=>/museo|exposic|teatro|concierto|musica|cultura/i.test(nrm(e.titulo+' '+e.cat))));
+  if(tranquilo)a.push(evCard(tranquilo,'Plan tranquilo',FY_PH.tranquilo));
+  if(visita)a.push(evCard(visita,'Plan de visita',FY_PH.visita));
+  if(cultural)a.push(evCard(cultural,'Plan cultural',FY_PH.cultural));
+  evs.forEach(e=>{if(a.length<3&&take(e))a.push(evCard(e,'Plan para ti',FY_PH.visita))});
+ }
+ else if(t==='areas'){
+  const retos=visRetos(),sites=visSites();
+  const dyn=(id,titulo,q,stops)=>stops.length>=3?{id,titulo,org:'Planazo',q,stops:stops.slice(0,3).map(x=>({id:x.id,n:x.name,la:x.la,lo:x.lo}))}:null;
+  const byKw=(re)=>retos.find(R=>re.test(nrm(R.titulo+' '+(R.q||''))));
+  const slots=[
+   ['Ruta de caminar',FY_PH.caminar,byKw(/camin|paseo|parque|rio|deporte|sendero/)||dyn('dyn-caminar','Ruta de caminar','Tres paradas al aire libre cerca de ti. Sella con Check en cada una.',sites.filter(x=>['park','play','dep','pool'].includes(x.k)||x.g==='oci'))],
+   ['Ruta gastronómica',FY_PH.gastro,byKw(/gastro|mercado|tapa|comer|esmorzar|bar/)||dyn('dyn-gastro','Ruta gastronómica','Mercado, bar y algo dulce: tres sellos de sabor.',sites.filter(x=>x.g==='gas'||x.g==='com'))],
+   ['Descubre tu ciudad',FY_PH.descubre,byKw(/descubre|ciudad|cultura|casco|barrio/)||dyn('dyn-descubre','Descubre tu ciudad','Ayuntamiento, cultura y comercio en tres checks.',sites.filter(x=>x.g==='ayu'||x.g==='cul'||x.g==='com'))]
+  ];
+  slots.forEach(([kick,ph,R])=>{if(!R)return;const o=RT.g()[R.id]||{},stamps=R.stops.slice(0,3).map(s=>!!o[s.id]),n=stamps.filter(Boolean).length;
+   a.push({id:'r|'+R.id,ic:'flag',kick,ph,title:R.titulo,meta:n+' de 3 sellos · '+(n===3?'completada':n?'sigue donde ibas':'empieza hoy'),stamps,open:()=>openReto(R)})});
+  visAreas().forEach(x=>{if(a.length<3)a.push({id:'a|'+x.id,ic:x.g||'area',kick:'Área activa',ph:FY_PH.ciudad,title:x.title,meta:[x.tag,x.d!=null?fmtD(x.d):''].filter(Boolean).join(' · '),open:()=>openArea(x)})});
+ }
+ else if(t==='ruta'){const dn=RT.g().sitios||{};MIA.get().filter(x=>!dn['s:'+x.id]).slice(0,3).forEach(it=>a.push({id:it.id,ic:it.g||'pin',kick:it.ts?evWhen(it):'Por hacer',ph:FY_PH.descubre,title:it.t,meta:it.sub||'',open:()=>{if(it.la!=null){flyTo(it.la,it.lo,17);setSheet('peek')}}}));if(!a.length)visSites().slice(0,3).forEach(x=>a.push(siteCard(x,'Sugerido',FY_PH.ciudad)))}
  return a}
+
 function tagsRender(){const all=S.sites,cn=g=>all.filter(x=>x.g===g).length+S.areas.filter(a=>a.g===g).length+S.evs.filter(e=>e.g===g).length;
  let h='<button type="button" class="tg '+(S.g==='all'?'on':'')+'" data-g="all">'+IC.all+'Todo</button>';
  GR.forEach(g=>{const n=cn(g[0]);if(!n&&S.g!==g[0])return;h+='<button type="button" class="tg '+(S.g===g[0]?'on':'')+'" data-g="'+g[0]+'">'+IC[g[0]]+g[1]+' <b>'+n+'</b></button>'});
