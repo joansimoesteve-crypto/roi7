@@ -1384,6 +1384,28 @@ button, input, textarea, select {
 .me-pin{width:46px;height:46px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);box-shadow:var(--shadow-md);display:grid;place-items:center;overflow:hidden;cursor:pointer}
 .me-pin svg{width:40px;height:40px}
 .me-lb{display:block;margin-top:2px;background:var(--ink);color:#fff;border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:900;text-align:center;white-space:nowrap}
+
+/* ===== v4: Todo arriba a la derecha + precarga + gente ===== */
+.sheet-head{position:relative;padding-right:118px}
+.tagbar{position:absolute!important;right:0;top:2px;z-index:670;background:transparent;padding:0;margin:0}
+.tg-top{display:flex;justify-content:flex-end}
+.tg-cur{display:none!important}
+.tg-tog{display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 14px;border-radius:999px;background:var(--ink);color:#fff;border:1px solid var(--ink);font-weight:900;font-size:13px;box-shadow:var(--shadow-md);cursor:pointer}
+.tg-tog svg{width:16px;height:16px}
+.tg-grid,.tagbar.open .tg-grid{display:none!important}
+.tagbar.open .tg-grid{display:flex!important;flex-direction:column;align-items:flex-end;gap:8px;overflow:visible;margin-top:8px;padding:0;position:absolute;right:0;top:48px}
+.tagbar .tg{width:auto;height:44px;border-radius:999px;background:#fff;box-shadow:var(--shadow-md);padding:0 14px;font-size:12.5px;white-space:nowrap}
+.tagbar .tg.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tagbar .tg.on b{color:#fff}
+.tg-sep{display:none}
+body.list-full .tagbar{display:block}
+.me-pin{animation:mePulse 2s infinite}
+@keyframes mePulse{0%{box-shadow:0 0 0 0 rgba(31,122,77,.45)}70%{box-shadow:0 0 0 16px rgba(31,122,77,0)}100%{box-shadow:0 0 0 0 rgba(31,122,77,0)}}
+.people-log{max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.people-msg{background:var(--bg,#F7F5F0);border:1px solid var(--line);border-radius:16px;padding:9px 12px;font-size:14px}
+.people-msg b{display:block;font-size:12px;color:var(--muted,#6B736D)}
+.people-msg.yo{background:#111512;color:#fff;align-self:flex-end}
+.people-msg.yo b{color:#cfd8d1}
 </style>
 </head>
 <body>
@@ -1615,7 +1637,7 @@ const FEEL=['Enfado','Decepción','Indiferencia','Bienestar','Entusiasmo'];
 const MIA={get(){return jp('roi_mia',[])},save(a){ls.set('roi_mia',JSON.stringify(a.slice(0,60)))},has(id){return this.get().some(x=>x.id===id)}};
 const RT={g(){return jp('roi_rt',{})},s(o){ls.set('roi_rt',JSON.stringify(o))}};
 const pts=()=>parseInt(ls.get('roi_pts'),10)||0;
-const S={lat:null,lng:null,me:null,city:'',prov:'',tab:'ahora',g:'all',fine:new Set(),when:'all',sites:[],evs:[],areas:[],retos:[],layers:{areas:1,sites:1,planes:1},you:jp('cv_you_v94',{name:ls.get('roi_nick')||'Tú',mood:'Explorando'}),seq:0,roiIdx:0,inst:null,loading:false};
+const S={lat:null,lng:null,me:null,city:'',prov:'',tab:'ahora',g:'all',fine:new Set(),when:'all',sites:[],evs:[],areas:[],retos:[],layers:{areas:1,sites:1,planes:1},pre:null,preSlug:'',you:jp('cv_you_v94',{name:ls.get('roi_nick')||'Tú',mood:'Explorando'}),seq:0,roiIdx:0,inst:null,loading:false};
 let map=null,LA=null,LS=null,LE=null,tapMk=null,meMk=null,roiT=null,sheetSt='half',selRing=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.inst=e});
 /* ---------- XP ---------- */
@@ -1692,7 +1714,7 @@ function areaNorm(c,src){const fk=c.f?(Array.isArray(c.f)?c.f:Object.keys(c.f)):
 /* ---------- carga ---------- */
 let paintT=0;function paintSoon(){clearTimeout(paintT);paintT=setTimeout(()=>render(),120)}
 function jf(u,ms){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||12000);return fetch(u,{signal:ac.signal}).then(r=>{clearTimeout(t);if(!r.ok)throw 0;return r.json()}).catch(e=>{clearTimeout(t);return null})}
-async function loadZone(la,lo,label,zoom){const my=++S.seq;S.lat=la;S.lng=lo;S.sites=[];S.evs=[];S.areas=[];S.retos=[];S._ev=null;S._web=null;S.loading=true;if(label!==undefined&&label!==null){S.city=label;$('cityTag').hidden=false;$('cityTagTxt').textContent=label}
+async function loadZone(la,lo,label,zoom){const my=++S.seq;S.lat=la;S.lng=lo;S.sites=[];S.evs=[];S.areas=[];S.retos=[];S.pre=null;S.preSlug='';loadPre(la,lo,label,my);S._ev=null;S._web=null;S.loading=true;if(label!==undefined&&label!==null){S.city=label;$('cityTag').hidden=false;$('cityTagTxt').textContent=label}
  if(map)map.flyTo([la,lo],zoom||15,{duration:.8});render();
  const city=(async()=>{if(label)return;const j=await jf('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=es&lat='+la+'&lon='+lo,8000);if(my!==S.seq||!j)return;const a=j.address||{},nm=a.city||a.town||a.village||a.municipality||j.name;if(nm){S.city=nm;S.prov=a.province||a.state||'';$('cityTag').hidden=false;$('cityTagTxt').textContent=nm}})();
  const near=(async()=>{for(const [r,n] of [[300,30],[1000,90]]){const j=await jf('/api/search?near=1&lat='+la.toFixed(4)+'&lng='+lo.toFixed(4)+'&r='+r+'&lim='+n,9000);if(my!==S.seq)return;const d=j||await jf('https://overpass-api.de/api/interpreter?data='+encodeURIComponent('[out:json][timeout:8];nwr(around:'+r+','+la+','+lo+')[amenity~"^(restaurant|cafe|bar|pharmacy|library|theatre|cinema|marketplace)$"][name];out center '+n+';'),9000);if(my!==S.seq)return;if(d&&d.elements)mezcla(d.elements.map(e=>({la:e.lat!=null?e.lat:e.center&&e.center.lat,lo:e.lon!=null?e.lon:e.center&&e.center.lon,t:e.tags||{}})));if(!j)break}})();
@@ -1782,7 +1804,58 @@ function fyRender(box,arr,title){box.innerHTML='';if(!arr.length)return;box.inse
     if(on)roiSay(a.reto?'Reto guardado en Quiero ir. Cuando quieras, Iniciar reto y te pinto los checks en el mapa.':'Guardado en Quiero ir.','feliz','Ver Quiero ir',()=>go('ruta'))}
    else a.open()};
   g.append(el)});box.append(g)}
-function fyPick(){const t=S.tab,h=new Date().getHours();let a=[];
+
+/* ===== Precarga diaria de Muse (puerta /api/public?plan=precarga) ===== */
+const PRE_CITIES=[['valencia',39.4699,-0.3763],['gandia',38.966,-0.183],['alicante',38.345,-0.481],['castello',39.986,-0.051],['elche',38.269,-0.712],['benidorm',38.541,-0.122],['torrevieja',37.978,-0.683],['sagunto',39.68,-0.278],['alzira',39.151,-0.433],['denia',38.84,0.105],['cullera',39.163,-0.254],['xativa',38.988,-0.52]];
+const PRE_G={comer:'gas',aire:'oci',ciudad:'ayu',tranquilo:'oci',visita:'cul',cultural:'cul',caminar:'oci',gastro:'gas',descubre:'cul'};
+const PRE_KICK={comer:'Para comer',aire:'Aire libre y deporte',ciudad:'Pasa en tu ciudad',tranquilo:'Plan tranquilo',visita:'Plan de visita',cultural:'Plan cultural',caminar:'Ruta de caminar',gastro:'Ruta gastronómica',descubre:'Descubre tu ciudad'};
+function preSlugFor(la,lo,label){const n=nrm(label||S.city||'').replace(/[^a-z]/g,'');
+ const byName=PRE_CITIES.find(c=>n.startsWith(c[0])||c[0].startsWith(n)&&n.length>3);if(byName)return byName[0];
+ let best=null,bd=1e9;PRE_CITIES.forEach(c=>{const d=km(la,lo,c[1],c[2]);if(d<bd){bd=d;best=c[0]}});return bd<=30?best:''}
+async function loadPre(la,lo,label,my){const slug=preSlugFor(la,lo,label);if(!slug)return;
+ const j=await jf('/api/public?plan=precarga&ciudad='+slug,12000);
+ if(my!==undefined&&my!==S.seq)return;
+ if(j&&j.ok&&j.precarga){S.pre=j.precarga;S.preSlug=slug;paintSoon()}}
+function preItems(){if(!S.pre)return[];const P=S.pre,out=[];
+ const add=(x,tab)=>{if(!x||!x.titulo)return;const g=PRE_G[x.hueco]||'cul';
+  out.push({id:'pre|'+slug(x.titulo),tab,hueco:x.hueco,g,titulo:x.titulo,que_es:x.que_es||'',hora:x.hora||'',lugar:x.lugar||'',la:x.lat!=null?+x.lat:null,lo:x.lng!=null?+x.lng:null,gratis:x.gratis,familia:x.familia,foto:x.foto,fuente:x.fuente_url||'',motivo:x.motivo||'',paradas:x.paradas||null,d:distTo(x.lat,x.lng)})};
+ (P.cerca||[]).forEach(x=>add(x,'ahora'));(P.planes||[]).forEach(x=>add(x,'planes'));
+ (P.planes_dia||[]).forEach(x=>add(x,'planes'));(P.candidatos||[]).forEach(x=>add(x,['comer','aire','ciudad'].includes(x.hueco)?'ahora':'planes'));
+ (P.retos||[]).forEach(x=>add(x,'areas'));
+ const seen=new Set();return out.filter(x=>{if(seen.has(x.id+x.tab))return false;seen.add(x.id+x.tab);return true})
+  .filter(x=>(S.g==='all'||x.g===S.g)&&(!S.fine.has('gra')||x.gratis===true)&&(!S.fine.has('fam')||x.familia!==false))
+  .sort((a,b)=>(a.d==null?1e9:a.d)-(b.d==null?1e9:b.d))}
+function preReto(x){const stops=(x.paradas||[]).map((s,i)=>({id:'pre-'+slug(x.titulo)+'-'+i,n:s.nombre||s.n||('Parada '+(i+1)),la:+s.lat,lo:+s.lng})).filter(s=>isFinite(s.la));
+ return stops.length?{id:'pre-'+slug(x.titulo),titulo:x.titulo,org:'Planazo · precarga de hoy',q:x.motivo||'Tres paradas, tres checks.',stops}:null}
+function openPre(x){const R=x.tab==='areas'?preReto(x):null;
+ const it={id:x.id,t:x.titulo,sub:x.lugar||PRE_KICK[x.hueco]||'',la:x.la,lo:x.lo,g:x.g,web:x.fuente};
+ const m=modal(head(x.titulo,[PRE_KICK[x.hueco],x.hora,x.lugar].filter(Boolean).join(' · '))
+  +(x.que_es?'<p class="hero-sub" style="margin:0 0 8px">'+esc(x.que_es)+'</p>':'')
+  +(x.motivo?'<p class="hero-sub" style="margin:0 0 12px">'+esc(x.motivo)+'</p>':'')
+  +(R?'<div class="grp">Paradas</div>'+R.stops.map((s,i)=>'<div class="people-msg"><b>Check '+(i+1)+'</b>'+esc(s.n)+'</div>').join(''):'')
+  +'<div class="btn-group g2"><button type="button" class="btn-u primary" id="pq2"><span class="ac-dot"></span>'+(R?(MIA.has('r|'+R.id)?'Iniciar reto':'Quiero ir'):(MIA.has(it.id)?'✓ Quiero ir':'Quiero ir'))+'</button>'
+  +'<button type="button" class="btn-u" id="psh2">Compartir</button></div>'
+  +'<div class="btn-group g2" style="margin-top:8px"><button type="button" class="btn-u" id="pdir">Cómo llegar</button>'
+  +(x.fuente?'<button type="button" class="btn-u" id="psrc">Ver fuente</button>':'<button type="button" class="btn-u" id="pv2">Valorar</button>')+'</div>');
+ m.querySelector('#pq2').onclick=()=>{if(R){if(MIA.has('r|'+R.id)){m.remove();startReto(R)}else{mia({id:'r|'+R.id,t:R.titulo,sub:'Reto',la:R.stops[0].la,lo:R.stops[0].lo,g:'ayu'});cnt();m.querySelector('#pq2').textContent='Iniciar reto';roiSay('Reto guardado. Dale a Iniciar reto y te pinto los checks.','feliz')}}else{const on=mia(it);cnt();m.querySelector('#pq2').textContent=on?'✓ Quiero ir':'Quiero ir';if(on)roiSay('Guardado en Quiero ir.','feliz','Ver Quiero ir',()=>go('ruta'))}};
+ m.querySelector('#psh2').onclick=()=>shareIt(x.titulo,(PRE_KICK[x.hueco]||'')+' · '+x.titulo,x.la,x.lo,x.tab);
+ m.querySelector('#pdir').onclick=()=>window.open(dirUrl(x.la,x.lo,x.lugar||x.titulo),'_blank','noopener');
+ const ps=m.querySelector('#psrc');if(ps)ps.onclick=()=>window.open(x.fuente,'_blank','noopener');
+ const pv=m.querySelector('#pv2');if(pv)pv.onclick=()=>{m.remove();openVote({id:x.id,name:x.titulo,la:x.la,lo:x.lo})}}
+function preCard(x){const R=x.tab==='areas'?preReto(x):null;
+ const meta=[x.hora,x.lugar,x.d!=null?fmtD(x.d):'',x.gratis===true?'Gratis':''].filter(Boolean).join(' · ');
+ if(R){const o=RT.g()[R.id]||{},stamps=R.stops.slice(0,3).map(s=>!!o[s.id]);
+  return {id:'r|'+R.id,ic:'flag',kick:PRE_KICK[x.hueco]||'Reto',ph:FY_PH[x.hueco]||FY_PH.descubre,title:x.titulo,meta:stamps.filter(Boolean).length+' de 3 sellos · '+(x.motivo||''),stamps,reto:R,it:{id:'r|'+R.id,t:R.titulo,sub:'Reto',la:R.stops[0].la,lo:R.stops[0].lo,g:'ayu'},la:R.stops[0].la,lo:R.stops[0].lo,open:()=>openPre(x)}}
+ return {id:x.id,ic:x.g,kick:PRE_KICK[x.hueco]||'Para ti',ph:FY_PH[x.hueco]||FY_PH.ciudad,title:x.titulo,meta,it:{id:x.id,t:x.titulo,sub:x.lugar,la:x.la,lo:x.lo,g:x.g,web:x.fuente},la:x.la,lo:x.lo,open:()=>openPre(x)}}
+function fyPre(){const t=S.tab;if(t==='ruta'||!S.pre)return null;
+ const items=preItems().filter(x=>x.tab===t);if(!items.length)return null;
+ const slots=t==='ahora'?['comer','aire','ciudad']:t==='planes'?['tranquilo','visita','cultural']:['caminar','gastro','descubre'];
+ const out=[],used=new Set();
+ slots.forEach(s=>{const x=items.find(y=>y.hueco===s&&!used.has(y.id));if(x){used.add(x.id);out.push(preCard(x))}});
+ items.forEach(x=>{if(out.length<3&&!used.has(x.id)){used.add(x.id);out.push(preCard(x))}});
+ return out.length?out:null}
+
+function fyPick(){const _pre=fyPre();if(_pre&&(_pre.length===3||S.g!=='all'||S.fine.size))return _pre;const t=S.tab,h=new Date().getHours();let a=[];
  const used=new Set(),take=x=>{if(!x||used.has(x.id))return null;used.add(x.id);return x};
  const siteMeta=x=>[(KN[x.k]||(CATS[x.k]&&CATS[x.k].n)||GN[x.g]),x.d!=null?fmtD(x.d):'',opTxt(x)].filter(Boolean).join(' · ');
  const siteCard=(x,kick,ph)=>({id:x.id,ic:x.g,kick,ph,title:x.name,meta:siteMeta(x),it:siteIt(x),la:x.la,lo:x.lo,open:()=>openSite(x)});
@@ -1832,22 +1905,33 @@ function tagsRender(){const all=S.sites,cn=g=>all.filter(x=>x.g===g).length+S.ar
  let h='<button type="button" class="tg '+(S.g==='all'?'on':'')+'" data-g="all">'+IC.all+'Todo</button>';
  GR.forEach(g=>{const n=cn(g[0]);if(!n&&S.g!==g[0])return;h+='<button type="button" class="tg '+(S.g===g[0]?'on':'')+'" data-g="'+g[0]+'">'+IC[g[0]]+g[1]+' <b>'+n+'</b></button>'});
  h+='<span class="tg-sep"></span>'+[['abi','Abierto'],['fam','Familia'],['jov','Jóvenes'],['adu','Adultos'],['gra','Gratis']].map(f=>'<button type="button" class="tg fine '+(S.fine.has(f[0])?'on':'')+'" data-f="'+f[0]+'">'+f[1]+'</button>').join('');
- $('tgGrid').innerHTML=h;$('tgCur').textContent=(S.g==='all'?'Todo':GN[S.g])+(S.fine.size?' · '+[...S.fine].map(k=>({abi:'Abierto',fam:'Familia',jov:'Jóvenes',adu:'Adultos',gra:'Gratis'})[k]).join(', '):'');
+ $('tgGrid').innerHTML=h;{const _l=$('tgLbl');if(_l)_l.textContent=(S.g==='all'?'Todo':GN[S.g])+(S.fine.size?' · '+S.fine.size:'')}$('tgCur').textContent=(S.g==='all'?'Todo':GN[S.g])+(S.fine.size?' · '+[...S.fine].map(k=>({abi:'Abierto',fam:'Familia',jov:'Jóvenes',adu:'Adultos',gra:'Gratis'})[k]).join(', '):'');
  $('tgGrid').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{S.g=b.dataset.g;$('tagbar').classList.remove('open');render()});
  $('tgGrid').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const k=b.dataset.f;S.fine.has(k)?S.fine.delete(k):S.fine.add(k);render()})}
-$('tgTog').onclick=()=>{const o=$('tagbar').classList.toggle('open');$('tgTog').setAttribute('aria-expanded',o)};
+$('tgTog').onclick=e=>{e.stopPropagation();const o=$('tagbar').classList.toggle('open');$('tgTog').setAttribute('aria-expanded',o)};document.addEventListener('click',e=>{const tb=$('tagbar');if(tb&&tb.classList.contains('open')&&!tb.contains(e.target))tb.classList.remove('open')});
 
-(function(){const tb=$('tagbar');if(tb){document.body.appendChild(tb);const t=$('tgTog');if(t)t.innerHTML='Todo';tb.classList.remove('open')}})();
+(function(){const tb=$('tagbar'),hd=document.querySelector('.sheet-head');if(tb&&hd){hd.appendChild(tb);const t=$('tgTog');if(t)t.innerHTML=IC.all+'<span id="tgLbl">Todo</span>';tb.classList.remove('open')}})();
 let ME=null;
 function meOnMap(){if(!map||!window.L||S.lat==null)return;const la=S.me?S.me[0]:S.lat,lo=S.me?S.me[1]:S.lng;
  const html='<div class="me-pin">'+faceSvg(S.you.mi==null?3:S.you.mi)+'</div><span class="me-lb">'+esc(S.you.name)+' · '+pts()+' XP</span>';
  if(!ME){ME=L.marker([la,lo],{icon:L.divIcon({className:'',html,iconSize:[64,70],iconAnchor:[32,46]}),zIndexOffset:1000}).addTo(map);ME.on('click',openPeople)}
  else{ME.setLatLng([la,lo]);ME.setIcon(L.divIcon({className:'',html,iconSize:[64,70],iconAnchor:[32,46]}))}}
-function openPeople(){const m=modal(head('Gente cerca de ti',S.you.name+' · '+pts()+' XP')
- +'<p class="hero-sub" style="margin:0 0 12px">Tu avatar ya se ve en el mapa. Para hablar con otros usuarios de verdad hace falta la presencia en el servidor: quién está cerca ahora, con zona aproximada y sin enseñar tu punto exacto. No te invento gente.</p>'
- +'<div class="btn-group g2"><button type="button" class="btn-u primary" id="pp"><span class="ac-dot"></span>Cambiar mi cara y nombre</button><button type="button" class="btn-u" id="pr2">Preguntar a Roi</button></div>');
+function openPeople(){const sala='zona:'+(S.preSlug||slug(S.city||'cerca')||'cerca');
+ const m=modal(head('Gente cerca de ti',(S.city||'Tu zona')+' · tú eres '+S.you.name+' · '+pts()+' XP')
+ +'<p class="hero-sub" style="margin:0">Tu avatar se ve en el mapa con tu cara y tus puntos. Aquí hablas con la gente de tu zona: sin enlaces ni teléfonos, y sin enseñar tu punto exacto.</p>'
+ +'<div class="people-log" id="pLog"><div class="people-msg">Cargando mensajes de tu zona…</div></div>'
+ +'<form class="chat-form" id="pForm"><input id="pInput" maxlength="140" placeholder="Saluda o pregunta qué se cuece cerca…" aria-label="Mensaje para la gente cerca"><button type="submit" aria-label="Enviar">→</button></form>'
+ +'<div class="btn-group g2" style="margin-top:10px"><button type="button" class="btn-u" id="pp">Cambiar mi cara y nombre</button><button type="button" class="btn-u" id="pr2">Preguntar a Roi</button></div>');
+ const log=m.querySelector('#pLog');
+ const paint=msgs=>{log.innerHTML=msgs&&msgs.length?msgs.map(x=>'<div class="people-msg'+(x.yo?' yo':'')+'"><b>'+esc(x.n||'Vecino')+'</b>'+esc(x.t)+'</div>').join(''):'<div class="people-msg">Aún no hay mensajes en tu zona. Sé la primera persona en saludar.</div>';log.scrollTop=log.scrollHeight};
+ const load=async()=>{const j=await jf('/api/public?plan=sala&sala='+encodeURIComponent(sala)+'&anon='+encodeURIComponent(anon()),10000);if(document.body.contains(m))paint(j&&j.msgs)};
+ load();const iv=setInterval(()=>{if(!document.body.contains(m)){clearInterval(iv);return}load()},9000);
+ m.querySelector('#pForm').onsubmit=async e=>{e.preventDefault();const inp=m.querySelector('#pInput'),texto=inp.value.trim();if(texto.length<2)return;inp.value='';
+  try{const r=await fetch('/api/public?plan=sala',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sala,anon:anon(),nick:S.you.name,texto})});
+  const j=await r.json().catch(()=>null);if(!j||!j.ok)roiSay('No se pudo enviar: sin enlaces, teléfonos ni correos.','habla')}catch(_){roiSay('Sin conexión ahora mismo.','habla')}
+  load()};
  m.querySelector('#pp').onclick=()=>{m.remove();$('btnYou').click()};
- m.querySelector('#pr2').onclick=()=>{m.remove();go('ruta');setTimeout(()=>{const i=$('chatInput');if(i)i.focus()},60)}}
+ m.querySelector('#pr2').onclick=()=>{m.remove();roiAsk()}}
 function render(){hero();cnt();tagsRender();const t=S.tab;$('tagbar').hidden=(t==='ruta');const FY=fyPick();fyRender($('fy-'+t),FY,t==='ruta'&&!MIA.get().length?'Te sugerimos':'Para ti');const fyIds=new Set(FY.map(x=>x.id));
  if(t==='ahora'){const l=$('nearList');l.innerHTML='';const v=visSites();$('nearCount').textContent=v.length>3?(v.length-3)+' más':'';if(!v.length){l.append(S.loading?load0():empty(S.g==='all'?'Aún no tengo sitios aquí. Toca otro punto del mapa o busca tu municipio.':'No hay sitios de «'+GN[S.g]+'» con estos filtros.',S.g==='all'?null:'Ver todo',()=>{S.g='all';S.fine.clear();render()}))}else v.filter(x=>!fyIds.has(x.id)).slice(0,40).forEach(x=>l.append(siteCard(x)))}
  if(t==='planes'){const l=$('planList');l.innerHTML='';const v=visEvs();$('planCount').textContent=v.length>3?(v.length-3)+' más':'';$('seg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.w===S.when));if(!v.length)l.append(S.loading||!S._web?load0():empty('No hay planes publicados para este filtro.',S.when!=='all'?'Ver todos los días':null,()=>{S.when='all';render()}));else v.filter(e=>!fyIds.has(e.id)).slice(0,60).forEach(e=>l.append(evCard(e)))}
@@ -1856,7 +1940,7 @@ function render(){hero();cnt();tagsRender();const t=S.tab;$('tagbar').hidden=(t=
   if(r.length){l.insertAdjacentHTML('beforeend','<div class="grp">Retos</div>');r.forEach(x=>l.append(retoCard(x)))}
   const by={};a.forEach(x=>(by[x.tag]=by[x.tag]||[]).push(x));Object.keys(by).forEach(k=>{l.insertAdjacentHTML('beforeend','<div class="grp">'+esc(k)+'</div>');by[k].forEach(x=>l.append(areaCard(x)))})}
  if(t==='ruta')rutaRender();
- drawMap()}
+ drawMap();meOnMap()}
 function passRender(){const o=RT.g();let n=0;Object.keys(o).forEach(k=>n+=Object.keys(o[k]||{}).length);const k=Math.min(6,n),E=['🥐','🌳','📚','🎭','⛲','🍽️'];return '<div class="sec-label"><h3>Tu pasaporte</h3><span>'+k+' de 6 sellos</span></div><div class="pass">'+E.map((e,i)=>'<i class="'+(i<k?'ok':'')+'">'+(i<k?e:'')+'</i>').join('')+'</div>'}
 function rutaRender(){const l=$('routeList');const a=MIA.get();$('passBox').innerHTML=passRender();l.innerHTML='';const done=RT.g().sitios||{};
  if(!a.length){l.append(empty('Guarda sitios, planes o áreas con «Quiero ir» y aparecerán aquí.','Ver qué hay cerca',()=>go('ahora')));return}
