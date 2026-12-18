@@ -132,10 +132,20 @@ function openNow(oh, now) {
 }
 async function orx(sys, user, t) {
   const key = process.env.OPENROUTER_API_KEY; if (!key) throw new Error('openrouter sin clave');
-  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://www.citizenvoice.es', 'X-Title': 'CitizenVoice Roi' }, body: JSON.stringify({ model: process.env.OPENROUTER_MODEL || 'openrouter/free', max_tokens: 800, temperature: 0.4, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }), signal: AbortSignal.timeout(t || 8000) });
-  if (!r.ok) throw new Error('openrouter ' + r.status);
-  const j = await r.json(), tx = (((j.choices || [])[0] || {}).message || {}).content || '', o = jparse(tx, /\{[\s\S]*\}/);
-  return { o, err: o ? '' : 'openrouter respuesta no válida' };
+  const models = [...String(process.env.OPENROUTER_MODEL || '').split(','), 'meta-llama/llama-3.3-70b-instruct:free', 'mistralai/mistral-small-3.2-24b-instruct:free', 'google/gemma-3-27b-it:free', 'openrouter/free'].map(x => x.trim()).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 4);
+  const end = Date.now() + (t || 8000); let last = '';
+  for (const m of models) {
+    const left = end - Date.now(); if (left < 1500) break;
+    try {
+      // Algunos modelos gratuitos (Gemma) no admiten rol "system": todo va en un solo mensaje.
+      const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://www.citizenvoice.es', 'X-Title': 'CitizenVoice Roi' }, body: JSON.stringify({ model: m, max_tokens: 800, temperature: 0.4, messages: [{ role: 'user', content: sys + '\n\n' + user }] }), signal: AbortSignal.timeout(Math.min(left, 4500)) });
+      if (!r.ok) { last = m.split('/').pop() + ' ' + r.status; continue; }
+      const j = await r.json(), tx = (((j.choices || [])[0] || {}).message || {}).content || '', o = jparse(tx, /\{[\s\S]*\}/);
+      if (o) return { o, err: '', model: m };
+      last = m.split('/').pop() + ' sin JSON';
+    } catch (e) { last = m.split('/').pop() + ' ' + String(e.message || e).slice(0, 30); }
+  }
+  throw new Error('openrouter: ' + (last || 'sin modelo'));
 }
 const kmd = (a, b, c, d) => { const t = x => x * Math.PI / 180, h = Math.sin(t(c - a) / 2) ** 2 + Math.cos(t(a)) * Math.cos(t(c)) * Math.sin(t(d - b) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
 
