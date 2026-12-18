@@ -1047,23 +1047,24 @@ async function agenda(req, res, q, T) {
 }
 
 
+
 // ===== Puerta de precarga diaria (Muse) =====
 // POST /api/public?plan=precarga con Authorization: Bearer <PRECARGA_TOKEN>
 // GET  /api/public?plan=precarga&ciudad=gandia
+// Se guarda en kids_agenda (cell=precarga:fecha:ciudad), sin paquetes nuevos.
 const PRECARGA_SLUGS = ['valencia','gandia','alicante','castello','elche','benidorm','torrevieja','sagunto','alzira','denia','cullera','xativa'];
 async function handlePrecarga(req, res) {
   try {
-    const { put, list } = await import('@vercel/blob');
+    if (!sbU() || !sbK()) return res.status(503).json({ ok: false, why: 'sin base de datos' });
     if (req.method === 'GET') {
       const ciudad = String(req.query.ciudad || '');
       if (!PRECARGA_SLUGS.includes(ciudad)) return res.status(200).json({ ok: false });
       const fecha = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
-      const { blobs } = await list({ prefix: `precarga/${fecha}-${ciudad}.json`, limit: 1 });
-      if (!blobs.length) return res.status(200).json({ ok: false, fecha, ciudad });
-      const r = await fetch(blobs[0].url, { cache: 'no-store' });
-      if (!r.ok) return res.status(200).json({ ok: false, fecha, ciudad });
-      const precarga = await r.json();
-      return res.status(200).json({ ok: true, fecha, ciudad, precarga });
+      const cell = 'precarga:' + fecha + ':' + ciudad;
+      const r = await sb('GET', 'kids_agenda?select=data,updated_at&cell=eq.' + encodeURIComponent(cell) + '&limit=1');
+      const row = Array.isArray(r.j) && r.j[0] || null;
+      if (!row) return res.status(200).json({ ok: false, fecha, ciudad });
+      return res.status(200).json({ ok: true, fecha, ciudad, precarga: row.data });
     }
     if (req.method !== 'POST') return res.status(405).json({ ok: false, why: 'metodo' });
     const esperado = process.env.PRECARGA_TOKEN || '';
@@ -1080,11 +1081,11 @@ async function handlePrecarga(req, res) {
     let n = 0;
     for (const c of body.ciudades) {
       if (!c || !PRECARGA_SLUGS.includes(c.slug)) continue;
-      await put(`precarga/${fecha}-${c.slug}.json`, JSON.stringify(c), {
-        access: 'public', addRandomSuffix: false, allowOverwrite: true,
-        contentType: 'application/json', cacheControlMaxAge: 300,
-      });
-      n++;
+      const cell = 'precarga:' + fecha + ':' + c.slug;
+      const r = await sb('POST', 'kids_agenda?on_conflict=cell',
+        { cell, data: c, updated_at: new Date().toISOString(), fail_at: null, why: null },
+        'resolution=merge-duplicates,return=minimal');
+      if (r && r.ok !== false) n++;
     }
     if (!n) return res.status(400).json({ ok: false, why: 'ninguna ciudad valida' });
     return res.status(200).json({ ok: true, fecha, ciudades: n });
