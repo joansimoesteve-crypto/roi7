@@ -1493,6 +1493,12 @@ body.list-full .tagbar{display:block}
 .mi-reto .btn-group .btn-u{height:38px;font-size:12.5px}
 .tagbar.open .tg-grid{display:grid!important;grid-template-columns:1fr 1fr;gap:5px;width:230px!important}
 @media(max-width:979px){body.list-full .map-top{display:flex!important;position:fixed!important;top:70px!important;left:10px!important;right:10px!important;z-index:940!important}body.list-full .live-pill{display:none!important}}
+
+/* v5 */
+.tagbar{position:relative}
+.tagbar.open .tg-grid{position:absolute!important;right:0!important;left:auto!important;width:min(300px,calc(100vw - 24px))!important}
+.tagbar .tg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fyt .chip{max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px!important}
 </style>
 </head>
 <body>
@@ -1866,7 +1872,7 @@ function load0(){const d=document.createElement('div');d.innerHTML='<div class="
 /* ---------- render ---------- */
 const TT={ahora:['Sitios cerca <span class="acc">ahora</span>','Planes <span class="acc">hoy</span>','Retos y <span class="acc">gana</span>','Quiero <span class="acc">ir</span>']};
 function livePillUp(){const lp=$('livePill');if(!lp)return;lp.hidden=!S.city;$('liveTxt').textContent=(S.city||'')+' · '+visEvs().length+' planes · '+visSites().length+' sitios'}
-function hero(){livePillUp();const c=esc(S.city||'tu zona'),T={ahora:'Qué hay <span class="acc">cerca</span>',planes:'Planes <span class="acc">hoy</span>',areas:'<span class="acc">Retos</span>',ruta:'Quiero <span class="acc">ir</span>'};
+function hero(){livePillUp();const c=esc(S.city||'tu zona'),T={ahora:'Qué hay <span class="acc">cerca</span>',planes:'Planes <span class="acc">hoy</span>',areas:'Retos y <span class="acc">gana</span>',ruta:'Quiero <span class="acc">ir</span>'};
  const sub={ahora:S.loading&&!S.sites.length?'Buscando sitios reales cerca…':visSites().length+' sitios ordenados por distancia.',planes:visEvs().length+' planes de las agendas de tu zona.',areas:visAreas().length+' áreas activas y '+visRetos().length+' retos.',ruta:MIA.get().length+' guardados · sella para sumar XP.'};
  $('eyebrowTxt').textContent='En directo · '+(S.city||'Tu zona');$('heroTitle').innerHTML=T[S.tab];$('heroSub').textContent=sub[S.tab]}
 function cnt(){const set=(id,n)=>{const e=$(id);e.textContent=n>0?n:'';e.hidden=!(n>0)};set('c-ahora',visSites().length);set('c-planes',visEvs().length);set('c-areas',visAreas().length+visRetos().length);set('c-ruta',MIA.get().length)}
@@ -1896,7 +1902,7 @@ function fyRender(box,arr,title){box.innerHTML='';if(!arr.length)return;box.inse
 /* ===== Precarga diaria de Muse (puerta /api/public?plan=precarga) ===== */
 const PRE_CITIES=[['valencia',39.4699,-0.3763],['gandia',38.966,-0.183],['alicante',38.345,-0.481],['castello',39.986,-0.051],['elche',38.269,-0.712],['benidorm',38.541,-0.122],['torrevieja',37.978,-0.683],['sagunto',39.68,-0.278],['alzira',39.151,-0.433],['denia',38.84,0.105],['cullera',39.163,-0.254],['xativa',38.988,-0.52]];
 const PRE_G={comer:'gas',aire:'oci',ciudad:'ayu',tranquilo:'oci',visita:'cul',cultural:'cul',caminar:'oci',gastro:'gas',descubre:'cul'};
-const PRE_KICK={comer:'Para comer',aire:'Aire libre y deporte',ciudad:'Pasa en tu ciudad',tranquilo:'Plan tranquilo',visita:'Plan de visita',cultural:'Plan cultural',caminar:'Ruta de caminar',gastro:'Ruta gastronómica',descubre:'Descubre tu ciudad'};
+const PRE_KICK={comer:'Para comer',aire:'Aire libre',ciudad:'Pasa en tu ciudad',tranquilo:'Plan tranquilo',visita:'Plan de visita',cultural:'Plan cultural',caminar:'Ruta de caminar',gastro:'Ruta gastro',descubre:'Descubre'};
 function preSlugFor(la,lo,label){const n=nrm(label||S.city||'').replace(/[^a-z]/g,'');
  const byName=PRE_CITIES.find(c=>n.startsWith(c[0])||c[0].startsWith(n)&&n.length>3);if(byName)return byName[0];
  let best=null,bd=1e9;PRE_CITIES.forEach(c=>{const d=km(la,lo,c[1],c[2]);if(d<bd){bd=d;best=c[0]}});return bd<=30?best:''}
@@ -2039,8 +2045,8 @@ function cdHtml(ts){return '<span data-cdm>'+fmtCount(ts)+'</span><small>'+retoF
 setInterval(()=>{document.querySelectorAll('[data-cd]').forEach(el=>{const m=el.querySelector('[data-cdm]');if(m)m.textContent=fmtCount(+el.getAttribute('data-cd'))})},30000);
 function misRetos(){let a=jp('roi_mis_retos',null);if(!Array.isArray(a)){const old=jp('roi_mi_reto',null);a=(old&&old.stops)?[old]:[];ls.set('roi_mis_retos',JSON.stringify(a))}return a.filter(R=>R&&Array.isArray(R.stops)&&R.stops.length>=2)}
 function guardaMiReto(R){const a=misRetos().filter(x=>x.id!==R.id);a.unshift(R);ls.set('roi_mis_retos',JSON.stringify(a.slice(0,20)));ls.set('roi_mi_reto',JSON.stringify(R));if(!MIA.has('r|'+R.id))mia({id:'r|'+R.id,t:R.titulo,sub:'Reto · '+(R.start?retoFecha(R.start):''),la:R.stops[0].la,lo:R.stops[0].lo,g:'ayu',ts:R.start});cnt();return R}
-function comparteMiReto(R){shareIt(R.titulo,(R.start?('Empieza el '+retoFecha(R.start)+' · '+fmtCount(R.start)+'. '):'')+R.stops.map(x=>x.n).join(' → ')+(R.prize?'. Premio: '+R.prize:''),R.stops[0].la,R.stops[0].lo,'areas',{reto:retoEnc(R)})}function crearRetoRuta(){const stops=MIA.get().filter(x=>x.la!=null&&!RT.g().sitios?.['s:'+x.id]).slice(0,5);if(stops.length<3){roiSay('Guarda al menos 3 sitios con Quiero ir y te diseño el reto.','habla');return}
- const m=modal(head('Diseña tu reto','Con tus sitios de Quiero ir')+'<label class="field-lbl" for="crn">Nombre del reto</label><input class="input-clean" id="crn" maxlength="60" placeholder="Ej: Ruta de los árboles de Navidad"><label class="field-lbl" for="cri">Tu imagen del reto (opcional)</label><input class="input-clean" id="cri" type="file" accept="image/*"><img id="crprev" alt="" style="display:none;width:100%;border-radius:16px;margin-top:8px"><label class="field-lbl" for="crp">Premio al terminar</label><input class="input-clean" id="crp" maxlength="90" value="Te has ganado una cerveza. Paga el último en hacer check."><label class="field-lbl" for="crd">Fecha y hora de inicio (todos a la vez)</label><input class="input-clean" id="crd" type="datetime-local"><div class="countdown" id="crc" style="margin-top:8px"></div><div class="btn-group g2" style="margin:8px 0"><button type="button" class="btn-u" data-ex= de los árboles de Navidad">Árboles de Navidad</button><button type="button" class="btn-u" data-ex="Mi sábado en '+(S.city||'la ciudad')+'">Mi sábado</button></div>'+stops.map((s,i)=>'<div class="cr-stop" data-stop="'+i+'"><b>Check '+(i+1)+'</b> '+esc(s.t)+'<button type="button" data-x="'+i+'" aria-label="Quitar">×</button></div>').join('')+'<div class="btn-group g2" style="margin-top:10px"><button type="button" class="btn-u primary" id="crgo"><span class="ac-dot"></span>Crear e iniciar reto</button><button type="button" class="btn-u" id="crsh">Compartir ruta</button></div>');
+function comparteMiReto(R){shareIt(R.titulo,(R.start?('Empieza el '+retoFecha(R.start)+' · '+fmtCount(R.start)+'. '):'')+R.stops.map(x=>x.n).join(' → ')+(R.prize?'. Premio: '+R.prize:''),R.stops[0].la,R.stops[0].lo,'areas',{reto:retoEnc(R)})}function crearRetoRuta(){const stops=MIA.get().filter(x=>x.la!=null);if(stops.length<3){roiSay('Guarda al menos 3 sitios con Quiero ir y te diseño el reto.','habla');return}
+ const m=modal(head('Diseña tu reto','Con tus sitios de Quiero ir')+'<label class="field-lbl" for="crn">Nombre del reto</label><input class="input-clean" id="crn" maxlength="60" placeholder="Ej: Ruta de los árboles de Navidad"><label class="field-lbl" for="cri">Tu imagen del reto (opcional)</label><input class="input-clean" id="cri" type="file" accept="image/*"><img id="crprev" alt="" style="display:none;width:100%;border-radius:16px;margin-top:8px"><label class="field-lbl" for="crp">Premio al terminar</label><input class="input-clean" id="crp" maxlength="90" value="Te has ganado una cerveza. Paga el último en hacer check."><label class="field-lbl" for="crd">Fecha y hora de inicio (todos a la vez)</label><input class="input-clean" id="crd" type="datetime-local"><div class="countdown" id="crc" style="margin-top:8px"></div>'+stops.map((s,i)=>'<div class="cr-stop" data-stop="'+i+'"><b>Check '+(i+1)+'</b> '+esc(s.t)+'<button type="button" data-x="'+i+'" aria-label="Quitar">×</button></div>').join('')+'<div class="btn-group g2" style="margin-top:10px"><button type="button" class="btn-u primary" id="crgo"><span class="ac-dot"></span>Crear e iniciar reto</button><button type="button" class="btn-u" id="crsh">Compartir ruta</button></div>');
  const din=m.querySelector('#crd'),cd=m.querySelector('#crc');
  const nx=new Date();nx.setDate(nx.getDate()+((2-nx.getDay()+7)%7));nx.setHours(18,30,0,0);if(nx.getTime()<=Date.now())nx.setDate(nx.getDate()+7);
  const pad=n=>String(n).padStart(2,'0');din.value=nx.getFullYear()+'-'+pad(nx.getMonth()+1)+'-'+pad(nx.getDate())+'T18:30';
@@ -2163,6 +2169,10 @@ ptsShow();
  start();
  const j=await jf('/api/public?plan=ip',6000);if(j&&j.ok&&S.lat==null){loadZone(j.lat,j.lng,j.city||null,13);roiSay('He situado el mapa de forma aproximada. Pulsa «Cerca» para afinar con tu GPS.','habla','Cerca',useGps)}else if(S.lat==null){roiSay('Pulsa «Cerca», toca el mapa o busca tu municipio.','habla','Cerca',useGps)}})();
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}catch(e){}
+
+let PRES=null;
+async function presencia(){if(S.lat==null||!map)return;try{await fetch('/api/public?plan=presencia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({anon:anon(),nick:S.you.name,mood:S.you.mood,lat:S.lat,lng:S.lng})});const j=await jf('/api/public?plan=presencia&lat='+S.lat+'&lng='+S.lng,8000);if(!j||!j.ok||!window.L)return;if(!PRES)PRES=L.layerGroup().addTo(map);PRES.clearLayers();(j.usuarios||[]).filter(u=>u.anon!==anon()).forEach(u=>{L.marker([u.lat,u.lng],{icon:L.divIcon({className:'',html:'<div class="me-wrap"><span class="me-lb">'+esc(u.nick||'Vecino')+'</span><div class="me-pin">'+faceSvg(3)+'</div></div>',iconSize:[76,56],iconAnchor:[38,52]}),zIndexOffset:900}).addTo(PRES).on('click',openPeople)})}catch(e){}}
+setInterval(presencia,20000);
 window.CV={S,go,loadZone,render,openCreate};
 })();
 
