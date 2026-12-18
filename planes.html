@@ -1523,6 +1523,29 @@ body.list-full .tagbar{display:block}
 .pass i{border:2px dashed #C9CFC9!important;background:#fff!important;min-height:44px}
 .hero-title .acc{margin-left:.18em}
 .modal .btn-group.g2 button:only-child{grid-column:1/-1;width:100%}
+/* v5.8 móvil verificado en captura 390px: icono filtros, cabecera y botonera */
+@media(max-width:979px){
+ #tgTog svg{display:block!important}
+ .tagbar{right:14px!important;top:8px!important}
+ .nav-grid{margin:0 14px!important}
+ .hd-btn{flex:none!important}
+ #btnInstall,#btnContact{width:36px!important;height:36px!important;min-width:36px!important}
+ #btnGenArea{height:36px!important;padding:0 10px!important}
+ #btnGenArea .ac-dot{display:none!important}
+ #btnYou{height:36px!important;padding:0 8px!important}
+ header{padding:10px 8px!important}
+ .hd-actions{gap:4px!important}
+ .wm-main{font-size:19px!important}
+ .brand svg{width:34px!important;height:34px!important}
+ .tagbar.open .tg-grid{right:0!important;width:min(300px,calc(100vw - 28px))!important}
+}
+
+/* v5.9 solo icono filtros + listado hasta arriba */
+#tgTog svg{display:block!important;width:22px!important;height:22px!important}
+@media(max-width:979px){
+ body.list-full .sheet{top:0!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;z-index:950!important}
+ body.list-full .map-top{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -1776,7 +1799,7 @@ function roiCue(){const v=visSites(),a=visAreas(),c=[];
 setInterval(()=>{if(!document.hidden&&!$('roiBubble').hidden&&!$('roiBubble').classList.contains('ask')&&!document.querySelector('.modal-backdrop'))roiCue()},18000);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=document.querySelector('.modal-backdrop');if(m)m.remove();else $('roiBubble').hidden=true}});
 /* ---------- hoja ---------- */
-function setSheet(st){sheetSt=st;const bl=$('btnList');if(bl)bl.classList.toggle('show',st==='peek');document.body.classList.toggle('list-full',st==='full'&&innerWidth<980);const h=st==='peek'?206:st==='half'?Math.round(innerHeight*.5):(innerWidth<980?innerHeight-64:innerHeight);document.documentElement.style.setProperty('--sheet-h',h+'px');$('roiStage').classList.toggle('compact',st!=='peek'&&innerWidth<980);if(map)setTimeout(()=>map.invalidateSize(),280)}
+function setSheet(st){sheetSt=st;const bl=$('btnList');if(bl)bl.classList.toggle('show',st==='peek');document.body.classList.toggle('list-full',st==='full'&&innerWidth<980);const h=st==='peek'?206:st==='half'?Math.round(innerHeight*.5):innerHeight;document.documentElement.style.setProperty('--sheet-h',h+'px');$('roiStage').classList.toggle('compact',st!=='peek'&&innerWidth<980);if(map)setTimeout(()=>map.invalidateSize(),280)}
 setSheet('half');
 (()=>{const g=$('grab');let y0=0,h0=0,mv=false;g.addEventListener('pointerdown',e=>{y0=e.clientY;h0=$('sheet').getBoundingClientRect().height;mv=false;g.setPointerCapture(e.pointerId);$('sheet').style.transition='none'});
 g.addEventListener('pointermove',e=>{if(!g.hasPointerCapture(e.pointerId))return;const dy=y0-e.clientY;if(Math.abs(dy)>6)mv=true;document.documentElement.style.setProperty('--sheet-h',Math.round(Math.max(150,Math.min(innerHeight*.88,h0+dy)))+'px')});
@@ -1808,6 +1831,7 @@ function openNow(oh, now) {
   } catch (e) { return null; }
 }
 
+function ohTxt(oh){return String(oh||'').replace(/\bMo\b/g,'lun').replace(/\bTu\b/g,'mar').replace(/\bWe\b/g,'mié').replace(/\bTh\b/g,'jue').replace(/\bFr\b/g,'vie').replace(/\bSa\b/g,'sáb').replace(/\bSu\b/g,'dom').replace(/\boff\b/gi,'cerrado').replace(/\b24\/7\b/g,'24 h')}
 function opTxt(x){const o=openNow(x.oh);return o===true?'Abierto ahora':o===false?'Cerrado ahora':''}
 function fineSite(x){if(S.fine.has('abi')&&openNow(x.oh)!==true)return false;if(S.fine.has('fam')&&!FAM.includes(x.k))return false;if(S.fine.has('jov')&&!JOV.includes(x.k))return false;if(S.fine.has('adu')&&x.k==='play')return false;if(S.fine.has('gra')&&!(x.fee==='no'||GRAT.includes(x.k)))return false;return true}
 function visSites(){return S.sites.filter(x=>(S.g==='all'||x.g===S.g)&&fineSite(x)).map(x=>[(x.d||0)+(openNow(x.oh)===false?1500:0),x]).sort((a,b)=>a[0]-b[0]).map(z=>z[1])}
@@ -1888,7 +1912,7 @@ function card(o){const el=document.createElement('article');el.className='card-i
  el.innerHTML='<div class="card-top"><div class="card-ic">'+(IC[o.ic]||IC.pin)+'</div><div class="card-info"><div class="card-kicker">'+(o.live?'<span class="live-dot"></span>':'')+'<span>'+esc(o.kick)+'</span></div><h4 class="card-title">'+esc(o.title)+'</h4>'+(o.meta?'<div class="meta">'+esc(o.meta)+'</div>':'')+(o.fn&&o.fn.length?'<div class="fnc">'+o.fn.map(f=>'<i>'+esc(f)+'</i>').join('')+'</div>':'')+'</div></div><div class="btn-group g'+o.btns.length+'">'+o.btns.map((b,i)=>'<button type="button" class="btn-u '+(b.p?'primary':'')+(b.k==='plan'&&inP?' saved':'')+'" data-b="'+i+'">'+(b.p?'<span class="ac-dot"></span>':'')+esc(b.k==='plan'?(inP?'✓ Quiero ir':'Quiero ir'):b.l)+'</button>').join('')+'</div>';
  el.querySelectorAll('[data-b]').forEach(bt=>bt.onclick=ev=>{ev.stopPropagation();const b=o.btns[+bt.dataset.b];if(b.k==='plan'){const on=mia(o.it);bt.classList.toggle('saved',on);bt.textContent=on?'✓ Quiero ir':'Quiero ir';cnt();if(on)roiSay('Guardado en Mi plan.','feliz','Ver Mi plan',()=>go('ruta'))}else b.fn()});
  el.onclick=e=>{if(e.target.closest('button'))return;o.open()};return el}
-function siteCard(x){const meta=[opTxt(x),x.oh&&x.oh.length<48?x.oh:'',x.fee==='no'?'Gratis':''].filter(Boolean).join(' · ');return card({ic:x.g,kick:(KN[x.k]||(CATS[x.k]&&CATS[x.k].n)||GN[x.g])+(x.d!=null?' · '+fmtD(x.d):''),title:x.name,meta,it:siteIt(x),open:()=>openSite(x),btns:[{k:'plan',p:1},{l:'Valorar',fn:()=>openVote(x)},{l:'Cómo llegar',fn:()=>window.open(dirUrl(x.la,x.lo,x.name),'_blank','noopener')}]})}
+function siteCard(x){const meta=[opTxt(x),x.oh&&x.oh.length<48?ohTxt(x.oh):'',x.fee==='no'?'Gratis':''].filter(Boolean).join(' · ');return card({ic:x.g,kick:(KN[x.k]||(CATS[x.k]&&CATS[x.k].n)||GN[x.g])+(x.d!=null?' · '+fmtD(x.d):''),title:x.name,meta,it:siteIt(x),open:()=>openSite(x),btns:[{k:'plan',p:1},{l:'Valorar',fn:()=>openVote(x)},{l:'Cómo llegar',fn:()=>window.open(dirUrl(x.la,x.lo,x.name),'_blank','noopener')}]})}
 function evCard(e){const live=e.ts&&dayKey(e.ts)===dayKey(Date.now());const btns=[{k:'plan',p:1},{l:'Ver plan',fn:()=>openEv(e)}];if(e.url)btns.push({l:'Info en web',fn:()=>window.open(e.url,'_blank','noopener')});else btns.push({l:'Cómo llegar',fn:()=>window.open(dirUrl(e.la,e.lo,e.lugar||e.titulo),'_blank','noopener')});
  const c=card({ic:e.g==='oci'?'oci':'cal',live,kick:evWhen(e)+(e.lugar?' · '+e.lugar:''),title:e.titulo,meta:[e.lugar,e.d!=null&&e.d>1500?fmtD(e.d):'',e.gratis===true?'Gratis':''].filter(Boolean).join(' · '),it:evIt(e),open:()=>openEv(e),btns});return c}
 function areaCard(a){return card({ic:a.g||'area',live:true,kick:a.tag+(a.d!=null?' · '+fmtD(a.d):''),title:a.title,meta:a.desc,fn:fnLabels(a.fk).slice(0,5),it:{id:'a|'+a.id,t:a.title,sub:a.tag,la:a.la,lo:a.lo,g:a.g},open:()=>openArea(a),btns:[{k:'plan',p:1},{l:'Abrir',fn:()=>openArea(a)},{l:'En el mapa',fn:()=>{flyTo(a.la,a.lo,17);setSheet('peek')}}]})}
@@ -2032,7 +2056,7 @@ function tagsRender(){const all=S.sites,cn=g=>all.filter(x=>x.g===g).length+S.ar
  $('tgGrid').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const k=b.dataset.f;S.fine.has(k)?S.fine.delete(k):S.fine.add(k);render()})}
 $('tgTog').onclick=e=>{e.stopPropagation();const o=$('tagbar').classList.toggle('open');$('tgTog').setAttribute('aria-expanded',o)};document.addEventListener('click',e=>{const tb=$('tagbar');if(tb&&tb.classList.contains('open')&&!tb.contains(e.target))tb.classList.remove('open')});
 
-(function(){const tb=$('tagbar'),hd=document.querySelector('.sheet-head');if(tb&&hd){hd.appendChild(tb);const t=$('tgTog');if(t)t.innerHTML=IC.all;t.setAttribute('aria-label','Filtros');tb.classList.remove('open')}})();
+(function(){const tb=$('tagbar'),hd=document.querySelector('.sheet-head');if(tb&&hd){hd.appendChild(tb);const t=$('tgTog');if(t)t.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>';t.setAttribute('aria-label','Filtros');tb.classList.remove('open')}})();
 function meOnMap(){if(!map||!window.L||S.lat==null)return;const la=S.me?S.me[0]:S.lat,lo=S.me?S.me[1]:S.lng;
  const html='<div class="me-wrap"><span class="me-lb">'+esc(S.you.name)+' · 🪙 '+pts()+'</span><div class="me-pin">'+faceSvg(S.you.mi==null?3:S.you.mi)+'</div></div>';
  if(!ME){ME=L.marker([la,lo],{icon:L.divIcon({className:'',html,iconSize:[64,70],iconAnchor:[32,46]}),zIndexOffset:1000}).addTo(map);ME.on('click',openPeople)}
@@ -2111,7 +2135,7 @@ function gp(ok,bad){if(!navigator.geolocation)return bad({});navigator.geolocati
 function setMe(la,lo){S.me=[la,lo];try{presencia()}catch(e){}if(map){if(meMk)meMk.setLatLng([la,lo]);else meMk=L.circleMarker([la,lo],{radius:7,color:'#fff',weight:3,fillColor:'#1F7A4D',fillOpacity:1}).addTo(map)}}
 function stamp(it,done){const ru=document.querySelector('.modal-backdrop');roiSay('Comprobando que estás aquí…','piensa');gp(p=>{setMe(p.coords.latitude,p.coords.longitude);const d=Math.round(km(p.coords.latitude,p.coords.longitude,it.la,it.lo)*1000);if(d>120){roiSay('Estás a '+fmtD(d)+' de «'+(it.t||it.name)+'». A más de 120 m no se puede hacer Check ni sumar puntos.','habla','Cómo llegar',()=>window.open(dirUrl(it.la,it.lo,it.t),'_blank','noopener'));return}
   const o=RT.g();o.sitios=o.sitios||{};const K='s:'+it.id;if(o.sitios[K]){roiSay('Ya lo habías sellado.','habla');return}o.sitios[K]=Date.now();RT.s(o);addPts(5);if(ru)ru.remove();render();roiSay('¡Check hecho! +5 XP. ¿Cómo está ahora?','feliz','Valorar',()=>openVote({id:it.id,name:it.t||it.name,la:it.la,lo:it.lo}));if(done)done()},()=>roiSay('No he podido ver tu ubicación. Activa el GPS y permite el acceso.','escucha'))}
-function openSite(x){const it=siteIt(x),inP=MIA.has(it.id);const m=modal(head(GN[x.g]+' · '+(KN[x.k]||(CATS[x.k]&&CATS[x.k].n)||''),x.name)+'<p class="hero-sub" style="margin:0 0 12px">'+[fmtD(x.d),opTxt(x),x.oh&&x.oh.length<70?x.oh:'',x.fee==='no'?'Gratis':'',x.phone].filter(Boolean).join(' · ')+'</p><div class="btn-group g2"><button type="button" class="btn-u primary" id="sc"><span class="ac-dot"></span>Estoy aquí</button><button type="button" class="btn-u" id="sv">Valorar</button><button type="button" class="btn-u '+(inP?'saved':'')+'" id="sp">'+(inP?'✓ Quiero ir':'Quiero ir')+'</button><button type="button" class="btn-u" id="sl">Cómo llegar</button><button type="button" class="btn-u" id="ssh">Compartir</button>'+(x.web?'<a class="btn-u" href="'+esc(x.web)+'" target="_blank" rel="noopener">Info en web</a>':'')+'</div>'+'<p class="src"><a href="#" id="sb" style="color:var(--mut)">¿Es tu negocio? Conviértelo en área activa</a></p>');
+function openSite(x){const it=siteIt(x),inP=MIA.has(it.id);const m=modal(head(GN[x.g]+' · '+(KN[x.k]||(CATS[x.k]&&CATS[x.k].n)||''),x.name)+'<p class="hero-sub" style="margin:0 0 12px">'+[fmtD(x.d),opTxt(x),x.oh&&x.oh.length<70?ohTxt(x.oh):'',x.fee==='no'?'Gratis':'',x.phone].filter(Boolean).join(' · ')+'</p><div class="btn-group g2"><button type="button" class="btn-u primary" id="sc"><span class="ac-dot"></span>Estoy aquí</button><button type="button" class="btn-u" id="sv">Valorar</button><button type="button" class="btn-u '+(inP?'saved':'')+'" id="sp">'+(inP?'✓ Quiero ir':'Quiero ir')+'</button><button type="button" class="btn-u" id="sl">Cómo llegar</button><button type="button" class="btn-u" id="ssh">Compartir</button>'+(x.web?'<a class="btn-u" href="'+esc(x.web)+'" target="_blank" rel="noopener">Info en web</a>':'')+'</div>'+'<p class="src"><a href="#" id="sb" style="color:var(--mut)">¿Es tu negocio? Conviértelo en área activa</a></p>');
  m.querySelector('#sc').onclick=()=>stamp(it);m.querySelector('#sv').onclick=()=>{m.remove();openVote(x)};m.querySelector('#sl').onclick=()=>window.open(dirUrl(x.la,x.lo,x.name),'_blank','noopener');m.querySelector('#sp').onclick=e=>{const on=mia(it);e.target.textContent=on?'✓ Quiero ir':'Quiero ir';e.target.classList.toggle('saved',on);cnt()};m.querySelector('#ssh').onclick=()=>shareIt(x.name,(KN[x.k]||GN[x.g])+' cerca de ti en Planazo',x.la,x.lo,'ahora');m.querySelector('#sb').onclick=e=>{e.preventDefault();m.remove();openCreate({sitio:x.name,la:x.la,lo:x.lo})}}
 function openEv(e){const it=evIt(e),inP=MIA.has(it.id);const m=modal(head(evWhen(e),e.titulo)+'<p class="hero-sub" style="margin:0 0 12px">'+[e.lugar,e.d!=null?fmtD(e.d):'',e.gratis===true?'Gratis':''].filter(Boolean).join(' · ')+'</p>'+(e.desc?'<p style="margin:0 0 12px;font-size:13.5px">'+esc(e.desc.slice(0,260))+'</p>':'')+'<div class="btn-group g2"><button type="button" class="btn-u primary" id="ep"><span class="ac-dot"></span>'+(inP?'✓ Quiero ir':'Quiero ir')+'</button><button type="button" class="btn-u" id="el">Cómo llegar</button><button type="button" class="btn-u" id="esh">Compartir</button>'+(e.url?'<a class="btn-u" href="'+esc(e.url)+'" target="_blank" rel="noopener">Info en web</a>':'')+'</div>');
  m.querySelector('#ep').onclick=ev=>{const on=mia(it);ev.target.textContent=on?'✓ Quiero ir':'Quiero ir';cnt()};m.querySelector('#esh').onclick=()=>shareIt(e.titulo,evWhen(e)+(e.lugar?' · '+e.lugar:''),e.la,e.lo,'planes');m.querySelector('#el').onclick=()=>window.open(dirUrl(e.la,e.lo,e.lugar||e.titulo),'_blank','noopener')}
