@@ -132,7 +132,9 @@ function openNow(oh, now) {
 }
 async function orx(sys, user, t) {
   const key = process.env.OPENROUTER_API_KEY; if (!key) throw new Error('openrouter sin clave');
-  const models = [...String(process.env.OPENROUTER_MODEL || '').split(','), 'meta-llama/llama-3.3-70b-instruct:free', 'mistralai/mistral-small-3.2-24b-instruct:free', 'google/gemma-3-27b-it:free'].map(x => x.trim()).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 4);
+  // Los modelos gratuitos aparecen y desaparecen: se pide la lista viva (caché 30 min) y se eligen los gratis disponibles.
+  if (!orx.c || Date.now() - orx.t > 1800000) { orx.t = Date.now(); try { const lr = await fetch('https://openrouter.ai/api/v1/models', { signal: AbortSignal.timeout(3000) }); const lj = await lr.json(); const fr = (lj.data || []).filter(x => x && /:free$/.test(x.id) && x.pricing && Number(x.pricing.prompt) === 0 && /text/.test(JSON.stringify((x.architecture || {}).output_modalities || ['text'])) && !/vision|image|audio|guard|embed|coder|thinking|r1/i.test(x.id)); const pr = ['llama-3.3-70b', 'gpt-oss', 'qwen', 'gemma-3', 'mistral', 'llama', 'deepseek', 'glm', 'nemotron']; fr.sort((a, b) => { const ia = pr.findIndex(p => a.id.includes(p)), ib = pr.findIndex(p => b.id.includes(p)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (b.context_length || 0) - (a.context_length || 0) }); orx.c = fr.map(x => x.id).slice(0, 6); } catch (e) { orx.c = orx.c || [] } }
+  const models = [...String(process.env.OPENROUTER_MODEL || '').split(','), ...(orx.c || []).slice(0, 3), 'openrouter/free'].map(x => x.trim()).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 5);
   const errs = [];
   // Se lanzan los modelos a la vez y gana el primero que responde con JSON válido (si uno da 429/404, no frena a los demás).
   const one = async m => {
@@ -145,7 +147,7 @@ async function orx(sys, user, t) {
     return { o, err: '', model: m };
   };
   try { return await Promise.any(models.map(m => one(m).catch(e => { errs.push(String(e.message || e).slice(0, 110)); throw e }))); }
-  catch (e) { throw new Error('openrouter: ' + errs.join(' ; ').slice(0, 300)); }
+  catch (e) { throw new Error('openrouter: ' + errs.join(' ; ').slice(0, 420)); }
 }
 const kmd = (a, b, c, d) => { const t = x => x * Math.PI / 180, h = Math.sin(t(c - a) / 2) ** 2 + Math.cos(t(a)) * Math.cos(t(c)) * Math.sin(t(d - b) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
 
@@ -256,6 +258,25 @@ async function plan(req, res) {
       const s2 = await sb('GET', 'kids_agenda?select=cell,updated_at,fail_at,why,data&cell=not.like.sites*&cell=not.like.venue*&order=updated_at.desc&limit=15'); out.agenda_guardada = Array.isArray(s2.j) ? s2.j.map(x => ({ zona: x.cell, eventos: Array.isArray(x.data) ? x.data.length : 0, actualizada: x.updated_at, fallo: x.why || null })) : 'error leyendo kids_agenda (¿SQL v21 ejecutado?)';
     }
     return res.status(200).json(out);
+  }
+  if (q.plan === 'presencia') { // usuarios en el mapa: una sola fila por persona en chat_msgs (sala presencia), zona ~100 m, visible 90 s
+    const cleanP = (t, n) => String(t || '').replace(/[<>"']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+    if (req.method === 'POST') {
+      let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
+      const lat = Math.round(Number(b.lat) * 1000) / 1000, lng = Math.round(Number(b.lng) * 1000) / 1000, mi = Math.min(4, Math.max(0, Math.round(Number(b.mi)) || 0));
+      if (!/^[a-z0-9-]{8,64}$/i.test(String(b.anon || '')) || !isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return res.status(400).json({ ok: false });
+      await sb('DELETE', 'chat_msgs?sala=eq.presencia&anon=eq.' + encodeURIComponent(String(b.anon)), null, 'return=minimal'); // sin historial de ubicaciones: solo el latido actual
+      const x = await sb('POST', 'chat_msgs', { sala: 'presencia', anon: String(b.anon), nick: cleanP(b.nick, 14) || 'Vecino', texto: lat + ',' + lng + ',' + mi }, 'return=minimal');
+      return res.status(x.ok ? 200 : 500).json({ ok: x.ok });
+    }
+    const la = Number(q.lat), lo = Number(q.lng), yo = String(q.anon || '');
+    if (!isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false });
+    const desde = new Date(Date.now() - 90000).toISOString();
+    const x = await sb('GET', 'chat_msgs?select=anon,nick,texto,created_at&sala=eq.presencia&created_at=gte.' + encodeURIComponent(desde) + '&order=created_at.desc&limit=200');
+    const vistos = {}, usuarios = [];
+    (Array.isArray(x.j) ? x.j : []).forEach(r => { if (r.anon === yo || vistos[r.anon]) return; vistos[r.anon] = 1; const p = String(r.texto || '').split(','); const ula = Number(p[0]), ulo = Number(p[1]); if (isFinite(ula) && isFinite(ulo) && kmd(la, lo, ula, ulo) <= 3) usuarios.push({ nick: r.nick, mi: Math.min(4, Math.max(0, Math.round(Number(p[2])) || 0)), lat: ula, lng: ulo }); });
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({ ok: true, usuarios });
   }
   if (q.plan === 'cofre' || q.plan === 'sala') { // cofres del tesoro (con QR o por cercanía) y chat de sala de reto; todo opt-in y sin guardar ubicaciones
     const uuid = x => /^[0-9a-f-]{32,40}$/i.test(String(x || '')), anonOk = x => /^[a-z0-9-]{8,64}$/i.test(String(x || ''));
@@ -698,13 +719,13 @@ Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"14:00","titulo":
     const user = 'Petición: ' + msg + '\n\nlugares: ' + JSON.stringify(lugares) + '\neventos: ' + JSON.stringify(eventos);
     const okP = r => { const o = r && r.o && (r.o.plan || r.o); if (o && !Array.isArray(o.pasos) && Array.isArray(o.steps)) o.pasos = o.steps; if (o && Array.isArray(o.pasos) && o.pasos.length) { r.o = o; return r } return Promise.reject(new Error((r && r.err) || 'respuesta no válida (' + String(JSON.stringify(o || null)).slice(0, 60) + ')')) };
     let ai; const ers = [];
-    try { ai = await okP(await orx(sys, user, 15000)); } catch (e1) { ers.push('openrouter: ' + String(e1 && e1.message || e1).slice(0, 90));
+    try { ai = await okP(await orx(sys, user, 15000)); } catch (e1) { ers.push('openrouter: ' + String(e1 && e1.message || e1).slice(0, 400));
       try { ai = await okP(await aiJson(sys, user, { t: 12000, max: 900, temp: 0.4 })); } catch (e2) { ers.push('respaldo: ' + String(e2 && e2.message || e2).slice(0, 90)); ai = { o: null, err: ers.join(' | ') } } }
     const p = ai.o;
     if (!p || !Array.isArray(p.pasos)) { const e = ai.err || ''; const why = /sin clave/i.test(e) && !/openrouter/i.test(e) ? 'falta la clave de IA' : /tiempo agotado|abort|timeout/i.test(e) ? 'la IA tardó demasiado' : /429|quota/i.test(e) ? 'cuota de IA agotada' : /401|403|API key/i.test(e) ? 'clave de IA no válida' : 'respuesta no válida'; const hs = ['Ahora', 'Después', 'Más tarde', 'Al final'], base = lugares.filter(x => x.abierto !== false).slice(0, 4);
       if (!base.length && !eventos.length) return res.status(200).json({ ok: false, why });
       const pasos = (eventos.length ? eventos.slice(0, 1).map(x => ({ hora: '', titulo: x.titulo, lugar: x.lugar, motivo: x.fecha })) : []).concat(base.map((x, i) => ({ hora: hs[i], titulo: x.nombre, lugar: x.nombre, motivo: (x.abierto === true ? 'Abierto ahora · ' : '') + (x.metros ? 'a ' + x.metros + ' m' : x.tipo) }))).slice(0, 5);
-      return res.status(200).json({ ok: true, ia: false, why, dbg: String(ai.err || '').slice(0, 200), plan: { titulo: 'Plan cerca de ti', resumen: 'La IA no ha respondido (' + why + '). Te dejo un plan básico con sitios reales cercanos.', pasos, consejos: ['Confirma horarios antes de salir.'] } }); }
+      return res.status(200).json({ ok: true, ia: false, why, dbg: String(ai.err || '').slice(0, 600), plan: { titulo: 'Plan cerca de ti', resumen: 'La IA no ha respondido (' + why + '). Te dejo un plan básico con sitios reales cercanos.', pasos, consejos: ['Confirma horarios antes de salir.'] } }); }
     const names = new Set(lugares.map(x => x.nombre));
     p.pasos = p.pasos.slice(0, 6).map(s => ({ hora: T(s.hora, 8), titulo: T(s.titulo, 90), lugar: names.has(s.lugar) ? s.lugar : T(s.lugar, 80), motivo: T(s.motivo, 220) }));
     return res.status(200).json({ ok: true, plan: { titulo: T(p.titulo, 90), resumen: T(p.resumen, 300), pasos: p.pasos, consejos: (Array.isArray(p.consejos) ? p.consejos : []).slice(0, 4).map(x => T(x, 160)) } });
