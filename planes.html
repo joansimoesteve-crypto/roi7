@@ -1515,6 +1515,14 @@ body.list-full .tagbar{display:block}
  body.list-full .sheet{left:0!important;right:0!important;width:100%!important;border-radius:24px 24px 0 0!important}
  .sheet{left:0;right:0}
 }
+
+/* v5.7 revisión en vivo */
+#tgTog svg{stroke:#fff!important;color:#fff!important;fill:none!important}
+.tagbar.open .tg-grid{z-index:80!important}
+.nav-grid{margin:0 2px!important}
+.pass i{border:2px dashed #C9CFC9!important;background:#fff!important;min-height:44px}
+.hero-title .acc{margin-left:.18em}
+.modal .btn-group.g2 button:only-child{grid-column:1/-1;width:100%}
 </style>
 </head>
 <body>
@@ -1891,7 +1899,7 @@ function load0(){const d=document.createElement('div');d.innerHTML='<div class="
 const TT={ahora:['Sitios cerca <span class="acc">ahora</span>','Planes <span class="acc">hoy</span>','Retos y <span class="acc">gana</span>','Quiero <span class="acc">ir</span>']};
 function livePillUp(){const lp=$('livePill');if(!lp)return;lp.hidden=!S.city;$('liveTxt').textContent=(S.city||'')+' · '+visEvs().length+' planes · '+visSites().length+' sitios'}
 function hero(){livePillUp();const c=esc(S.city||'tu zona'),T={ahora:'Qué hay <span class="acc">cerca</span>',planes:'Planes <span class="acc">hoy</span>',areas:'Retos y <span class="acc">gana</span>',ruta:'Quiero <span class="acc">ir</span>'};
- const sub={ahora:S.loading&&!S.sites.length?'Buscando sitios reales cerca…':visSites().length+' sitios ordenados por distancia.',planes:visEvs().length+' planes de las agendas de tu zona.',areas:visAreas().length+' áreas activas y '+visRetos().length+' retos.',ruta:MIA.get().length+' guardados · sella para sumar XP.'};
+ const sub={ahora:S.loading&&!S.sites.length?'Buscando sitios reales cerca…':visSites().length+' sitios ordenados por distancia.',planes:visEvs().length+' planes de las agendas de tu zona.',areas:visAreas().length+(visAreas().length===1?' área activa':' áreas activas')+' y '+visRetos().length+(visRetos().length===1?' reto.':' retos.'),ruta:MIA.get().length+' guardados · sella para sumar XP.'};
  $('eyebrowTxt').textContent='En directo · '+(S.city||'Tu zona');$('heroTitle').innerHTML=T[S.tab];$('heroSub').textContent=sub[S.tab]}
 function cnt(){const set=(id,n)=>{const e=$(id);e.textContent=n>0?n:'';e.hidden=!(n>0)};set('c-ahora',visSites().length);set('c-planes',visEvs().length);set('c-areas',visAreas().length+visRetos().length);set('c-ruta',MIA.get().length)}
 /* ===== Para ti 3+3+3: huecos fijos, contenido vivo =====
