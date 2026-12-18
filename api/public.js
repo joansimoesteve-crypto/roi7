@@ -1,8 +1,10 @@
 // GET /api/public · datos públicos que ve quien vota.
 //   ?pulse=<id>  la pregunta puntual (si está activa)      ?n=<nombre>  las últimas novedades publicadas para ese servicio
 const db = require('./_db');
+const { timingSafeEqual } = require('crypto');
 module.exports = async (req, res) => {
   if (db.cors(req, res)) return;
+  if (req.query && req.query.plan === 'precarga') return handlePrecarga(req, res);
   if (!db.ok()) return res.status(503).json({ ok: false });
   if (db.limited(req, 60)) return res.status(429).json({ ok: false });
   const { pulse, n, places, sitemap, c, l, hub } = req.query || {};
@@ -1042,4 +1044,51 @@ async function agenda(req, res, q, T) {
   res.setHeader('Cache-Control', out.length ? 's-maxage=900, stale-while-revalidate=3600' : 'no-store');
   if (out.length && !q.force && !q.dbg) res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=3600');
   return res.status(200).json({ ok: true, events: out, paginas: pg.length, motor: dsc.motor || (gnd && !gnd.err ? 'gemini' : 'ninguno'), ia: iaMotor, cache: !ev.length && !!out.length, why: motivo, ...(q.dbg ? { fuentes: dbg, pedidas: urls.length } : {}) });
+}
+
+
+// ===== Puerta de precarga diaria (Muse) =====
+// POST /api/public?plan=precarga con Authorization: Bearer <PRECARGA_TOKEN>
+// GET  /api/public?plan=precarga&ciudad=gandia
+const PRECARGA_SLUGS = ['valencia','gandia','alicante','castello','elche','benidorm','torrevieja','sagunto','alzira','denia','cullera','xativa'];
+async function handlePrecarga(req, res) {
+  try {
+    const { put, list } = await import('@vercel/blob');
+    if (req.method === 'GET') {
+      const ciudad = String(req.query.ciudad || '');
+      if (!PRECARGA_SLUGS.includes(ciudad)) return res.status(200).json({ ok: false });
+      const fecha = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+      const { blobs } = await list({ prefix: `precarga/${fecha}-${ciudad}.json`, limit: 1 });
+      if (!blobs.length) return res.status(200).json({ ok: false, fecha, ciudad });
+      const r = await fetch(blobs[0].url, { cache: 'no-store' });
+      if (!r.ok) return res.status(200).json({ ok: false, fecha, ciudad });
+      const precarga = await r.json();
+      return res.status(200).json({ ok: true, fecha, ciudad, precarga });
+    }
+    if (req.method !== 'POST') return res.status(405).json({ ok: false, why: 'metodo' });
+    const esperado = process.env.PRECARGA_TOKEN || '';
+    const recibido = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!esperado || recibido.length !== esperado.length ||
+        !timingSafeEqual(Buffer.from(recibido), Buffer.from(esperado))) {
+      return res.status(401).json({ ok: false, why: 'sin llave' });
+    }
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    const fecha = String((body && body.fecha) || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !Array.isArray(body.ciudades)) {
+      return res.status(400).json({ ok: false, why: 'fecha o ciudades' });
+    }
+    let n = 0;
+    for (const c of body.ciudades) {
+      if (!c || !PRECARGA_SLUGS.includes(c.slug)) continue;
+      await put(`precarga/${fecha}-${c.slug}.json`, JSON.stringify(c), {
+        access: 'public', addRandomSuffix: false, allowOverwrite: true,
+        contentType: 'application/json', cacheControlMaxAge: 300,
+      });
+      n++;
+    }
+    if (!n) return res.status(400).json({ ok: false, why: 'ninguna ciudad valida' });
+    return res.status(200).json({ ok: true, fecha, ciudades: n });
+  } catch (e) {
+    return res.status(500).json({ ok: false, why: String((e && e.message) || e).slice(0, 200) });
+  }
 }
