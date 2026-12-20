@@ -1,7 +1,8 @@
 // GET /api/public · datos públicos que ve quien vota.
 //   ?pulse=<id>  la pregunta puntual (si está activa)      ?n=<nombre>  las últimas novedades publicadas para ese servicio
 const db = require('./_db');
-const { timingSafeEqual } = require('crypto');
+const { timingSafeEqual, createHash } = require('crypto');
+const uidOf = a => createHash('sha256').update(String(a || '')).digest('hex').slice(0, 12);
 module.exports = async (req, res) => {
   if (db.cors(req, res)) return;
   if (req.query && req.query.plan === 'precarga') return handlePrecarga(req, res);
@@ -262,9 +263,9 @@ async function plan(req, res) {
     const desde = new Date(Date.now() - 90000).toISOString();
     const x = await sb('GET', 'chat_msgs?select=anon,nick,texto,created_at&sala=eq.presencia&created_at=gte.' + encodeURIComponent(desde) + '&order=created_at.desc&limit=200');
     const vistos = {}, usuarios = [];
-    (Array.isArray(x.j) ? x.j : []).forEach(r => { if (r.anon === yo || vistos[r.anon]) return; vistos[r.anon] = 1; const p = String(r.texto || '').split(','); const ula = Number(p[0]), ulo = Number(p[1]); if (isFinite(ula) && isFinite(ulo) && kmd(la, lo, ula, ulo) <= 3) usuarios.push({ nick: r.nick, mi: Math.min(4, Math.max(0, Math.round(Number(p[2])) || 0)), lat: ula, lng: ulo }); });
+    (Array.isArray(x.j) ? x.j : []).forEach(r => { if (r.anon === yo || vistos[r.anon]) return; vistos[r.anon] = 1; const p = String(r.texto || '').split(','); const ula = Number(p[0]), ulo = Number(p[1]); if (isFinite(ula) && isFinite(ulo) && kmd(la, lo, ula, ulo) <= 3) usuarios.push({ uid: uidOf(r.anon), nick: r.nick, mi: Math.min(4, Math.max(0, Math.round(Number(p[2])) || 0)), lat: ula, lng: ulo }); });
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ ok: true, usuarios });
+    return res.status(200).json({ ok: true, usuarios, myUid: yo ? uidOf(yo) : '' });
   }
   if (q.plan === 'cofre' || q.plan === 'sala') { // cofres del tesoro (con QR o por cercanía) y chat de sala de reto; todo opt-in y sin guardar ubicaciones
     const uuid = x => /^[0-9a-f-]{32,40}$/i.test(String(x || '')), anonOk = x => /^[a-z0-9-]{8,64}$/i.test(String(x || ''));
@@ -284,7 +285,7 @@ async function plan(req, res) {
       }
       const x = await sb('GET', 'chat_msgs?select=nick,texto,anon,created_at&sala=eq.' + encodeURIComponent(sala) + '&order=created_at.desc&limit=30');
       res.setHeader('Cache-Control', 'no-store');
-      return res.status(200).json({ ok: true, msgs: (Array.isArray(x.j) ? x.j : []).reverse().map(r => ({ n: r.nick, t: r.texto, yo: r.anon === an, ts: Date.parse(r.created_at) })) });
+      return res.status(200).json({ ok: true, myUid: uidOf(an), msgs: (Array.isArray(x.j) ? x.j : []).reverse().map(r => ({ uid: uidOf(r.anon), n: r.nick, t: r.texto, yo: r.anon === an, ts: Date.parse(r.created_at) })) });
     }
     { // áreas activas (cofres de la semana, sin fila propia): notas abiertas, guardadas como mensajes de la sala «nota:<id>»
       const aid = String(req.method === 'POST' ? b.id : q.id || ''), isA = /^sd:[a-z0-9:_.-]{4,90}$/i.test(aid);
@@ -693,12 +694,6 @@ async function plan(req, res) {
     if (r === 'coverage') { if (!hasPos) return res.status(400).json({ ok: false, error: 'lat and lng are required' }); return res.status(200).json({ ok: true, ...(await coverage(la, lo, Math.min(20, km))) }); }
     if (r === 'community') { if (!hasPos) return res.status(400).json({ ok: false, error: 'lat and lng are required' }); const x = await sb('GET', 'kids_reports?select=name,lat,lng,kind,created_at&created_at=gte.' + new Date(Date.now() - 60 * 864e5).toISOString() + '&limit=2000'); const C = {}; (Array.isArray(x.j) ? x.j : []).forEach(z => { if (z.lat != null && kmd(la, lo, z.lat, z.lng) <= km) { const k = z.name; C[k] = C[k] || { name: k, lat: z.lat, lng: z.lng, reports: 0, last: z.created_at }; C[k].reports++; if (z.created_at > C[k].last) C[k].last = z.created_at; } }); return res.status(200).json({ ok: true, flagged_places: Object.values(C).sort((a, b) => b.reports - a.reports).slice(0, 100) }); }
     return res.status(404).json({ ok: false, error: 'unknown_resource', resources: ['areas', 'routes', 'events', 'community', 'coverage', 'openapi'] });
-  }
-  if (q.plan === 'chattest') { // prueba de Roi: tiempos y error real de cada motor
-    const sys = 'Eres Roi. Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"","titulo":"","lugar":"","motivo":""}]}', user = 'Petición: dónde almorzar ahora\nlugares: [{"nombre":"Bar Pepe","metros":120},{"nombre":"Casa Lola","metros":300}]';
-    const run = async f => { const t0 = Date.now(); try { const r = await f(); return { ms: Date.now() - t0, ok: !!(r && r.o && (r.o.pasos || (r.o.plan && r.o.plan.pasos))), err: String((r && r.err) || '').slice(0, 160), muestra: JSON.stringify(r && r.o || null).slice(0, 120) } } catch (e) { return { ms: Date.now() - t0, ok: false, err: String(e && e.message || e).slice(0, 160) } } };
-    const [o, g] = await Promise.all([run(() => orx(sys, user, 14000)), run(() => aiJson(sys, user, { t: 12000, max: 900, temp: 0.4 }))]);
-    return res.status(200).json({ openrouter: o, gemini: g });
   }
   if (q.plan === 'chat' && req.method === 'POST') {
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } }
