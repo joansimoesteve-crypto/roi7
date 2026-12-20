@@ -1594,6 +1594,31 @@ html,body{overflow-x:hidden!important;max-width:100vw}
 #btnInstall,#btnContact{display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important}
 #btnInstall svg,#btnContact svg{margin:auto!important;display:block!important}
 .fyt .chip{max-width:100%!important}
+
+/* ajustes móvil */
+#tgTog{background:#fff!important;color:#111512!important;border:1px solid var(--line-strong)!important;width:44px!important;height:44px!important}
+#tgTog svg,#tgTog svg *{stroke:#111512!important}
+#tagbar{right:16px!important}
+#navTabs{display:grid!important;grid-template-columns:repeat(4,1fr);gap:2px;margin:10px 16px 6px!important;padding:4px!important;overflow:hidden}
+#navTabs button{min-width:0;padding:0 2px!important;font-size:12.5px!important;white-space:nowrap;text-align:center;justify-content:center}
+#sheetBody{padding-left:16px!important;padding-right:16px!important;padding-bottom:28px!important}
+.fyt .t,.fyt h4,.fyt .fy-t,.card-title{-webkit-line-clamp:3!important;min-height:0!important}
+.fyt .chip{white-space:normal!important;line-height:1.15;max-height:2.4em}
+.btn-group{margin-left:16px!important;margin-right:16px!important;margin-bottom:24px!important}
+body.list-full .sheet{top:72px!important;height:calc(100dvh - 72px)!important;max-height:calc(100dvh - 72px)!important}
+@media(max-width:979px){
+.hd{padding-left:14px!important;padding-right:14px!important}
+.hd-actions{gap:8px!important;align-items:center}
+#btnGenArea,#btnInstall,#btnContact,#btnYou{width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;border-radius:50%!important;display:inline-flex!important;align-items:center;justify-content:center;font-size:0!important;background:#fff!important;color:#111512!important;border:1px solid var(--line-strong)!important;box-shadow:0 2px 8px rgba(0,0,0,.08)!important}
+#btnGenArea{background:#111512!important;color:#fff!important;border-color:#111512!important}
+#btnGenArea>*,#btnInstall>*,#btnContact>*{display:none!important}
+#btnGenArea::before,#btnInstall::before,#btnContact::before{content:"";display:block;width:21px;height:21px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#btnGenArea{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z'/%3E%3Cpath d='M12 7v6M9 10h6'/%3E%3C/svg%3E")}
+#btnInstall{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11m0 0 4-4m-4 4-4-4M5 20h14'/%3E%3C/svg%3E")}
+#btnContact{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E")}
+#ptsLabel{display:none!important}
+}
+@media(max-width:979px){#btnGenArea,#btnInstall,#btnContact{place-content:center!important;gap:0!important}#btnGenArea::before,#btnInstall::before,#btnContact::before{flex:none!important;width:21px!important;height:21px!important;margin:0!important}}
 </style>
 </head>
 <body>
