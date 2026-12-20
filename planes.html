@@ -1546,6 +1546,29 @@ body.list-full .tagbar{display:block}
  body.list-full .sheet{top:0!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;z-index:950!important}
  body.list-full .map-top{display:none!important}
 }
+
+/* v6 pulido final */
+html,body{overflow-x:hidden!important;max-width:100vw}
+.sheet-head{padding-right:92px!important}
+#tgTog{margin:6px 10px 0 0!important;box-shadow:0 6px 18px rgba(0,0,0,.18)!important}
+@media(max-width:979px){
+ .hd-btn{width:48px!important;height:48px!important;box-shadow:0 4px 14px rgba(0,0,0,.14)!important;border:1.5px solid var(--line)!important}
+ #btnContact::before{font-size:22px!important}
+ #btnInstall::before{font-size:22px!important}
+ #btnGenArea{height:48px!important;font-size:13px!important}
+ #btnYou{height:48px!important}
+ .nav-grid,.sheet-body,.sheet-head{max-width:100vw;box-sizing:border-box}
+}
+
+/* v6.1 */
+.live-pill{display:none!important}
+#ptsLabel{display:none!important}
+.me-lb{display:none!important}
+.fyt .chip{font-size:9.5px!important;padding:3px 7px!important;max-width:calc(100% - 44px)!important}
+.cr-stop button{width:34px!important;height:34px!important;font-size:16px!important;font-weight:900;margin-left:4px!important}
+.cr-stop button:first-of-type{margin-left:auto!important}
+#btnInstall::before,#btnContact::before{content:''!important}
+#btnInstall,#btnContact{background:#fff!important}
 </style>
 </head>
 <body>
@@ -1575,8 +1598,8 @@ body.list-full .tagbar{display:block}
         <span class="lbl-full">Generar área</span>
         <span class="lbl-short">Área +</span>
       </button>
-      <button type="button" class="hd-btn" id="btnInstall">Instalar</button>
-      <button type="button" class="hd-btn" id="btnContact">Contacto</button>
+      <button type="button" class="hd-btn" id="btnInstall" aria-label="Instalar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg></button>
+      <button type="button" class="hd-btn" id="btnContact" aria-label="Contacto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg></button>
       <button type="button" class="hd-btn" id="btnYou" aria-label="Tu perfil y XP">
         <span class="my-av"><span id="avFace"></span><small id="ptsLabel">Tú · 0 XP</small></span>
       </button>
@@ -1913,8 +1936,8 @@ function card(o){const el=document.createElement('article');el.className='card-i
  el.querySelectorAll('[data-b]').forEach(bt=>bt.onclick=ev=>{ev.stopPropagation();const b=o.btns[+bt.dataset.b];if(b.k==='plan'){const on=mia(o.it);bt.classList.toggle('saved',on);bt.textContent=on?'✓ Quiero ir':'Quiero ir';cnt();if(on)roiSay('Guardado en Mi plan.','feliz','Ver Mi plan',()=>go('ruta'))}else b.fn()});
  el.onclick=e=>{if(e.target.closest('button'))return;o.open()};return el}
 function siteCard(x){const meta=[opTxt(x),x.oh&&x.oh.length<48?ohTxt(x.oh):'',x.fee==='no'?'Gratis':''].filter(Boolean).join(' · ');return card({ic:x.g,kick:(KN[x.k]||(CATS[x.k]&&CATS[x.k].n)||GN[x.g])+(x.d!=null?' · '+fmtD(x.d):''),title:x.name,meta,it:siteIt(x),open:()=>openSite(x),btns:[{k:'plan',p:1},{l:'Valorar',fn:()=>openVote(x)},{l:'Cómo llegar',fn:()=>window.open(dirUrl(x.la,x.lo,x.name),'_blank','noopener')}]})}
-function evCard(e){const live=e.ts&&dayKey(e.ts)===dayKey(Date.now());const btns=[{k:'plan',p:1},{l:'Ver plan',fn:()=>openEv(e)}];if(e.url)btns.push({l:'Info en web',fn:()=>window.open(e.url,'_blank','noopener')});else btns.push({l:'Cómo llegar',fn:()=>window.open(dirUrl(e.la,e.lo,e.lugar||e.titulo),'_blank','noopener')});
- const c=card({ic:e.g==='oci'?'oci':'cal',live,kick:evWhen(e)+(e.lugar?' · '+e.lugar:''),title:e.titulo,meta:[e.lugar,e.d!=null&&e.d>1500?fmtD(e.d):'',e.gratis===true?'Gratis':''].filter(Boolean).join(' · '),it:evIt(e),open:()=>openEv(e),btns});return c}
+function evCard(e){const live=e.ts&&dayKey(e.ts)===dayKey(Date.now());const btns=[{k:'plan',p:1},{l:'En el mapa',fn:()=>{if(e.la!=null){flyTo(e.la,e.lo,17);setSheet('peek')}else openEv(e)}}];if(e.url)btns.push({l:'Info en web',fn:()=>window.open(e.url,'_blank','noopener')});else btns.push({l:'Cómo llegar',fn:()=>window.open(dirUrl(e.la,e.lo,e.lugar||e.titulo),'_blank','noopener')});
+ const c=card({ic:e.g==='oci'?'oci':'cal',live,kick:evWhen(e)+' · '+(GN[e.g]||'Plan')+(e.lugar?' · '+e.lugar:''),title:e.titulo,meta:[e.lugar,e.d!=null&&e.d>1500?fmtD(e.d):'',e.gratis===true?'Gratis':''].filter(Boolean).join(' · '),it:evIt(e),open:()=>openEv(e),btns});return c}
 function areaCard(a){return card({ic:a.g||'area',live:true,kick:a.tag+(a.d!=null?' · '+fmtD(a.d):''),title:a.title,meta:a.desc,fn:fnLabels(a.fk).slice(0,5),it:{id:'a|'+a.id,t:a.title,sub:a.tag,la:a.la,lo:a.lo,g:a.g},open:()=>openArea(a),btns:[{k:'plan',p:1},{l:'Abrir',fn:()=>openArea(a)},{l:'En el mapa',fn:()=>{flyTo(a.la,a.lo,17);setSheet('peek')}}]})}
 function retoCard(R){const o=RT.g()[R.id]||{},n=R.stops.filter(s=>o[s.id]).length;return card({ic:'flag',live:true,kick:'Reto · '+(R.org||'Ayuntamiento')+' · '+n+'/3',title:R.titulo,meta:R.q||'Visita 3 puntos y gana XP.',it:{id:'r|'+R.id,t:R.titulo,sub:'Reto',la:R.stops[0].la,lo:R.stops[0].lo,g:'ayu'},open:()=>openReto(R),btns:[{l:MIA.has('r|'+R.id)?'Iniciar reto':(n?'Continuar':'Empezar'),p:1,fn:()=>startReto(R)},{k:'plan'},{l:'Ver paradas',fn:()=>openReto(R)}]})}
 function empty(msg,btn,fn){const d=document.createElement('div');d.className='empty';d.innerHTML='<div>'+msg+'</div>'+(btn?'<button type="button" class="btn-u primary"><span class="ac-dot"></span>'+esc(btn)+'</button>':'');if(btn)d.querySelector('button').onclick=fn;return d}
@@ -2223,7 +2246,7 @@ try{if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').c
 
 let PRES=null;
 async function presencia(){if(!map||document.hidden)return;const ref=S.me||(S.lat!=null?[S.lat,S.lng]:null);if(!ref)return;try{if(S.me)await fetch('/api/public?plan=presencia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({anon:anon(),nick:S.you.name,mi:S.you.mi==null?3:S.you.mi,lat:S.me[0],lng:S.me[1]})});const j=await jf('/api/public?plan=presencia&lat='+ref[0]+'&lng='+ref[1]+'&anon='+encodeURIComponent(anon()),8000);if(!j||!j.ok||!window.L)return;if(!PRES)PRES=L.layerGroup().addTo(map);PRES.clearLayers();const vistos={};(j.usuarios||[]).forEach(u=>{const k=u.lat+','+u.lng,n=vistos[k]=(vistos[k]||0)+1,off=n>1?0.00018:0,ang=(n-1)*2.4;L.marker([u.lat+off*Math.cos(ang),u.lng+off*Math.sin(ang)],{icon:L.divIcon({className:'',html:'<div class="me-wrap"><span class="me-lb">'+esc(u.nick||'Vecino')+'</span><div class="me-pin">'+faceSvg(u.mi==null?3:u.mi)+'</div></div>',iconSize:[76,56],iconAnchor:[38,52]}),zIndexOffset:900}).addTo(PRES).on('click',openPeople)})}catch(e){}}
-setInterval(presencia,20000);setTimeout(presencia,2500);
+setInterval(presencia,15000);setTimeout(presencia,1200);
 window.CV={S,go,loadZone,render,openCreate};
 })();
 
