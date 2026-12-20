@@ -1594,31 +1594,242 @@ html,body{overflow-x:hidden!important;max-width:100vw}
 #btnInstall,#btnContact{display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important}
 #btnInstall svg,#btnContact svg{margin:auto!important;display:block!important}
 .fyt .chip{max-width:100%!important}
-
-/* ajustes móvil */
-#tgTog{background:#fff!important;color:#111512!important;border:1px solid var(--line-strong)!important;width:44px!important;height:44px!important}
-#tgTog svg,#tgTog svg *{stroke:#111512!important}
-#tagbar{right:16px!important}
-#navTabs{display:grid!important;grid-template-columns:repeat(4,1fr);gap:2px;margin:10px 16px 6px!important;padding:4px!important;overflow:hidden}
-#navTabs button{min-width:0;padding:0 2px!important;font-size:12.5px!important;white-space:nowrap;text-align:center;justify-content:center}
-#sheetBody{padding-left:16px!important;padding-right:16px!important;padding-bottom:28px!important}
-.fyt .t,.fyt h4,.fyt .fy-t,.card-title{-webkit-line-clamp:3!important;min-height:0!important}
-.fyt .chip{white-space:normal!important;line-height:1.15;max-height:2.4em}
-.btn-group{margin-left:16px!important;margin-right:16px!important;margin-bottom:24px!important}
-body.list-full .sheet{top:72px!important;height:calc(100dvh - 72px)!important;max-height:calc(100dvh - 72px)!important}
-@media(max-width:979px){
-.hd{padding-left:14px!important;padding-right:14px!important}
-.hd-actions{gap:8px!important;align-items:center}
-#btnGenArea,#btnInstall,#btnContact,#btnYou{width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;border-radius:50%!important;display:inline-flex!important;align-items:center;justify-content:center;font-size:0!important;background:#fff!important;color:#111512!important;border:1px solid var(--line-strong)!important;box-shadow:0 2px 8px rgba(0,0,0,.08)!important}
-#btnGenArea{background:#111512!important;color:#fff!important;border-color:#111512!important}
-#btnGenArea>*,#btnInstall>*,#btnContact>*{display:none!important}
-#btnGenArea::before,#btnInstall::before,#btnContact::before{content:"";display:block;width:21px;height:21px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
-#btnGenArea{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z'/%3E%3Cpath d='M12 7v6M9 10h6'/%3E%3C/svg%3E")}
-#btnInstall{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11m0 0 4-4m-4 4-4-4M5 20h14'/%3E%3C/svg%3E")}
-#btnContact{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E")}
-#ptsLabel{display:none!important}
+/* ===== BLOQUE UNIFICADO: tabs fijos, iconos limpios, chat y Roi compacto ===== */
+.hd { z-index: 980 !important; }
+.sheet { overflow: hidden !important; }
+.sheet-head {
+  flex: none !important;
+  position: relative !important;
+  z-index: 40 !important;
+  padding-bottom: 10px !important;
 }
-@media(max-width:979px){#btnGenArea,#btnInstall,#btnContact{place-content:center!important;gap:0!important}#btnGenArea::before,#btnInstall::before,#btnContact::before{flex:none!important;width:21px!important;height:21px!important;margin:0!important}}
+.sheet-body {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+}
+@media (max-width: 979px) {
+  body.list-full .sheet {
+    top: 0 !important;
+    bottom: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    z-index: 940 !important;
+    border-radius: 0 !important;
+  }
+}
+
+/* Barra Sitios / Planes / Retos / Quiero ir siempre fija encima del scroll */
+#navTabs.nav-grid {
+  flex: 0 0 auto !important;
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  z-index: 35 !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  margin: 0 14px 10px !important;
+  padding: 4px !important;
+  background: #FFFFFF !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 4px 14px rgba(17, 21, 18, 0.08) !important;
+}
+#navTabs.nav-grid button {
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 5px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  transition: background 0.16s, color 0.16s;
+}
+#navTabs.nav-grid button.on {
+  background: #111512 !important;
+  color: #FFFFFF !important;
+}
+#navTabs.nav-grid button .dot-on { display: none !important; }
+#navTabs.nav-grid button .cn {
+  flex: none !important;
+  background: var(--bg) !important;
+  color: var(--mut) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  font-size: 10px !important;
+  font-weight: 900 !important;
+  padding: 0 5px !important;
+  margin-left: 0 !important;
+  line-height: 16px !important;
+}
+#navTabs.nav-grid button.on .cn {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #FFFFFF !important;
+}
+@media (max-width: 390px) {
+  #navTabs.nav-grid { margin-left: 10px !important; margin-right: 10px !important; }
+  #navTabs.nav-grid button { font-size: 11px !important; gap: 2px !important; padding: 0 3px !important; }
+}
+
+/* Iconos de cabecera limpios (Instalar y Contacto) */
+#btnInstall::before, #btnContact::before { content: none !important; display: none !important; }
+#btnInstall, #btnContact {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: var(--shadow-sm) !important;
+  font-size: 0 !important;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+#btnInstall {
+  background: #FFFFFF !important;
+  border: 1px solid var(--line-strong) !important;
+  color: #111512 !important;
+}
+#btnInstall:hover { background: var(--surface-soft) !important; transform: translateY(-1px); }
+#btnContact {
+  background: #E8F5EC !important;
+  border: 1px solid #C6E2CF !important;
+  color: #1F7A4D !important;
+}
+#btnContact:hover { background: #1F7A4D !important; border-color: #1F7A4D !important; color: #FFFFFF !important; transform: translateY(-1px); }
+#btnInstall svg, #btnContact svg {
+  width: 19px !important;
+  height: 19px !important;
+  stroke: currentColor !important;
+  stroke-width: 2 !important;
+  fill: none !important;
+  margin: 0 !important;
+  display: block !important;
+}
+@media (min-width: 980px) {
+  #btnInstall, #btnContact { width: 40px !important; height: 40px !important; min-width: 40px !important; }
+}
+
+/* Accesos visibles al chat entre usuarios */
+.chat-pill {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 800;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+.chat-pill:hover { background: #E8F5EC; border-color: #1F7A4D; color: #1F7A4D; }
+.chat-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 4px;
+  padding: 11px 14px;
+  border-radius: 18px;
+  border: 1px solid #C6E2CF;
+  background: #F1F8F3;
+  color: #17452E;
+  text-align: left;
+  cursor: pointer;
+}
+.chat-banner b { display: block; font-size: 13px; font-weight: 850; line-height: 1.15; }
+.chat-banner small { display: block; font-size: 11.5px; color: #486254; font-weight: 600; }
+.chat-banner > span:last-child { margin-left: auto; font-weight: 900; }
+.chat-nick-row { display: flex; gap: 6px; margin-bottom: 8px; }
+.chat-nick-row input { flex: 1; min-width: 0; height: 34px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--bg); font-size: 12.5px; font-weight: 700; }
+.chat-nick-row button { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: #fff; font-size: 12px; font-weight: 800; cursor: pointer; }
+.people-msg .pm-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 2px; }
+.people-msg .pm-dm { border: 0; background: none; padding: 0; color: #1F7A4D; font-size: 11px; font-weight: 800; cursor: pointer; text-decoration: underline; }
+
+/* Roi compacto y sin cortarse en móvil */
+.roi-fab-stage.asking {
+  z-index: 1200 !important;
+  opacity: 1 !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
+.roi-btn-wrap { width: 56px !important; }
+@media (max-width: 560px) { .roi-btn-wrap { width: 48px !important; } }
+.roi-bubble {
+  max-width: min(230px, calc(100vw - 82px)) !important;
+  padding: 9px 12px !important;
+  border-radius: 18px !important;
+}
+.roi-bubble p { font-size: 12.5px !important; line-height: 1.32 !important; }
+.rb-act { height: 32px !important; margin-top: 7px !important; font-size: 12px !important; border-radius: 14px !important; }
+.roi-bubble.ask {
+  position: fixed !important;
+  right: 12px !important;
+  bottom: 72px !important;
+  z-index: 1200 !important;
+  width: min(340px, calc(100vw - 24px)) !important;
+  max-width: min(340px, calc(100vw - 24px)) !important;
+  max-height: min(68dvh, 460px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  background: #ECE5DD !important;
+  padding: 12px !important;
+  border-radius: 22px !important;
+  pointer-events: auto !important;
+}
+.roi-bubble.ask::after,
+.roi-bubble.ask #roiMsg,
+.roi-bubble.ask #roiAct { display: none !important; }
+@media (min-width: 980px) {
+  .roi-bubble.ask { right: 24px !important; bottom: 92px !important; }
+}
+.roi-bubble.ask #chatLog {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 110px;
+  max-height: 38dvh !important;
+  overflow-y: auto !important;
+  margin: 0 !important;
+}
+.roi-bubble.ask #chatForm { display: flex !important; flex: none !important; margin: 0 !important; }
+.roi-chips { display: none; gap: 5px; overflow-x: auto; scrollbar-width: none; flex: none; padding-bottom: 2px; }
+.roi-chips::-webkit-scrollbar { display: none; }
+.roi-bubble.ask .roi-chips { display: flex !important; }
+.roi-chips button {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(17, 21, 18, 0.14);
+  background: #FFFFFF;
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
 </style>
 </head>
 <body>
@@ -1648,8 +1859,8 @@ body.list-full .sheet{top:72px!important;height:calc(100dvh - 72px)!important;ma
         <span class="lbl-full">Generar área</span>
         <span class="lbl-short">Área +</span>
       </button>
-      <button type="button" class="hd-btn" id="btnInstall" aria-label="Instalar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg></button>
-      <button type="button" class="hd-btn" id="btnContact" aria-label="Contacto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg></button>
+      <button type="button" class="hd-btn icon-btn" id="btnInstall" aria-label="Instalar app" title="Instalar app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 11.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></svg></button>
+      <button type="button" class="hd-btn icon-btn contact" id="btnContact" aria-label="Contacto" title="Contacto"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7 7.5 5.5L19.5 7"/></svg></button>
       <button type="button" class="hd-btn" id="btnYou" aria-label="Tu perfil y XP">
         <span class="my-av"><span id="avFace"></span><small id="ptsLabel">Tú · 0 XP</small></span>
       </button>
@@ -1677,6 +1888,11 @@ body.list-full .sheet{top:72px!important;height:calc(100dvh - 72px)!important;ma
         <span class="live-dot"></span>
         <b>En directo</b>
         <span class="txt" id="liveTxt">Actividad cerca de ti</span>
+      </button>
+
+      <button type="button" class="chat-pill" id="btnChatMap" aria-label="Hablar con gente cerca">
+        <span class="live-dot"></span>
+        <span id="btnChatMapTxt">Chat del barrio</span>
       </button>
     </div>
 
@@ -1739,7 +1955,7 @@ body.list-full .sheet{top:72px!important;height:calc(100dvh - 72px)!important;ma
       </div>
 
       <nav class="nav-grid" id="navTabs" aria-label="Secciones">
-        <button type="button" class="on" data-t="ahora"><span class="dot-on"></span>Cerca<em class="cn" id="c-ahora" hidden></em></button>
+        <button type="button" class="on" data-t="ahora"><span class="dot-on"></span>Sitios<em class="cn" id="c-ahora" hidden></em></button>
         <button type="button" data-t="planes"><span class="dot-on"></span>Planes<em class="cn" id="c-planes" hidden></em></button>
         <button type="button" data-t="areas"><span class="dot-on"></span>Retos<em class="cn" id="c-areas" hidden></em></button>
         <button type="button" data-t="ruta"><span class="dot-on"></span>Quiero ir<em class="cn" id="c-ruta" hidden></em></button>
@@ -1752,6 +1968,11 @@ body.list-full .sheet{top:72px!important;height:calc(100dvh - 72px)!important;ma
  </div>
  <div class="pane on" id="pane-ahora">
  <div class="foryou" id="fy-ahora"></div>
+ <button type="button" class="chat-banner" id="btnChatList">
+   <span class="live-dot"></span>
+   <span><b>Hablar con vecinos cerca</b><small>Entra al chat de tu zona o escribe en privado</small></span>
+   <span aria-hidden="true">→</span>
+ </button>
  <div class="sec-label"><h3>Cerca de ti</h3><span id="nearCount"></span></div>
  <div id="nearList"><div class="sk"></div><div class="sk"></div></div>
  </div>
@@ -1859,9 +2080,28 @@ function addPts(n){ls.set('roi_pts',String(pts()+n));ptsShow()}
 /* ---------- Roi ---------- */
 function roiState(s){$('roiWrap').dataset.state=s||'idle'}
 function roiSay(t,st,cta,fn){const b=$('roiBubble');b.hidden=false;b.style.animation='none';void b.offsetWidth;b.style.animation='';$('roiMsg').textContent=t;roiState(st||'habla');const a=$('roiAct');if(cta&&fn){a.hidden=false;a.textContent=cta;a.onclick=fn}else a.hidden=true;clearTimeout(roiT);roiT=setTimeout(()=>roiState('idle'),5200)}
-$('roiClose').onclick=()=>{$('roiBubble').classList.remove('ask');$('roiBubble').hidden=true;roiState('idle')};
+$('roiClose').onclick=()=>{$('roiBubble').classList.remove('ask');$('roiStage').classList.remove('asking');$('roiBubble').hidden=true;roiState('idle')};
 $('roiBubble').append($('chatLog'),$('chatForm'));document.querySelector('.roi-chat').remove();
-function roiAsk(){const b=$('roiBubble');b.hidden=false;b.classList.add('ask');$('chatInput').placeholder='¿Dónde puedo almorzar ahora?';$('chatInput').focus()}
+function roiEnsureChips(){
+  const b=$('roiBubble');if($('roiChips')||!b)return;
+  const ch=document.createElement('div');ch.id='roiChips';ch.className='roi-chips';
+  const items=[['¿Qué como?','¿Dónde puedo comer ahora?'],['Gratis','Plan gratis cerca de mí'],['Retos','Quiero un reto para caminar'],['Chat vecinos','__CHAT__'],['Cómo funciona','__HELP__']];
+  ch.innerHTML=items.map(([l])=>'<button type="button">'+esc(l)+'</button>').join('');
+  ch.querySelectorAll('button').forEach((bt,i)=>{bt.onclick=()=>{const q=items[i][1];
+    if(q==='__CHAT__'){b.classList.remove('ask');$('roiStage').classList.remove('asking');b.hidden=true;openPeople();return}
+    if(q==='__HELP__'){roiAppend('Roi guía rápido: <b>Sitios</b> = qué hay cerca; <b>Planes</b> = agenda; <b>Retos</b> = rutas con 3 checks; <b>Quiero ir</b> = tus guardados. Toca el botón de chat para hablar con vecinos.');return}
+    $('chatInput').value=q;$('chatForm').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}))}});
+  b.insertBefore(ch,$('chatLog'));
+}
+function roiAppend(html){const log=$('chatLog'),d=document.createElement('div');d.className='chat-msg r';d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight}
+function roiAsk(){
+  const b=$('roiBubble'),st=$('roiStage');
+  if(!b.hidden&&b.classList.contains('ask')){b.classList.remove('ask');st.classList.remove('asking');b.hidden=true;roiState('idle');return}
+  b.hidden=false;b.classList.add('ask');st.classList.add('asking');roiEnsureChips();
+  $('chatInput').placeholder='Pregunta qué hacer, comer o retos…';
+  setTimeout(()=>$('chatInput').focus(),60);
+  $('chatLog').scrollTop=$('chatLog').scrollHeight;
+}
 $('roiFab').onclick=roiAsk;$('roiMsg').onclick=roiAsk;
 function roiCue(){const v=visSites(),a=visAreas(),c=[];
  if(a[0])c.push([`«${a[0].title}» es un área activa a ${fmtD(a[0].d)}.`,'habla','Abrir área',()=>openArea(a[0])]);
@@ -1870,7 +2110,7 @@ function roiCue(){const v=visSites(),a=visAreas(),c=[];
  c.push(['Toca cualquier punto del mapa y cargo lo que hay cerca.','idle','Explorar',()=>setSheet('peek')]);
  const p=c[S.roiIdx++%c.length];roiSay(p[0],p[1],p[2],p[3])}
 setInterval(()=>{if(!document.hidden&&!$('roiBubble').hidden&&!$('roiBubble').classList.contains('ask')&&!document.querySelector('.modal-backdrop'))roiCue()},18000);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=document.querySelector('.modal-backdrop');if(m)m.remove();else $('roiBubble').hidden=true}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=document.querySelector('.modal-backdrop');if(m)m.remove();else{$('roiBubble').classList.remove('ask');$('roiStage').classList.remove('asking');$('roiBubble').hidden=true}}});
 /* ---------- hoja ---------- */
 function setSheet(st){sheetSt=st;const bl=$('btnList');if(bl)bl.classList.toggle('show',st==='peek');document.body.classList.toggle('list-full',st==='full'&&innerWidth<980);const h=st==='peek'?206:st==='half'?Math.round(innerHeight*.5):innerHeight;document.documentElement.style.setProperty('--sheet-h',h+'px');$('roiStage').classList.toggle('compact',st!=='peek'&&innerWidth<980);if(map)setTimeout(()=>map.invalidateSize(),280)}
 setSheet('half');
@@ -1880,7 +2120,22 @@ g.addEventListener('pointerup',e=>{if(!g.hasPointerCapture(e.pointerId))return;g
 /* ---------- pestañas ---------- */
 const TABS={ahora:'ahora',near:'ahora',planes:'planes',agenda:'planes',areas:'areas',retos:'areas',ruta:'ruta'};
 $('btnList').onclick=()=>setSheet('full');
-function go(t){t=TABS[t]||'ahora';S.tab=t;document.querySelectorAll('#navTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='pane-'+t));$('sheetBody').scrollTop=0;render()}
+const TAB_TIPS={
+  ahora:()=>{const s=visSites()[0];return s?`Cerca tienes ${s.name} (${fmtD(s.d)}).`:'Pulsa «Cerca» o toca el mapa para ver sitios.'},
+  planes:()=>{const n=visEvs().length;return n?`Hay ${n} planes. Usa Hoy, Mañana o Finde.`:'Busca otra ciudad para ver más agenda.'},
+  areas:()=>'Elige un reto y sella las 3 paradas con Check.',
+  ruta:()=>{const n=MIA.get().length;return n?`Tienes ${n} sitios en Quiero ir.`:'Guarda 3 sitios para montar tu propio plan o reto.'}
+};
+function go(t){
+  t=TABS[t]||'ahora';S.tab=t;
+  document.querySelectorAll('#navTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='pane-'+t));
+  $('sheetBody').scrollTop=0;render();
+  const b=$('roiBubble');
+  if(b&&!b.classList.contains('ask')&&TAB_TIPS[t]&&S._booted){
+    roiSay(TAB_TIPS[t](),'habla',t==='ahora'?'Chat vecinos':'Preguntar',()=>{if(t==='ahora')openPeople();else roiAsk()});
+  }
+}
 document.querySelectorAll('#navTabs button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 /* ---------- datos derivados ---------- */
 function gOfSite(x){return K2G[x.k]||'oci'}
@@ -1982,13 +2237,62 @@ function retoCompletado(R){try{localStorage.setItem('cv_reto_done_'+R.id,retoDon
  m.querySelector('#rcOk').onclick=()=>m.remove();m.querySelector('#rcShare').onclick=()=>comparteMiReto(R);
  if('Notification' in window&&Notification.permission==='granted')new Notification('¡Lo conseguiste!',{body:R.titulo});}
 function notifyStop(n){if('Notification' in window&&Notification.permission==='granted')new Notification('Estás en el sitio',{body:n+' · haz tu Check'})}
-function openUser(u){const sala='priv:'+[anon(),u.anon||u.nick||'vecino'].sort().join(':');
- const m=modal(head('Persona cerca',esc(u.nick||'Vecino'))+'<p class="hero-sub">Habla en privado con esta persona. Sus planes y retos activos solo se ven si los ha compartido.</p><div class="people-log" id="uLog"><div class="people-msg">Cargando…</div></div><form class="chat-form" id="uForm"><input id="uInput" maxlength="140" placeholder="Escribe en privado…" aria-label="Mensaje privado"><button type="submit" aria-label="Enviar">➤</button></form><p class="hero-sub" style="margin-top:10px">Planes/retos activos de esta persona: aún no comparte ninguno públicamente.</p>');
- const log=m.querySelector('#uLog');const paint=ms=>{log.innerHTML=ms&&ms.length?ms.map(x=>'<div class="people-msg'+(x.yo?' yo':'')+'"><b>'+esc(x.n||'Vecino')+'</b>'+esc(x.t)+'</div>').join(''):'<div class="people-msg">Aún no hay mensajes. Saluda tú.</div>';log.scrollTop=log.scrollHeight};
- const load=async()=>{const j=await jf('/api/public?plan=sala&sala='+encodeURIComponent(sala)+'&anon='+encodeURIComponent(anon()),8000);if(document.body.contains(m))paint(j&&j.msgs)};
- load();const iv=setInterval(()=>{if(!document.body.contains(m)){clearInterval(iv);return}load()},9000);
- m.querySelector('#uForm').onsubmit=async e=>{e.preventDefault();const i=m.querySelector('#uInput'),t=i.value.trim();if(t.length<2)return;i.value='';
- try{await fetch('/api/public?plan=sala',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sala,anon:anon(),nick:S.you.name,texto:t})})}catch(_){}load()};}
+function openSala(sala,titulo,subtitulo,opts={}){
+  const nickActual=(S.you&&S.you.name&&S.you.name!=='Tú')?S.you.name:'';
+  const m=modal(head(titulo,subtitulo)
+    +'<div class="chat-nick-row"><input id="sNick" maxlength="14" value="'+esc(nickActual)+'" placeholder="Tu apodo (ej. Laura)"><button type="button" id="sNickSave">Guardar</button></div>'
+    +'<div class="people-log" id="sLog"><div class="people-msg">Cargando mensajes…</div></div>'
+    +'<div class="msg-e" id="sErr"></div>'
+    +'<form class="chat-form" id="sForm"><input id="sInput" maxlength="140" placeholder="Escribe un mensaje…" aria-label="Mensaje" autocomplete="off"><button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg></button></form>'
+    +'<p class="hero-sub" style="margin:8px 0 0;font-size:11.5px">Sin enlaces, teléfonos ni correos. Nunca mostramos tu ubicación exacta.</p>');
+  const log=m.querySelector('#sLog'),err=m.querySelector('#sErr'),inp=m.querySelector('#sInput'),nickIn=m.querySelector('#sNick');
+  const saveNick=()=>{const nv=nickIn.value.trim().slice(0,14);if(!nv)return false;S.you.name=nv;ls.set('roi_nick',nv);ls.set('cv_you_v94',JSON.stringify(S.you));ptsShow();return true};
+  m.querySelector('#sNickSave').onclick=()=>{err.textContent=saveNick()?'':'Pon un apodo de al menos 1 carácter.'};
+  const paint=(ms,force)=>{
+    const near=force||(log.scrollHeight-log.scrollTop-log.clientHeight<60);
+    if(!ms||!ms.length){log.innerHTML='<div class="people-msg">Aún no hay mensajes aquí. Saluda tú.</div>';return}
+    log.innerHTML=ms.map((x,idx)=>{
+      const esYo=!!x.yo,canDm=!esYo&&opts.allowDm!==false;
+      return '<div class="people-msg'+(esYo?' yo':'')+'"><div class="pm-top"><b>'+esc(x.n||'Vecino')+'</b>'+(canDm?'<button type="button" class="pm-dm" data-dm="'+idx+'">Privado</button>':'')+'</div><span>'+esc(x.t||'')+'</span></div>';
+    }).join('');
+    log.querySelectorAll('[data-dm]').forEach(bt=>{bt.onclick=()=>{const u=ms[+bt.dataset.dm];m.remove();openUser({uid:u.uid||'',anon:u.anon||'',nick:u.n||'Vecino'})}});
+    if(near)log.scrollTop=log.scrollHeight;
+  };
+  let lastLen=0;
+  const load=async force=>{
+    let j=null;
+    const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),9000);
+    try{const r=await fetch('/api/public?plan=sala&sala='+encodeURIComponent(sala)+'&anon='+encodeURIComponent(anon()),{signal:ac.signal});j=await r.json().catch(()=>null)}catch(_){}finally{clearTimeout(tm)}
+    if(!document.body.contains(m))return;
+    if(!j||!j.ok){err.textContent=(j&&j.error)?j.error:'No se pudo cargar la sala ahora mismo.';return}
+    err.textContent='';
+    if(j.myUid)S._myUid=j.myUid;
+    const ms=Array.isArray(j.msgs)?j.msgs:[];
+    paint(ms,force||ms.length>lastLen);lastLen=ms.length;
+  };
+  load(true);
+  const iv=setInterval(()=>{if(!document.body.contains(m)){clearInterval(iv);return}if(!document.hidden)load(false)},6000);
+  m.querySelector('#sForm').onsubmit=async e=>{
+    e.preventDefault();err.textContent='';
+    const texto=inp.value.trim();if(texto.length<2){err.textContent='Escribe al menos 2 caracteres.';return}
+    const nick=(nickIn.value.trim()||S.you.name||'Vecino').slice(0,14);
+    if(nick!==S.you.name){S.you.name=nick;ls.set('roi_nick',nick);ls.set('cv_you_v94',JSON.stringify(S.you));ptsShow()}
+    const btn=e.submitter;if(btn)btn.disabled=true;inp.value='';
+    try{
+      const r=await fetch('/api/public?plan=sala',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sala,anon:anon(),nick,texto})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.ok){inp.value=texto;err.textContent=j.error||'No se pudo enviar (evita enlaces, teléfonos o correos).'}
+      else await load(true);
+    }catch(_){inp.value=texto;err.textContent='Sin conexión con el chat. Tu mensaje sigue en la caja.'}
+    finally{if(btn)btn.disabled=false}
+  };
+}
+function openUser(u){
+  const otherKey=u.uid||u.anon||slug(u.nick||'vecino');
+  const mine=u.uid?(S._myUid||anon().replace(/-/g,'').slice(0,12)):anon();
+  const sala='priv:'+[mine,otherKey].sort().join(':').slice(0,78);
+  openSala(sala,'Privado · '+(u.nick||'Vecino'),'Conversación directa',{allowDm:false});
+}
 function startReto(R){if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{});if(!map||!window.L){openReto(R);return}if(!LR)LR=L.layerGroup().addTo(map);LR.clearLayers();
  const pts=R.stops.map(s=>[s.la,s.lo]);L.polyline(pts,{color:'#111512',weight:4,opacity:.85,dashArray:'2 8',lineCap:'round'}).addTo(LR);
  const o=RT.g()[R.id]||{};R.stops.forEach((s,i)=>{L.marker([s.la,s.lo],{icon:L.divIcon({className:'',html:'<div class="pin-c '+(o[s.id]?'fresh':'ar')+'" style="font-weight:950;font-size:14px">'+(o[s.id]?'✓':(i+1))+'</div><span class="pin-lb">'+esc(s.n)+'</span>',iconSize:[32,32],iconAnchor:[16,16]}),zIndexOffset:900}).addTo(LR).on('click',()=>openReto(R))});
@@ -2148,22 +2452,11 @@ function meOnMap(){if(!map||!window.L||S.lat==null)return;const la=S.me?S.me[0]:
  const html='<div class="me-wrap"><span class="me-lb">'+esc(S.you.name)+' · 🪙 '+pts()+'</span><div class="me-pin">'+faceSvg(S.you.mi==null?3:S.you.mi)+'</div></div>';
  if(!ME){ME=L.marker([la,lo],{icon:L.divIcon({className:'',html,iconSize:[64,70],iconAnchor:[32,46]}),zIndexOffset:1000}).addTo(map);ME.on('click',openPeople)}
  else{ME.setLatLng([la,lo]);ME.setIcon(L.divIcon({className:'',html,iconSize:[64,70],iconAnchor:[32,46]}))}}
-function openPeople(){const sala='zona:'+(S.preSlug||slug(S.city||'cerca')||'cerca');
- const m=modal(head('Gente cerca de ti',(S.city||'Tu zona')+' · tú eres '+S.you.name+' · '+pts()+' XP')
- +'<p class="hero-sub" style="margin:0">Tu avatar se ve en el mapa con tu cara y tus puntos. Aquí hablas con la gente de tu zona: sin enlaces ni teléfonos, y sin enseñar tu punto exacto.</p>'
- +'<div class="people-log" id="pLog"><div class="people-msg">Cargando mensajes de tu zona…</div></div>'
- +'<form class="chat-form" id="pForm"><input id="pInput" maxlength="140" placeholder="Saluda o pregunta qué se cuece cerca…" aria-label="Mensaje para la gente cerca"><button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg></button></form>'
- +'<div class="btn-group g2" style="margin-top:10px"><button type="button" class="btn-u" id="pp">Cambiar mi cara y nombre</button><button type="button" class="btn-u" id="pr2">Preguntar a Roi</button></div>');
- const log=m.querySelector('#pLog');
- const paint=msgs=>{log.innerHTML=msgs&&msgs.length?msgs.map(x=>'<div class="people-msg'+(x.yo?' yo':'')+'"><b>'+esc(x.n||'Vecino')+'</b>'+esc(x.t)+'</div>').join(''):'<div class="people-msg">Aún no hay mensajes en tu zona. Sé la primera persona en saludar.</div>';log.scrollTop=log.scrollHeight};
- const load=async()=>{const j=await jf('/api/public?plan=sala&sala='+encodeURIComponent(sala)+'&anon='+encodeURIComponent(anon()),10000);if(document.body.contains(m))paint(j&&j.msgs)};
- load();const iv=setInterval(()=>{if(!document.body.contains(m)){clearInterval(iv);return}load()},9000);
- m.querySelector('#pForm').onsubmit=async e=>{e.preventDefault();const inp=m.querySelector('#pInput'),texto=inp.value.trim();if(texto.length<2)return;inp.value='';
-  try{const r=await fetch('/api/public?plan=sala',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sala,anon:anon(),nick:S.you.name,texto})});
-  const j=await r.json().catch(()=>null);if(!j||!j.ok)roiSay('No se pudo enviar: sin enlaces, teléfonos ni correos.','habla')}catch(_){roiSay('Sin conexión ahora mismo.','habla')}
-  load()};
- m.querySelector('#pp').onclick=()=>{m.remove();$('btnYou').click()};
- m.querySelector('#pr2').onclick=()=>{m.remove();roiAsk()}}
+function openPeople(){
+  const raw=(S.preSlug||slug(S.city||'cerca')||'cerca').slice(0,40);
+  const citySlug=raw.length>=4?raw:(raw+'-zona');
+  openSala('zona:'+citySlug,'Chat de '+(S.city||'tu zona'),'Habla con la gente cerca',{allowDm:true});
+}
 function render(){hero();cnt();tagsRender();const t=S.tab;$('tagbar').hidden=(t==='ruta');const FY=fyPick();fyRender($('fy-'+t),FY,t==='ruta'&&!MIA.get().length?'Te sugerimos':'Para ti');const fyIds=new Set(FY.map(x=>x.id));
  if(t==='ahora'){const l=$('nearList');l.innerHTML='';const v=visSites();$('nearCount').textContent=v.length>3?(v.length-3)+' más':'';if(!v.length){l.append(S.loading?load0():empty(S.g==='all'?'Aún no tengo sitios aquí. Toca otro punto del mapa o busca tu municipio.':'No hay sitios de «'+GN[S.g]+'» con estos filtros.',S.g==='all'?null:'Ver todo',()=>{S.g='all';S.fine.clear();render()}))}else v.filter(x=>!fyIds.has(x.id)).slice(0,40).forEach(x=>l.append(siteCard(x)))}
  if(t==='planes'){const l=$('planList');l.innerHTML='';const v=visEvs();$('planCount').textContent=v.length>3?(v.length-3)+' más':'';$('seg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.w===S.when));if(!v.length)l.append(S.loading||!S._web?load0():empty('No hay planes publicados para este filtro.',S.when!=='all'?'Ver todos los días':null,()=>{S.when='all';render()}));else v.filter(e=>!fyIds.has(e.id)).slice(0,60).forEach(e=>l.append(evCard(e)))}
@@ -2289,14 +2582,70 @@ $('searchForm').onsubmit=async e=>{e.preventDefault();const q=$('qInput').value.
 $('leg').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.l;S.layers[k]=S.layers[k]?0:1;b.classList.toggle('off',!S.layers[k]);drawMap()});
 /* ---------- chat Roi (IA) ---------- */
 function ctx(){const d=new Date();return {perfil:'',ciudad:S.city,provincia:S.prov,lat:S.lat,lng:S.lng,fecha:d.toISOString().slice(0,10),dia:['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()],cuando:'hoy',edad:'Todas',precio:S.fine.has('gra')?'free':'all',tipo:S.g,zona:S.city,tiempo:'',lluvia:false,enRuta:MIA.get().map(x=>x.t),hora:d.toTimeString().slice(0,5),lugares:[...S.sites].sort((a,b)=>(a.d||0)-(b.d||0)).slice(0,60).map(x=>({nombre:x.name,tipo:(CATS[x.k]&&CATS[x.k].n)||GN[x.g],m:Math.round(x.d||0),interior:!!(CATS[x.k]&&CATS[x.k].inn),gratis:x.fee==='no'||GRAT.includes(x.k),horario:x.oh&&x.oh.length<60?x.oh:''})),eventos:S.evs.filter(e=>e.ts).slice(0,8).map(e=>({titulo:e.titulo,fecha:evWhen(e),lugar:e.lugar||''}))}}
-function localPlan(){const p=S.sites.slice(0,3);return {titulo:'Plan cerca de ti',resumen:'Plan básico con los sitios más cercanos.',pasos:p.map((x,i)=>({hora:['Ahora','Después','Al final'][i],titulo:x.name,lugar:x.name,motivo:fmtD(x.d)+' desde aquí'})),consejos:['Confirma horarios antes de salir.']}}
-$('chatForm').onsubmit=async e=>{e.preventDefault();const inp=$('chatInput'),t=inp.value.trim();if(!t)return;if(S.lat==null){roiSay('Primero elige una ubicación.','escucha');return}inp.value='';const log=$('chatLog');log.insertAdjacentHTML('beforeend','<div class="chat-msg u">'+esc(t)+'</div><div class="chat-msg r" id="typ">…</div>');log.scrollTop=log.scrollHeight;roiState('piensa');
- let p=null,why='',noia=false;try{const o={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg:t,ctx:ctx()})};const r=await fetch('/api/public?plan=chat',o);if(r.ok){const j=await r.json();if(j&&j.ok&&j.plan&&Array.isArray(j.plan.pasos)&&j.plan.pasos.length){p=j.plan;if(j.ia===false){why=j.why||'';noia=true}}else why=(j&&j.why)||''}else why='http'+r.status}catch(x){why='red'}
- let ia=!!p&&!noia;if(!p)p=localPlan();const ty=$('typ');if(ty)ty.remove();
- log.insertAdjacentHTML('beforeend','<div class="chat-msg r"><b>'+esc(p.titulo||'Tu plan')+'</b><br>'+esc(p.resumen||'')+(p.pasos||[]).slice(0,6).map(s=>'<br>• '+esc((s.hora?s.hora+' · ':'')+s.titulo+(s.lugar&&s.lugar!==s.titulo?' ('+s.lugar+')':''))).join('')+(!ia?'<br><small>Roi IA no está disponible ahora'+(why?' ('+esc(why)+')':'')+'. Te enseño un plan básico.</small>':'')+'</div>');
- const b=document.createElement('div');b.className='btn-group g1';b.style.margin='6px 0';b.innerHTML='<button type="button" class="btn-u">Guardar en Quiero ir</button>';b.firstChild.onclick=()=>{const a=MIA.get();(p.pasos||[]).forEach(s=>{const x=S.sites.find(z=>z.name===s.lugar||z.name===s.titulo);if(x&&!a.some(y=>y.id===x.id))a.unshift(siteIt(x))});MIA.save(a);render();roiSay('Guardado en Quiero ir.','feliz')};log.append(b);log.scrollTop=log.scrollHeight;roiState('idle')};
+function roiLocalGuide(q){
+  const t=nrm(q);
+  if(/hablar|chat|gente|vecino|privad/.test(t)){roiAppend('Puedes entrar al chat de tu zona o escribir en privado desde allí.');setTimeout(openPeople,400);return}
+  if(/crear|negocio|qr|activar/.test(t)){roiAppend('Puedes crear un área activa tocando «Área +» arriba.');return}
+  if(/como funciona|ayuda|guia|empezar/.test(t)){roiAppend('1) <b>Sitios</b>: qué hay abierto cerca.<br>2) <b>Planes</b>: agenda.<br>3) <b>Retos</b>: 3 paradas con Check.<br>4) <b>Quiero ir</b>: tus favoritos.');return}
+  if(/comer|almorz|cenar|cafe|desayun|esmorz|meriend|bar|restaurante|tapa/.test(t)){
+    const list=visSites().filter(x=>x.g==='gas').slice(0,3);
+    if(list.length){roiAppend('<b>Para comer cerca:</b><br>'+list.map(x=>'• '+esc(x.name)+' ('+fmtD(x.d)+(opTxt(x)?' · '+opTxt(x):'')+')').join('<br>'));return}
+  }
+  if(/nin|famil|peque|parque/.test(t)){
+    const list=visSites().filter(x=>['play','park','lib','zoo','ice','mus','pool','fun'].includes(x.k)).slice(0,3);
+    if(list.length){roiAppend('<b>En familia cerca:</b><br>'+list.map(x=>'• '+esc(x.name)+' ('+fmtD(x.d)+')').join('<br>'));return}
+  }
+  if(/gratis|barat/.test(t)){
+    const ev=visEvs().filter(e=>e.gratis===true).slice(0,2),st=visSites().filter(x=>['park','play','lib'].includes(x.k)).slice(0,2);
+    const rows=[...ev.map(e=>'• '+esc(e.titulo)+' (plan gratis)'),...st.map(x=>'• '+esc(x.name)+' ('+fmtD(x.d)+')')];
+    if(rows.length){roiAppend('<b>Opciones gratis:</b><br>'+rows.join('<br>'));return}
+  }
+  if(/museo|teatro|cine|expo|cultura|conciert|music/.test(t)){
+    const ev=visEvs().filter(e=>e.g==='cul').slice(0,2),st=visSites().filter(x=>x.g==='cul').slice(0,2);
+    const rows=[...ev.map(e=>'• '+esc(e.titulo)),...st.map(x=>'• '+esc(x.name)+' ('+fmtD(x.d)+')')];
+    if(rows.length){roiAppend('<b>Plan cultural:</b><br>'+rows.join('<br>'));return}
+  }
+  if(/reto|ruta|sello|caminar|paseo/.test(t)){
+    const r=visRetos()[0];if(r){roiAppend('<b>Reto activo:</b> '+esc(r.titulo)+'. Ve a la pestaña <b>Retos</b> para empezar.');return}
+  }
+  if(/hoy|manana|finde|plan|agenda/.test(t)){
+    const ev=visEvs().slice(0,3);if(ev.length){roiAppend('<b>Próximos planes:</b><br>'+ev.map(e=>'• '+esc(e.titulo)+(e.lugar?' · '+e.lugar:'')).join('<br>'));return}
+  }
+  const top=visSites().slice(0,3);
+  roiAppend(top.length?'<b>Te guío con lo más cercano:</b><br>'+top.map(x=>'• '+esc(x.name)+' ('+fmtD(x.d)+')').join('<br>'):'Elige una ciudad arriba o pulsa «Cerca» para recomendarte sitios reales.');
+}
+$('chatForm').onsubmit=async e=>{
+  e.preventDefault();const inp=$('chatInput'),t=inp.value.trim();if(!t)return;inp.value='';
+  const log=$('chatLog');const u=document.createElement('div');u.className='chat-msg u';u.textContent=t;log.appendChild(u);log.scrollTop=log.scrollHeight;
+  if(S.lat==null){roiAppend('Primero pulsa «Cerca» o busca tu municipio arriba para recomendarte sitios reales.');return}
+  const typ=document.createElement('div');typ.className='chat-msg r';typ.textContent='Pensando…';log.appendChild(typ);log.scrollTop=log.scrollHeight;roiState('piensa');
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),15000);
+  let p=null,ia=false,txt='';
+  try{
+    const r=await fetch('/api/public?plan=chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,body:JSON.stringify({msg:t,ctx:ctx()})});
+    if(r.ok){
+      const j=await r.json().catch(()=>null);
+      if(j&&j.ok&&j.plan&&Array.isArray(j.plan.pasos)&&j.plan.pasos.length&&j.ia!==false){p=j.plan;ia=true}
+      else if(j&&j.ok&&(j.reply||j.respuesta||j.text||j.answer||j.msg)){txt=String(j.reply||j.respuesta||j.text||j.answer||j.msg)}
+    }
+  }catch(_){}finally{clearTimeout(timer)}
+  typ.remove();
+  if(ia&&p){
+    roiAppend('<b>'+esc(p.titulo||'Tu plan')+'</b><br>'+esc(p.resumen||'')+p.pasos.slice(0,6).map(s=>'<br>• '+esc((s.hora?s.hora+' · ':'')+s.titulo+(s.lugar&&s.lugar!==s.titulo?' ('+s.lugar+')':''))).join(''));
+    const b=document.createElement('div');b.className='btn-group g1';b.style.margin='6px 0';b.innerHTML='<button type="button" class="btn-u">Guardar en Quiero ir</button>';
+    b.firstChild.onclick=()=>{const a=MIA.get();p.pasos.forEach(s=>{const x=S.sites.find(z=>z.name===s.lugar||z.name===s.titulo);if(x&&!a.some(y=>y.id===x.id))a.unshift(siteIt(x))});MIA.save(a);render();roiSay('Guardado en Quiero ir.','feliz')};
+    log.append(b);log.scrollTop=log.scrollHeight;roiState('feliz');
+  }else if(txt){
+    roiAppend(esc(txt));roiState('feliz');
+  }else{
+    roiLocalGuide(t);roiState('idle');
+  }
+};
 /* ---------- arranque ---------- */
 ptsShow();
+if($('btnChatMap'))$('btnChatMap').onclick=()=>openPeople();
+if($('btnChatList'))$('btnChatList').onclick=()=>openPeople();
+S._booted=true;
 (async()=>{const q=new URLSearchParams(location.search);const t=q.get('t');if(t)S.tab=TABS[t]||'ahora';
  const la=parseFloat(q.get('lat')),lo=parseFloat(q.get('lng'));
  const start=()=>{go(S.tab)};
@@ -2309,11 +2658,11 @@ ptsShow();
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}catch(e){}
 
 let PRES=null;
-async function presencia(){if(!map||document.hidden)return;const ref=S.me||(S.lat!=null?[S.lat,S.lng]:null);if(!ref)return;try{if(S.me)await fetch('/api/public?plan=presencia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({anon:anon(),nick:S.you.name,mi:S.you.mi==null?3:S.you.mi,lat:S.me[0],lng:S.me[1]})});const j=await jf('/api/public?plan=presencia&lat='+ref[0]+'&lng='+ref[1]+'&anon='+encodeURIComponent(anon()),8000);if(!j||!j.ok||!window.L)return;if(!PRES)PRES=L.layerGroup().addTo(map);PRES.clearLayers();const vistos={};(j.usuarios||[]).forEach(u=>{const k=u.lat+','+u.lng,n=vistos[k]=(vistos[k]||0)+1,off=n>1?0.00018:0,ang=(n-1)*2.4;L.marker([u.lat+off*Math.cos(ang),u.lng+off*Math.sin(ang)],{icon:L.divIcon({className:'',html:'<div class="me-wrap"><span class="me-lb">'+esc(u.nick||'Vecino')+'</span><div class="me-pin">'+faceSvg(u.mi==null?3:u.mi)+'</div></div>',iconSize:[76,56],iconAnchor:[38,52]}),zIndexOffset:900}).addTo(PRES).on('click',()=>openUser(u))})}catch(e){}}
+async function presencia(){if(!map||document.hidden)return;const ref=S.me||(S.lat!=null?[S.lat,S.lng]:null);if(!ref)return;try{if(S.me)await fetch('/api/public?plan=presencia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({anon:anon(),nick:S.you.name,mi:S.you.mi==null?3:S.you.mi,lat:S.me[0],lng:S.me[1]})});const j=await jf('/api/public?plan=presencia&lat='+ref[0]+'&lng='+ref[1]+'&anon='+encodeURIComponent(anon()),8000);if(!j||!j.ok||!window.L)return;if(j.myUid)S._myUid=j.myUid;if(!PRES)PRES=L.layerGroup().addTo(map);PRES.clearLayers();const vistos={};(j.usuarios||[]).forEach(u=>{const k=u.lat+','+u.lng,n=vistos[k]=(vistos[k]||0)+1,off=n>1?0.00018:0,ang=(n-1)*2.4;L.marker([u.lat+off*Math.cos(ang),u.lng+off*Math.sin(ang)],{icon:L.divIcon({className:'',html:'<div class="me-wrap"><span class="me-lb">'+esc(u.nick||'Vecino')+'</span><div class="me-pin">'+faceSvg(u.mi==null?3:u.mi)+'</div></div>',iconSize:[76,56],iconAnchor:[38,52]}),zIndexOffset:900}).addTo(PRES).on('click',()=>openUser(u))})}catch(e){}}
 setInterval(presencia,15000);setTimeout(presencia,1200);
 window.CV={S,go,loadZone,render,openCreate};
 })();
 
 </script>
-<script>try{var ng=document.querySelector('.nav-grid'),fy=document.querySelector('[id^="fy-"]');if(ng&&fy&&window.innerWidth<980)fy.parentNode.insertBefore(ng,fy)}catch(e){}</script></body>
+</body>
 </html>
