@@ -1065,6 +1065,7 @@ async function agenda(req, res, q, T) {
   return res.status(200).json({ ok: true, events: out, paginas: pg.length, motor: dsc.motor || (gnd && !gnd.err ? 'gemini' : 'ninguno'), ia: iaMotor, cache: !ev.length && !!out.length, why: motivo, ...(q.dbg ? { fuentes: dbg, pedidas: urls.length } : {}) });
 }
 
+const PRECARGA_SLUGS = ['valencia','gandia','alicante','castello','elche','benidorm','torrevieja','sagunto','alzira','denia','cullera','xativa'];
 async function handlePrecarga(req, res) {
   try {
     if (!sbU() || !sbK()) return res.status(503).json({ ok: false, why: 'sin base de datos' });
