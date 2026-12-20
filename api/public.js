@@ -694,6 +694,12 @@ async function plan(req, res) {
     if (r === 'community') { if (!hasPos) return res.status(400).json({ ok: false, error: 'lat and lng are required' }); const x = await sb('GET', 'kids_reports?select=name,lat,lng,kind,created_at&created_at=gte.' + new Date(Date.now() - 60 * 864e5).toISOString() + '&limit=2000'); const C = {}; (Array.isArray(x.j) ? x.j : []).forEach(z => { if (z.lat != null && kmd(la, lo, z.lat, z.lng) <= km) { const k = z.name; C[k] = C[k] || { name: k, lat: z.lat, lng: z.lng, reports: 0, last: z.created_at }; C[k].reports++; if (z.created_at > C[k].last) C[k].last = z.created_at; } }); return res.status(200).json({ ok: true, flagged_places: Object.values(C).sort((a, b) => b.reports - a.reports).slice(0, 100) }); }
     return res.status(404).json({ ok: false, error: 'unknown_resource', resources: ['areas', 'routes', 'events', 'community', 'coverage', 'openapi'] });
   }
+  if (q.plan === 'chattest') { // prueba de Roi: tiempos y error real de cada motor
+    const sys = 'Eres Roi. Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"","titulo":"","lugar":"","motivo":""}]}', user = 'Petición: dónde almorzar ahora\nlugares: [{"nombre":"Bar Pepe","metros":120},{"nombre":"Casa Lola","metros":300}]';
+    const run = async f => { const t0 = Date.now(); try { const r = await f(); return { ms: Date.now() - t0, ok: !!(r && r.o && (r.o.pasos || (r.o.plan && r.o.plan.pasos))), err: String((r && r.err) || '').slice(0, 160), muestra: JSON.stringify(r && r.o || null).slice(0, 120) } } catch (e) { return { ms: Date.now() - t0, ok: false, err: String(e && e.message || e).slice(0, 160) } } };
+    const [o, g] = await Promise.all([run(() => orx(sys, user, 14000)), run(() => aiJson(sys, user, { t: 12000, max: 900, temp: 0.4 }))]);
+    return res.status(200).json({ openrouter: o, gemini: g });
+  }
   if (q.plan === 'chat' && req.method === 'POST') {
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } }
     const msg = T(b && b.msg, 400), c = (b && b.ctx) || {};
