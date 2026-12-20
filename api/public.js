@@ -132,7 +132,7 @@ function openNow(oh, now) {
 }
 async function orx(sys, user, t) {
   const key = process.env.OPENROUTER_API_KEY; if (!key) throw new Error('openrouter sin clave');
-  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://www.citizenvoice.es', 'X-Title': 'CitizenVoice Roi' }, body: JSON.stringify({ model: process.env.OPENROUTER_MODEL || 'openrouter/free', max_tokens: 800, temperature: 0.4, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }), signal: AbortSignal.timeout(t || 8000) });
+  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://www.citizenvoice.es', 'X-Title': 'CitizenVoice Roi' }, body: JSON.stringify({ models: ['google/gemini-2.5-flash-lite:free','meta-llama/llama-3.3-70b-instruct:free','deepseek/deepseek-chat-v3-0324:free','qwen/qwen3-235b-a22b:free'], max_tokens: 800, temperature: 0.4, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }), signal: AbortSignal.timeout(t || 8000) });
   if (!r.ok) throw new Error('openrouter ' + r.status);
   const j = await r.json(), tx = (((j.choices || [])[0] || {}).message || {}).content || '', o = jparse(tx, /\{[\s\S]*\}/);
   return { o, err: o ? '' : 'openrouter respuesta no válida' };
@@ -274,7 +274,7 @@ async function plan(req, res) {
     if (q.plan === 'sala') {
       const sala = String(req.method === 'POST' ? b.sala : q.sala || ''), an = String(req.method === 'POST' ? b.anon : q.anon || '');
       if (!/^[a-z0-9:_.-]{3,90}$/i.test(sala) || !anonOk(an)) return res.status(400).json({ ok: false });
-      const zona = /^zona:[a-z0-9:_.-]{4,84}$/i.test(sala); // zona activa de un cofre: el cliente comprueba los 50 m; aquí solo límite de ritmo y filtro de texto
+      const zona = /^(zona|priv):[a-z0-9:_.-]{4,84}$/i.test(sala); // zona activa de un cofre: el cliente comprueba los 50 m; aquí solo límite de ritmo y filtro de texto
       const m = zona ? { j: [1] } : await sb('GET', 'reto_checks?select=anon&reto=eq.' + encodeURIComponent(sala) + '&anon=eq.' + encodeURIComponent(an) + '&limit=1');
       if (!(Array.isArray(m.j) && m.j.length)) return res.status(403).json({ ok: false, error: 'sella una parada del reto para unirte al chat' });
       if (req.method === 'POST') {
