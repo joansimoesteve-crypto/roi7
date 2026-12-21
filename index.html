@@ -883,6 +883,11 @@ a[href*=privacidad]{color:#14532d!important}
 .agentes-ia{max-width:1180px;margin:0 auto 18px;text-align:center;font-size:11px;color:#9aa39c}
 .agentes-ia a{color:#9aa39c;text-decoration:none}
 @media(max-width:640px){#ecosistema,#para,#tour,#qr3,#instalar,#preguntas,#contacto,.contacto-final{padding:20px 16px!important;margin:14px 10px!important;border-radius:22px!important}}
+/* v10: recuadro Cómo activarlo hasta el final */
+#tour #qr3,#tour #instalar,#tour #preguntas,#tour #contacto{background:#fff!important;border:1px solid #E5E7E2!important;border-radius:22px!important;padding:24px!important;margin:22px 0 0!important;max-width:none!important;box-shadow:0 8px 24px rgba(0,0,0,.05)!important}
+#tour #opciones{margin-top:22px}
+@media(max-width:640px){#tour #qr3,#tour #instalar,#tour #preguntas,#tour #contacto{padding:18px 14px!important}}
+
 </style></head><body><script>window.IC=window.IC||function(){return""}</script>
 <script src="/ic.js"></script>
 <script>document.documentElement.classList.add('js')</script>
@@ -975,7 +980,7 @@ a[href*=privacidad]{color:#14532d!important}
 
         <button type="button" class="cnode" data-cnode="3" style="left:50%;top:84%;--nc:#d97706">
           <span class="cic">🏪</span>
-          <span class="ctxt"><b>Comercio · QR</b><small>Escaparate 24h</small></span>
+          <span class="ctxt"><b>Comercio · QR</b><small>Tienda 24h</small></span>
         </button>
       </div>
 
@@ -1046,10 +1051,10 @@ a[href*=privacidad]{color:#14532d!important}
 <ol class="s3">
 <li><b>1</b><h3>Dónde</h3><p>Dibuja tu área sobre el mapa de tu ciudad.</p><div class="v v1" aria-hidden="true"><svg viewBox="0 0 100 62" preserveAspectRatio="none"><g fill="#ffffff12"><rect x="3" y="3" width="26" height="20" rx="3"/><rect x="36" y="3" width="28" height="20" rx="3"/><rect x="71" y="3" width="26" height="20" rx="3"/><rect x="3" y="33" width="26" height="26" rx="3"/><rect x="36" y="33" width="28" height="26" rx="3"/><rect x="71" y="33" width="26" height="26" rx="3"/></g></svg><div class="dr"><i class="h a"></i><i class="h b"></i><i class="h c"></i><i class="h d"></i><em>Área dibujada · 120 m</em></div><svg class="cur" viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l16 9-7 2-3 7z" fill="#fff" stroke="#0b0f0c" stroke-width="1.5" stroke-linejoin="round"/></svg></div></li>
 <li><b>2</b><h3>Qué tipo de área</h3><p>Elige el espacio que quieres activar.</p><div class="v v2" id="v2"><button type="button" class="tl"><i style="--c:#f59e0b">🏪</i>Comercio</button><button type="button" class="tl"><i style="--c:#16A34A">🌳</i>Plaza</button><button type="button" class="tl"><i style="--c:#8b5cf6">🎟️</i>Evento</button><button type="button" class="tl"><i style="--c:#38bdf8">🎓</i>Campus</button></div></li>
-<li><b>3</b><h3>Qué funciones</h3><p>Se activan con un toque. Hay muchas más.</p><div class="v v3" id="v3"><button type="button" class="fn"><i>⭐</i>Valorar<u></u></button><button type="button" class="fn"><i>⚡</i>Promo flash<u></u></button><button type="button" class="fn"><i>⏱️</i>Cola virtual<u></u></button><button type="button" class="fn"><i>🏪</i>Escaparate 24 h<u></u></button><button type="button" class="fn"><i>🏆</i>Retos con sellos<u></u></button><button type="button" class="fn"><i>💬</i>Chat del lugar<u></u></button></div></li></ol>
+<li><b>3</b><h3>Qué funciones</h3><p>Se activan con un toque. Hay muchas más.</p><div class="v v3" id="v3"><button type="button" class="fn"><i>⭐</i>Valorar<u></u></button><button type="button" class="fn"><i>⚡</i>Promo flash<u></u></button><button type="button" class="fn"><i>⏱️</i>Cola virtual<u></u></button><button type="button" class="fn"><i>🏪</i>Tienda 24h<u></u></button><button type="button" class="fn"><i>🏆</i>Retos con sellos<u></u></button><button type="button" class="fn"><i>💬</i>Chat del lugar<u></u></button></div></li></ol>
 <h3 class="h3b">Y así se vive en la ciudad</h3>
 <div class="tw"><div class="cm" id="cm" aria-label="Una persona recorre la ciudad y entra en áreas activas"></div><div class="ph" aria-hidden="true"><div class="ps" id="ps"></div></div></div>
-<p class="mas">Y mucho más: reservas, menú del día, avisos, eventos, encuestas, sorteos, retos de barrio…</p></div></section>
+<p class="mas">Y mucho más: reservas, menú del día, avisos, eventos, encuestas, sorteos, retos de barrio…</p>
 <section id="opciones" class="rv" hidden><h2>¿Cómo se valora o usa?</h2><p class="sub">Te acercas, Roi te saluda y eliges con una carita. Así de simple.</p>
 <div class="hw"><div class="hph" id="hph" aria-hidden="true"><div class="hnt"></div>
  <div class="hscr hs0"><svg class="hmap" viewBox="0 0 260 480" preserveAspectRatio="xMidYMid slice"><rect width="260" height="480" fill="#eef3e3"/><path d="M-10 120 L270 90 M-10 300 L270 330 M80 -10 L110 490 M190 -10 L170 490" stroke="#fff" stroke-width="12" fill="none"/><path d="M-10 120 L270 90 M-10 300 L270 330 M80 -10 L110 490 M190 -10 L170 490" stroke="#d8dfc9" stroke-width="1.5" fill="none"/><rect x="120" y="150" width="60" height="50" rx="8" fill="#cfe3b8"/><rect x="20" y="340" width="52" height="60" rx="8" fill="#dfe7cf"/><rect x="200" y="360" width="46" height="70" rx="8" fill="#dfe7cf"/><circle class="hzn" cx="150" cy="260" r="52" fill="#1f9d6b" fill-opacity=".18" stroke="#1f9d6b" stroke-width="2"/><circle class="hzr" cx="150" cy="260" r="52" fill="none" stroke="#1f9d6b" stroke-width="2"/></svg>
@@ -1150,6 +1155,7 @@ a[href*=privacidad]{color:#14532d!important}
     </form>
   </div>
 </section>
+</div></section>
 
 <footer><img src="logo.png" alt=""><span>CitizenVoice · Valora. Comparte. Tu bienestar importa. · <a href="#contacto">Contacto</a> · <a href="privacy.html">Privacidad</a> · <a href="/panel">Panel de organizaciones</a></span></footer>
 </div>
