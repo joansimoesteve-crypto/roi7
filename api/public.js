@@ -1,8 +1,7 @@
 // GET /api/public · datos públicos que ve quien vota.
 //   ?pulse=<id>  la pregunta puntual (si está activa)      ?n=<nombre>  las últimas novedades publicadas para ese servicio
 const db = require('./_db');
-const { timingSafeEqual, createHash } = require('crypto');
-const uidOf = a => createHash('sha256').update(String(a || '')).digest('hex').slice(0, 12);
+const { timingSafeEqual } = require('crypto');
 module.exports = async (req, res) => {
   if (db.cors(req, res)) return;
   if (req.query && req.query.plan === 'precarga') return handlePrecarga(req, res);
@@ -133,8 +132,8 @@ function openNow(oh, now) {
 }
 async function orx(sys, user, t) {
   const key = process.env.OPENROUTER_API_KEY; if (!key) throw new Error('openrouter sin clave');
-  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://www.citizenvoice.es', 'X-Title': 'CitizenVoice Roi' }, body: JSON.stringify({ models: ['google/gemini-2.5-flash-lite:free','meta-llama/llama-3.3-70b-instruct:free','deepseek/deepseek-chat-v3-0324:free','qwen/qwen3-235b-a22b:free'], max_tokens: 800, temperature: 0.4, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }), signal: AbortSignal.timeout(t || 8000) });
-  if (!r.ok) throw new Error('openrouter ' + r.status);
+  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://www.citizenvoice.es', 'X-Title': 'CitizenVoice Roi' }, body: JSON.stringify({ models: ['google/gemma-4-31b-it:free','z-ai/glm-5.3:free','nvidia/nemotron-3.5-lightning:free','google/gemma-4-26b-a4b-it:free','openrouter/free'], max_tokens: 800, temperature: 0.4, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }), signal: AbortSignal.timeout(t || 8000) });
+  if (!r.ok) throw new Error('openrouter ' + r.status + ' ' + (await r.text().catch(() => '')).slice(0, 120));
   const j = await r.json(), tx = (((j.choices || [])[0] || {}).message || {}).content || '', o = jparse(tx, /\{[\s\S]*\}/);
   return { o, err: o ? '' : 'openrouter respuesta no válida' };
 }
@@ -238,7 +237,7 @@ async function plan(req, res) {
     const out = { clave: !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY), supabase: !!(sbU() && sbK()) };
     if (q.ia) { const t1 = await gemx({ contents: [{ role: 'user', parts: [{ text: 'Responde solo: ok' }] }] }); out.gemini = t1.err ? t1.err : 'ok (' + t1.model + ')'; } else out.gemini = 'no se consulta (añade &ia=1 para probarlo; solo se usa en el chat con Roi)';
     if (q.ia) { const g1 = await groqx([{ role: 'user', content: 'Responde en JSON: {"ok":true}' }], { t: 8000, max: 20 }); out.groq = g1.err ? g1.err : 'ok'; } else out.groq = process.env.GROQ_API_KEY ? 'clave presente (añade &ia=1 para probarlo)' : 'sin clave GROQ_API_KEY';
-    out.openrouter = process.env.OPENROUTER_API_KEY ? 'clave presente · modelo ' + (process.env.OPENROUTER_MODEL || 'openrouter/free') : 'sin clave OPENROUTER_API_KEY';
+    out.openrouter = process.env.OPENROUTER_API_KEY ? 'clave presente · modelos free en cadena (gemma-4-31b → glm-5.3 → nemotron-lightning → gemma-4-26b → openrouter/free)' : 'sin clave OPENROUTER_API_KEY';
     if (q.ia && process.env.OPENROUTER_API_KEY) { try { const o1 = await orx('Responde solo JSON {"ok":true}', 'ok', 9000); out.openrouter_prueba = o1.o ? 'ok' : o1.err } catch (e) { out.openrouter_prueba = String(e.message || e).slice(0, 80) } }
     out.buscador = process.env.SERPER_API_KEY ? 'serper' : process.env.BRAVE_API_KEY ? 'brave' : (process.env.GOOGLE_CSE_KEY && process.env.GOOGLE_CSE_CX) ? 'google-cse' : 'ninguno (solo fuentes curadas de kids_sources; opcional: SERPER_API_KEY gratis)';
     if (sbU() && sbK()) {
@@ -263,9 +262,9 @@ async function plan(req, res) {
     const desde = new Date(Date.now() - 90000).toISOString();
     const x = await sb('GET', 'chat_msgs?select=anon,nick,texto,created_at&sala=eq.presencia&created_at=gte.' + encodeURIComponent(desde) + '&order=created_at.desc&limit=200');
     const vistos = {}, usuarios = [];
-    (Array.isArray(x.j) ? x.j : []).forEach(r => { if (r.anon === yo || vistos[r.anon]) return; vistos[r.anon] = 1; const p = String(r.texto || '').split(','); const ula = Number(p[0]), ulo = Number(p[1]); if (isFinite(ula) && isFinite(ulo) && kmd(la, lo, ula, ulo) <= 3) usuarios.push({ uid: uidOf(r.anon), nick: r.nick, mi: Math.min(4, Math.max(0, Math.round(Number(p[2])) || 0)), lat: ula, lng: ulo }); });
+    (Array.isArray(x.j) ? x.j : []).forEach(r => { if (r.anon === yo || vistos[r.anon]) return; vistos[r.anon] = 1; const p = String(r.texto || '').split(','); const ula = Number(p[0]), ulo = Number(p[1]); if (isFinite(ula) && isFinite(ulo) && kmd(la, lo, ula, ulo) <= 3) usuarios.push({ nick: r.nick, mi: Math.min(4, Math.max(0, Math.round(Number(p[2])) || 0)), lat: ula, lng: ulo }); });
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ ok: true, usuarios, myUid: yo ? uidOf(yo) : '' });
+    return res.status(200).json({ ok: true, usuarios });
   }
   if (q.plan === 'cofre' || q.plan === 'sala') { // cofres del tesoro (con QR o por cercanía) y chat de sala de reto; todo opt-in y sin guardar ubicaciones
     const uuid = x => /^[0-9a-f-]{32,40}$/i.test(String(x || '')), anonOk = x => /^[a-z0-9-]{8,64}$/i.test(String(x || ''));
@@ -285,7 +284,7 @@ async function plan(req, res) {
       }
       const x = await sb('GET', 'chat_msgs?select=nick,texto,anon,created_at&sala=eq.' + encodeURIComponent(sala) + '&order=created_at.desc&limit=30');
       res.setHeader('Cache-Control', 'no-store');
-      return res.status(200).json({ ok: true, myUid: uidOf(an), msgs: (Array.isArray(x.j) ? x.j : []).reverse().map(r => ({ uid: uidOf(r.anon), n: r.nick, t: r.texto, yo: r.anon === an, ts: Date.parse(r.created_at) })) });
+      return res.status(200).json({ ok: true, msgs: (Array.isArray(x.j) ? x.j : []).reverse().map(r => ({ n: r.nick, t: r.texto, yo: r.anon === an, ts: Date.parse(r.created_at) })) });
     }
     { // áreas activas (cofres de la semana, sin fila propia): notas abiertas, guardadas como mensajes de la sala «nota:<id>»
       const aid = String(req.method === 'POST' ? b.id : q.id || ''), isA = /^sd:[a-z0-9:_.-]{4,90}$/i.test(aid);
@@ -484,14 +483,14 @@ async function plan(req, res) {
     if (req.method === 'POST') {
       if (db.limited(req, 30)) return res.status(429).json({ ok: false });
       let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
-      const u = String(b.u || ''); if (!/^\/planes\?[A-Za-z0-9_%=.~,;+:@&()!*-]+$/.test(u) || u.length > 3800) return res.status(400).json({ ok: false });
+      const u = String(b.u || ''); if (!/^\/planes\?(mr|sala|rt)=[A-Za-z0-9_%=.~,;+:-]+$/.test(u) || u.length > 3800) return res.status(400).json({ ok: false });
       const code = require('crypto').createHash('sha1').update(u).digest('base64url').replace(/[-_]/g, 'x').slice(0, 7);
       const x = await sb('POST', 'enlaces?on_conflict=code', { code, u, t: T(b.t, 90), d: T(b.d, 200) }, 'resolution=ignore-duplicates,return=minimal');
       return res.status(200).json({ ok: !!x.ok, code, url: 'https://www.citizenvoice.es/s/' + code });
     }
     const c = String(q.c || ''); let r = null;
     if (/^[A-Za-z0-9]{7}$/.test(c)) { const x = await sb('GET', 'enlaces?select=u,t,d&code=eq.' + c + '&limit=1'); r = Array.isArray(x.j) && x.j[0]; }
-    const dest = r && /^\/planes(\?|$)/.test(r.u) ? r.u : '/planes', t = (r && r.t) || 'Una ruta para hacer juntos', d = (r && r.d) || 'Ábrela y sella cada parada al llegar.', img = 'https://www.citizenvoice.es/og-ruta.png';
+    const dest = r ? r.u : '/planes', t = (r && r.t) || 'Una ruta para hacer juntos', d = (r && r.d) || 'Ábrela y sella cada parada al llegar.', img = 'https://www.citizenvoice.es/og-ruta.png';
     res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
     return res.status(200).send(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(t)}</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${esc(d)}"><meta property="og:type" content="website"><meta property="og:site_name" content="CitizenVoice"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:image" content="${img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://www.citizenvoice.es/s/${esc(c)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${img}"><meta http-equiv="refresh" content="0;url=${esc(dest)}"></head><body style="font-family:system-ui;background:#F7F6F0;color:#234E36;text-align:center;padding:40px"><p>Abriendo tu ruta…</p><p><a href="${esc(dest)}">Si no se abre, pulsa aquí</a></p><script>location.replace(${JSON.stringify(dest).replace(/</g, '\\u003c')})</script></body></html>`);
   }
@@ -762,7 +761,7 @@ async function aiJson(system, user, opt) {
   opt = opt || {};
   const g = await groqx([{ role: 'system', content: system }, { role: 'user', content: user }], opt);
   if (g.text) { const o = jparse(g.text, /[\[{][\s\S]*[\]}]/); if (o) return { o, motor: 'groq' }; }
-  const m = await gemx({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { maxOutputTokens: opt.max || 1000, temperature: opt.temp == null ? 0.1 : opt.temp, responseMimeType: 'application/json' } }, null, { t: opt.t || 9000, max: 1 });
+  const m = await gemx({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { maxOutputTokens: 700, temperature: opt.temp == null ? 0.1 : opt.temp, responseMimeType: 'application/json' } }, null, { t: opt.t || 9000, max: 1 });
   if (m.j) { const o = jparse(gtext(m.j), /[\[{][\s\S]*[\]}]/); if (o) return { o, motor: 'gemini' }; }
   return { o: null, err: m.err || g.err || 'sin respuesta' };
 }
