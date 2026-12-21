@@ -750,6 +750,17 @@ footer{padding:52px 0 90px;color:var(--mut);font-size:14px;display:flex;gap:14px
 #tour h2,#tour h3,#tour p,#tour li{color:#111512!important}
 .fn{position:relative!important;overflow:hidden!important;box-sizing:border-box!important}
 .fn u{position:absolute!important;right:10px!important;top:50%!important;transform:translateY(-50%)!important}
+
+.faq details,.faq-item{border:1px solid var(--line,#E5E7E2);border-radius:18px;padding:14px 18px;margin:10px 0;background:#fff}
+button,.btn{max-width:100%;box-sizing:border-box}
+.contacto-final{background:#111512;color:#fff;border-radius:28px;padding:32px 24px;text-align:center;margin:24px auto}
+.contacto-final a{color:#7EE2A8;font-weight:900}
+
+section[id],h2[id]{scroll-margin-top:96px}
+.faq-card,.faq-item{background:#fff;border:1px solid #e5e7e2;border-radius:22px;padding:20px;box-shadow:0 8px 24px rgba(0,0,0,.05)}
+a[href*=privacidad]{color:#14532d!important}
+.toggle-row,.fn-btn{overflow:hidden;white-space:nowrap}
+.fn-btn .switch,.toggle{flex:0 0 auto;margin-left:auto}
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CitizenVoice"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style id="v4">
@@ -1098,7 +1109,7 @@ footer{padding:52px 0 90px;color:var(--mut);font-size:14px;display:flex;gap:14px
   </div>
 </section>
 
-<footer><img src="logo.png" alt=""><span>CitizenVoice · Valora. Comparte. TU bienestar importa. · <a href="#contacto">Contacto</a> · <a href="privacy.html">Privacidad</a> · <a href="/panel">Panel de organizaciones</a></span></footer>
+<footer><img src="logo.png" alt=""><span>CitizenVoice · Valora. Comparte. Tu bienestar importa. · <a href="#contacto">Contacto</a> · <a href="privacy.html">Privacidad</a> · <a href="/panel">Panel de organizaciones</a></span></footer>
 </div>
 
 <nav class="dock" id="dock" aria-label="Atajos">
@@ -1459,4 +1470,4 @@ function auto(sel,ms,step){const els=[...document.querySelectorAll(sel)];if(!els
 auto('#v2 .tl',2200,(a,i)=>a.forEach((e,k)=>e.classList.toggle('on',k===i)));
 auto('#v3 .fn',1400,(a,i,m)=>{if(m){a[i].classList.toggle('on');return}a[i].classList.toggle('on')});
 })();</script>
-</body></html>
+<footer style="text-align:center;padding:20px;font-size:13px">Agentes IA: <a href="/llms.txt">llms.txt</a> · <a href="/api/v1/coverage">API</a> · MCP citizenvoice.es/mcp</footer><section class="contacto-final"><h2>Contáctanos</h2><p>¿Activamos tu ciudad, tu comercio o tu área?</p><a href="mailto:hola@citizenvoice.es">hola@citizenvoice.es</a></section></body></html>
