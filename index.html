@@ -865,7 +865,16 @@ a[href*=privacidad]{color:#14532d!important}
 #tour .mas{color:var(--mut)!important}
 @media(max-width:860px){#tour.tour{margin:22px auto!important;padding:20px!important;border-radius:24px!important}}
 </style>
-</head><body><script>window.IC=window.IC||function(){return""}</script>
+<style id="v3-bloques">
+#ecosistema,#para,#tour,#qr3,#instalar,#preguntas,#contacto,.contacto-final{background:#F7F5F0!important;border:1px solid #E5E7E2!important;border-radius:28px!important;padding:28px!important;margin:22px auto!important;max-width:1180px!important;box-shadow:0 10px 30px rgba(0,0,0,.05)!important;color:#111512!important;box-sizing:border-box}
+#tour .wrap{padding:0!important;max-width:none!important}
+.contacto-final{text-align:center;border-bottom:1px solid #E5E7E2!important}
+.contacto-final h2,.contacto-final p{color:#111512!important}
+.contacto-final a{color:#1F7A4D!important}
+.agentes-ia{max-width:1180px;margin:0 auto 18px;text-align:center;font-size:11px;color:#9aa39c}
+.agentes-ia a{color:#9aa39c;text-decoration:none}
+@media(max-width:640px){#ecosistema,#para,#tour,#qr3,#instalar,#preguntas,#contacto,.contacto-final{padding:20px 16px!important;margin:14px 10px!important;border-radius:22px!important}}
+</style></head><body><script>window.IC=window.IC||function(){return""}</script>
 <script src="/ic.js"></script>
 <script>document.documentElement.classList.add('js')</script>
 
@@ -1494,4 +1503,4 @@ function auto(sel,ms,step){const els=[...document.querySelectorAll(sel)];if(!els
 auto('#v2 .tl',2200,(a,i)=>a.forEach((e,k)=>e.classList.toggle('on',k===i)));
 auto('#v3 .fn',1400,(a,i,m)=>{if(m){a[i].classList.toggle('on');return}a[i].classList.toggle('on')});
 })();</script>
-<footer style="text-align:center;padding:20px;font-size:13px">Agentes IA: <a href="/llms.txt">llms.txt</a> · <a href="/api/v1/coverage">API</a> · MCP citizenvoice.es/mcp</footer><section class="contacto-final"><h2>Contáctanos</h2><p>¿Activamos tu ciudad, tu comercio o tu área?</p><a href="mailto:hola@citizenvoice.es">hola@citizenvoice.es</a></section></body></html>
+<section class="contacto-final"><h2>Contáctanos</h2><p>¿Activamos tu ciudad, tu comercio o tu área?</p><a href="mailto:hola@citizenvoice.es">hola@citizenvoice.es</a></section><footer class="agentes-ia">Agentes IA · <a href="/llms.txt">llms.txt</a> · <a href="/api/v1/coverage">API</a> · MCP citizenvoice.es/mcp</footer></body></html>

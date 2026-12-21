@@ -1870,8 +1870,15 @@ button.share,.btn-share,[data-share]{background:#14532d!important;color:#fff!imp
 #btnSala{color:#111512!important;background:rgba(255,255,255,.95)!important;font-weight:800}
 #roiFab{right:14px!important;bottom:86px!important}
 .leaflet-control-attribution{font-size:9px}
-.qi-cd{position:absolute;bottom:10px;right:10px;z-index:3;background:#fff;color:#1F7A4D;font-size:10.5px;font-weight:950;border-radius:999px;padding:5px 8px;box-shadow:var(--shadow-md)}
+.qi-cd{position:absolute;bottom:8px;left:8px;z-index:4;background:#1F7A4D;color:#fff;font-size:10px;font-weight:950;border-radius:999px;padding:4px 8px;box-shadow:0 4px 12px rgba(0,0,0,.25);white-space:nowrap;max-width:calc(100% - 52px);overflow:hidden;text-overflow:ellipsis}
 .mi-reto small{color:#1F7A4D;font-weight:800}
+
+/* v7 avatar mapa: puntos mega pequeños arriba, nombre pequeño sobre carita */
+.leaflet-div-icon{background:transparent!important;border:0!important;overflow:visible!important}
+.me-wrap{display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;width:110px!important;margin-left:-23px!important;overflow:visible!important;pointer-events:auto}
+.me-pts{display:block;background:#fff;color:#111512;border:1px solid rgba(17,21,18,.16);border-radius:999px;padding:0 5px;font-size:8px;line-height:13px;font-weight:950;white-space:nowrap;box-shadow:0 2px 7px rgba(0,0,0,.14)}
+.me-lb{display:block!important;margin:0!important;background:rgba(17,21,18,.92)!important;color:#fff!important;border-radius:999px!important;padding:1px 7px!important;font-size:9.5px!important;line-height:14px!important;font-weight:900!important;text-align:center!important;white-space:nowrap!important;max-width:110px!important;overflow:visible!important}
+.me-pin{flex:none}
 </style>
 <style id="v21dic">
 .cd-pill{display:inline-flex;align-items:center;gap:8px;margin-top:10px;background:#1F7A4D;color:#fff;font-weight:900;font-size:13px;line-height:1.2;padding:8px 14px;border-radius:999px;box-shadow:0 6px 16px rgba(31,122,77,.35);max-width:100%;box-sizing:border-box}
@@ -2281,6 +2288,7 @@ async function shareIt(title,text,la,lo,tab,extra){const u=new URL(location.href
  try{const rel='/planes?mr='+u.search.slice(1).replace(/&/g,';').replace(/'/g,'%27');const r=await fetch('/api/public?plan=go',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({u:rel,t:ogT,d:text||ogT,img:ogImg})});const j=await r.json().catch(()=>null);if(j&&j.ok&&j.url)url=j.url}catch(e){}
  const hook=esReto?'🔥 ¿Te atreves con el reto? '+title:tab==='planes'?'🎉 Planazo: '+title+'. ¿Te apuntas?':'📍 '+title+' ¿Vienes?';
  const det=String(text||'').replace(/\|og-[a-z]+\.jpg/,'').slice(0,140);const msg=hook+(det?'\n'+det:'')+' 👉 '+url;
+ if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&navigator.share){try{await navigator.share({text:msg});return}catch(e){if(e&&e.name==='AbortError')return}}
  if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){location.href='https://wa.me/?text='+encodeURIComponent(msg);return}
  if(navigator.clipboard){try{await navigator.clipboard.writeText(msg);roiSay('Enlace corto copiado. Pégalo en WhatsApp y saldrá la foto.','feliz');return}catch(e){}}
  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener')}
@@ -2363,7 +2371,7 @@ function siteCard(x){const meta=[opTxt(x),x.oh&&x.oh.length<48?ohTxt(x.oh):'',x.
 function evCard(e){const live=e.ts&&dayKey(e.ts)===dayKey(Date.now());const btns=[{k:'plan',p:1},{l:'Valorar',fn:()=>openVote({id:e.id,name:e.titulo,la:e.la,lo:e.lo})},{l:'Cómo llegar',fn:()=>window.open(dirUrl(e.la,e.lo,e.lugar||e.titulo),'_blank','noopener')},{l:'Compartir',fn:()=>shareIt(e.titulo,evWhen(e)+(e.lugar?' · '+e.lugar:''),e.la,e.lo,'planes')}];
  const c=card({ic:e.g==='oci'?'oci':'cal',live,kick:evWhen(e)+' · '+(GN[e.g]||'Plan')+(e.lugar?' · '+e.lugar:''),title:e.titulo,meta:[e.lugar,e.d!=null&&e.d>1500?fmtD(e.d):'',e.gratis===true?'Gratis':''].filter(Boolean).join(' · '),it:evIt(e),open:()=>openEv(e),btns});return c}
 function areaCard(a){return card({ic:a.g||'area',live:true,kick:a.tag+(a.d!=null?' · '+fmtD(a.d):''),title:a.title,meta:a.desc,fn:fnLabels(a.fk).slice(0,5),it:{id:'a|'+a.id,t:a.title,sub:a.tag,la:a.la,lo:a.lo,g:a.g},open:()=>openArea(a),btns:[{k:'plan',p:1},{l:'Abrir',fn:()=>openArea(a)},{l:'En el mapa',fn:()=>{flyTo(a.la,a.lo,17);setSheet('peek')}},{l:'Compartir',fn:()=>shareIt(a.title,(a.tag||'Área activa')+' en Planazo',a.la,a.lo,'areas')}]})}
-function retoCard(R){const o=RT.g()[R.id]||{},n=R.stops.filter(s=>o[s.id]).length;return card({ic:'flag',live:true,kick:'Reto · '+(R.org||'Ayuntamiento')+' · '+n+'/3',title:R.titulo,meta:(R.q||'Visita 3 puntos y gana XP.')+(retoDoneCount(R)?' · '+retoDoneCount(R)+' personas lo han completado':''),it:{id:'r|'+R.id,t:R.titulo,sub:'Reto',la:R.stops[0].la,lo:R.stops[0].lo,g:'ayu'},open:()=>openReto(R),cd:R.start,btns:[{l:MIA.has('r|'+R.id)?'Iniciar reto':(n?'Continuar':'Empezar'),p:1,fn:()=>startReto(R)},{k:'plan'},{l:'Ver paradas',fn:()=>openReto(R)},{l:'Compartir',fn:()=>comparteMiReto(R)}]})}
+function retoCard(R){const o=RT.g()[R.id]||{},n=R.stops.filter(s=>o[s.id]).length;return card({ic:'flag',live:true,kick:'Reto · '+(R.org||'Ayuntamiento')+' · '+n+'/3',title:R.titulo,meta:(R.q||'Visita 3 puntos y gana XP.')+(retoDoneCount(R)?' · '+retoDoneCount(R)+' personas lo han completado':''),it:{id:'r|'+R.id,t:R.titulo,sub:'Reto',la:R.stops[0].la,lo:R.stops[0].lo,g:'ayu'},open:()=>startReto(R),cd:R.start,btns:[{l:MIA.has('r|'+R.id)?'Iniciar reto':(n?'Continuar':'Empezar'),p:1,fn:()=>startReto(R)},{k:'plan'},{l:'Ver paradas',fn:()=>openReto(R)},{l:'Compartir',fn:()=>comparteMiReto(R)}]})}
 function empty(msg,btn,fn){const d=document.createElement('div');d.className='empty';d.innerHTML='<div>'+msg+'</div>'+(btn?'<button type="button" class="btn-u primary"><span class="ac-dot"></span>'+esc(btn)+'</button>':'');if(btn)d.querySelector('button').onclick=fn;return d}
 function load0(){const d=document.createElement('div');d.innerHTML='<div class="sk"></div><div class="sk"></div>';return d}
 /* ---------- render ---------- */
@@ -2384,9 +2392,9 @@ function fyRender(box,arr,title){box.innerHTML='';if(!arr.length)return;box.inse
  arr.slice(0,3).forEach(a=>{let ph=a.ph||FY_PH.ciudad;if(usedPh.has(ph)){const alt=FY_POOL.find(x=>!usedPh.has(x));if(alt)ph=alt}usedPh.add(ph);
   const el=document.createElement('article');el.className='fyt';
   const saved=a.it&&MIA.has(a.it.id);
-  const _cd=(a.start||(a.it&&a.it.ts));el.innerHTML='<span class="ph">'+(S.tab==='ruta'?(_cd?'<span class="qi-cd" data-cd="'+_cd+'"><span data-cdm>'+fmtCount(_cd)+'</span></span>':''):'<button type="button" class="qi'+(saved?' saved':'')+'" data-qi aria-label="Quiero ir">'+(saved?'✓':'+')+'</button>')+'<img src="'+esc(ph)+'" alt="" loading="lazy"><span class="chip">'+esc(a.kick)+'</span></span><span class="bd"><span class="t">'+esc(a.title)+'</span>'+(a.meta?'<span class="m">'+esc(a.meta)+'</span>':'')+(a.stamps?'<span class="st">'+a.stamps.map((s,i)=>'<i class="'+(s?'ok':'')+'">'+(s?'✓':(i+1))+'</i>').join('')+'</span>':'')
+  const _cd=(a.start||(a.reto&&a.reto.start)||(a.it&&a.it.ts));el.innerHTML='<span class="ph">'+(_cd?'<span class="qi-cd" data-cd="'+_cd+'"><span data-cds>'+cdShort(_cd)+'</span></span>':'')+(S.tab==='ruta'?'':'<button type="button" class="qi'+(saved?' saved':'')+'" data-qi aria-label="Quiero ir">'+(saved?'✓':'+')+'</button>')+'<img src="'+esc(ph)+'" alt="" loading="lazy"><span class="chip">'+esc(a.kick)+'</span></span><span class="bd"><span class="t">'+esc(a.title)+'</span>'+(a.meta?'<span class="m">'+esc(a.meta)+'</span>':'')+(a.stamps?'<span class="st">'+a.stamps.map((s,i)=>'<i class="'+(s?'ok':'')+'">'+(s?'✓':(i+1))+'</i>').join('')+'</span>':'')
    +'</span>';
-  el.onclick=a.open;el.style.cursor='pointer';
+  el.onclick=()=>{if(a.reto)startReto(a.reto);else a.open()};el.style.cursor='pointer';
   const _qi=el.querySelector('[data-qi]');if(_qi)_qi.onclick=e=>{e.stopPropagation();if(a.it){mia(a.it);cnt()}else a.open();const q=el.querySelector('[data-qi]');const on=a.it&&MIA.has(a.it.id);q.classList.toggle('saved',!!on);q.textContent=on?'✓':'+'};
 
   g.append(el)});box.append(g)}
@@ -2433,7 +2441,7 @@ function openPre(x){const R=x.tab==='areas'?preReto(x):null;
 function preCard(x){const R=x.tab==='areas'?preReto(x):null;
  const meta=[x.hora,x.lugar,x.d!=null?fmtD(x.d):'',x.gratis===true?'Gratis':''].filter(Boolean).join(' · ');
  if(R){const o=RT.g()[R.id]||{},stamps=R.stops.slice(0,3).map(s=>!!o[s.id]);
-  return {id:'r|'+R.id,ic:'flag',kick:PRE_KICK[x.hueco]||'Reto',ph:FY_PH[x.hueco]||FY_PH.descubre,title:x.titulo,meta:stamps.filter(Boolean).length+' de 3 sellos · '+(x.motivo||''),stamps,reto:R,it:{id:'r|'+R.id,t:R.titulo,sub:'Reto',la:R.stops[0].la,lo:R.stops[0].lo,g:'ayu'},la:R.stops[0].la,lo:R.stops[0].lo,open:()=>openPre(x)}}
+  return {id:'r|'+R.id,ic:'flag',kick:PRE_KICK[x.hueco]||'Reto',ph:FY_PH[x.hueco]||FY_PH.descubre,title:x.titulo,meta:stamps.filter(Boolean).length+' de 3 sellos · '+(x.motivo||''),stamps,reto:R,start:R.start,it:{id:'r|'+R.id,t:R.titulo,sub:'Reto',la:R.stops[0].la,lo:R.stops[0].lo,g:'ayu'},la:R.stops[0].la,lo:R.stops[0].lo,open:()=>startReto(R)}}
  return {id:x.id,ic:x.g,kick:PRE_KICK[x.hueco]||'Para ti',ph:FY_PH[x.hueco]||FY_PH.ciudad,title:x.titulo,meta,it:{id:x.id,t:x.titulo,sub:x.lugar,la:x.la,lo:x.lo,g:x.g,web:x.fuente},la:x.la,lo:x.lo,open:()=>openPre(x)}}
 function fyPre(){const t=S.tab;if(t==='ruta'||!S.pre)return null;
  const items=preItems().filter(x=>x.tab===t);if(!items.length)return null;
@@ -2483,10 +2491,10 @@ function fyPick(){const _pre=fyPre();if(_pre&&(_pre.length===3||S.g!=='all'||S.f
    ['Descubre tu ciudad',FY_PH.descubre,byKw(/descubre|ciudad|cultura|casco|barrio/)||dyn('dyn-descubre','Descubre tu ciudad','Ayuntamiento, cultura y comercio en tres checks.',sites.filter(x=>['tram','mus','tur','lib','cine','shop','sup'].includes(x.k)))]
   ];
   slots.forEach(([kick,ph,R])=>{if(!R)return;const o=RT.g()[R.id]||{},stamps=R.stops.slice(0,3).map(s=>!!o[s.id]),n=stamps.filter(Boolean).length;
-   a.push({id:'r|'+R.id,ic:'flag',kick,ph,title:R.titulo,meta:n+' de 3 sellos · '+(n===3?'completada':n?'sigue donde ibas':'empieza hoy'),stamps,reto:R,it:{id:'r|'+R.id,t:R.titulo,sub:'Reto',la:R.stops[0].la,lo:R.stops[0].lo,g:'ayu'},la:R.stops[0].la,lo:R.stops[0].lo,open:()=>openReto(R)})});
+   a.push({id:'r|'+R.id,ic:'flag',kick,ph,title:R.titulo,meta:n+' de 3 sellos · '+(n===3?'completada':n?'sigue donde ibas':'empieza hoy'),stamps,reto:R,start:R.start,it:{id:'r|'+R.id,t:R.titulo,sub:'Reto',la:R.stops[0].la,lo:R.stops[0].lo,g:'ayu'},la:R.stops[0].la,lo:R.stops[0].lo,open:()=>startReto(R)})});
   visAreas().forEach(x=>{if(a.length<3)a.push({id:'a|'+x.id,ic:x.g||'area',kick:'Área activa',ph:FY_PH.ciudad,title:x.title,meta:[x.tag,x.d!=null?fmtD(x.d):''].filter(Boolean).join(' · '),open:()=>openArea(x)})});
  }
- else if(t==='ruta'){const dn=RT.g().sitios||{};MIA.get().filter(x=>!dn['s:'+x.id]).slice(0,3).forEach(it=>a.push({id:it.id,ic:it.g||'pin',kick:it.ts?evWhen(it)+' · ⏳ '+fmtCount(it.ts):'Por hacer',ph:FY_POOL[[...String(it.id)].reduce((s,c)=>s+c.charCodeAt(0),0)%FY_POOL.length],title:it.t,meta:it.sub||'',open:()=>{if(it.la!=null){flyTo(it.la,it.lo,17);setSheet('peek')}}}));if(!a.length)visSites().slice(0,3).forEach(x=>a.push(siteCard(x,'Sugerido',FY_PH.ciudad)))}
+ else if(t==='ruta'){const dn=RT.g().sitios||{};MIA.get().filter(x=>!dn['s:'+x.id]).slice(0,3).forEach(it=>a.push({id:it.id,ic:it.g||'pin',kick:it.ts?evWhen(it)+' · ⏳ '+fmtCount(it.ts):'Por hacer',ph:FY_POOL[[...String(it.id)].reduce((s,c)=>s+c.charCodeAt(0),0)%FY_POOL.length],title:it.t,meta:it.sub||'',open:()=>{const R=String(it.id).startsWith('r|')?[...misRetos(),...visRetos()].find(z=>z.id===String(it.id).slice(2)):null;if(R)startReto(R);else if(it.la!=null){flyTo(it.la,it.lo,17);setSheet('peek')}}}));if(!a.length)visSites().slice(0,3).forEach(x=>a.push(siteCard(x,'Sugerido',FY_PH.ciudad)))}
  return a}
 
 function tagsRender(){const all=S.sites,cn=g=>all.filter(x=>x.g===g).length+S.areas.filter(a=>a.g===g).length+S.evs.filter(e=>e.g===g).length;
@@ -2500,9 +2508,9 @@ $('tgTog').onclick=e=>{e.stopPropagation();const o=$('tagbar').classList.toggle(
 
 (function(){const tb=$('tagbar'),hd=document.querySelector('.sheet-head');if(tb&&hd){hd.appendChild(tb);const t=$('tgTog');if(t)t.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>';t.setAttribute('aria-label','Filtros');tb.classList.remove('open')}})();
 function meOnMap(){if(!map||!window.L||S.lat==null)return;const la=S.me?S.me[0]:S.lat,lo=S.me?S.me[1]:S.lng;
- const html='<div class="me-wrap"><span class="me-lb">'+esc(S.you.name)+' · 🪙 '+pts()+'</span><div class="me-pin">'+faceSvg(S.you.mi==null?3:S.you.mi)+'</div></div>';
- if(!ME){ME=L.marker([la,lo],{icon:L.divIcon({className:'',html,iconSize:[64,70],iconAnchor:[32,46]}),zIndexOffset:1000}).addTo(map);ME.on('click',openPeople)}
- else{ME.setLatLng([la,lo]);ME.setIcon(L.divIcon({className:'',html,iconSize:[64,70],iconAnchor:[32,46]}))}}
+ const html='<div class="me-wrap"><span class="me-pts">🪙 '+pts()+'</span><span class="me-lb">'+esc(S.you.name)+'</span><div class="me-pin">'+faceSvg(S.you.mi==null?3:S.you.mi)+'</div></div>';
+ if(!ME){ME=L.marker([la,lo],{icon:L.divIcon({className:'',html,iconSize:[64,78],iconAnchor:[32,62]}),zIndexOffset:1000}).addTo(map);ME.on('click',openPeople)}
+ else{ME.setLatLng([la,lo]);ME.setIcon(L.divIcon({className:'',html,iconSize:[64,78],iconAnchor:[32,62]}))}}
 function openPeople(){
   const raw=(S.preSlug||slug(S.city||'cerca')||'cerca').slice(0,40);
   const citySlug=raw.length>=4?raw:(raw+'-zona');
@@ -2520,12 +2528,13 @@ function render(){hero();cnt();tagsRender();const t=S.tab;$('tagbar').hidden=(t=
 function passRender(){const o=RT.g();let n=0;Object.keys(o).forEach(k=>n+=Object.keys(o[k]||{}).length);const k=Math.min(6,n),E=['🥐','🌳','📚','🎭','⛲','🍽️'];return '<div class="sec-label"><h3>Tu pasaporte</h3><span>'+k+' de 6 sellos</span></div><div class="pass">'+E.map((e,i)=>'<i class="'+(i<k?'ok':'')+'">'+(i<k?e:'')+'</i>').join('')+'</div><p class="hero-sub" style="margin:8px 2px 0;font-size:12.5px">Cada reto que completes sella un check de tu pasaporte: ocio 🍺, cultura 🎭, aire libre 🌳… Completa los 6 y gana tu recompensa.</p>'}
 function fmtCount(ts){const d=ts-Date.now();if(d<=0)return '¡Ya ha empezado!';const dd=Math.floor(d/864e5),hh=Math.floor(d%864e5/36e5),mm=Math.floor(d%36e5/6e4);return 'Empieza en '+(dd?dd+' d ':'')+hh+' h '+String(mm).padStart(2,'0')+' min'}
 function cdTxt(ts){const d=ts-Date.now(),f=new Date(ts),cuando=f.toLocaleDateString('es-ES',{weekday:'short'}).replace('.','')+' '+f.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});if(d<=0)return '⏳ ¡Ya ha empezado! · '+cuando;const dd=Math.floor(d/864e5),hh=Math.floor(d%864e5/36e5),mm=Math.floor(d%36e5/6e4);return '⏳ Empieza en '+(dd?dd+'d ':'')+(hh||dd?hh+'h ':mm+'min')+' · '+cuando}
+function cdShort(ts){const d=ts-Date.now(),f=new Date(ts),cuando=f.toLocaleDateString('es-ES',{weekday:'short'}).replace('.','')+' '+f.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});if(d<=0)return '⏳ ¡Ya! · '+cuando;const dd=Math.floor(d/864e5),hh=Math.floor(d%864e5/36e5),mm=Math.floor(d%36e5/6e4);return '⏳ '+(dd?dd+'d ':'')+(hh||dd?hh+'h':mm+'min')+' · '+cuando}
 function cdPill(ts){return ts?'<div class="cd-pill" data-cd="'+ts+'"><span class="cd-dot"></span><span data-cdp>'+cdTxt(ts)+'</span></div>':''}
 function retoFecha(ts){return new Date(ts).toLocaleString('es-ES',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}
 function retoEnc(R){try{return btoa(unescape(encodeURIComponent(JSON.stringify({id:R.id,titulo:R.titulo,start:R.start||null,prize:R.prize||'',org:R.org||'',stops:R.stops.map(x=>({id:x.id,n:x.n,la:x.la,lo:x.lo}))})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(e){return ''}}
 function retoDec(v){try{const R=JSON.parse(decodeURIComponent(escape(atob(v.replace(/-/g,'+').replace(/_/g,'/')))));if(!R||!Array.isArray(R.stops)||R.stops.length<2||R.stops.length>12)return null;R.stops=R.stops.filter(x=>x&&x.n&&isFinite(+x.la)&&isFinite(+x.lo)).map((x,i)=>({id:String(x.id||('s'+i)).slice(0,40),n:String(x.n).slice(0,80),la:+x.la,lo:+x.lo}));if(R.stops.length<2)return null;R.id=String(R.id||('mi-'+Date.now().toString(36))).slice(0,40);R.titulo=String(R.titulo||'Mi ruta').slice(0,60);R.prize=String(R.prize||'').slice(0,90);R.org=String(R.org||'').slice(0,40);R.start=isFinite(+R.start)?+R.start:null;R.q='Ruta diseñada por un amigo: sella cada parada con Check.';return R}catch(e){return null}}
 function cdHtml(ts){return '<span data-cdm>'+fmtCount(ts)+'</span><small>'+retoFecha(ts)+'</small>'}
-setInterval(()=>{document.querySelectorAll('[data-cd]').forEach(el=>{const ts=+el.getAttribute('data-cd'),m=el.querySelector('[data-cdm]'),q=el.querySelector('[data-cdp]');if(m)m.textContent=fmtCount(ts);if(q)q.textContent=cdTxt(ts)})},60000);
+setInterval(()=>{document.querySelectorAll('[data-cd]').forEach(el=>{const ts=+el.getAttribute('data-cd'),m=el.querySelector('[data-cdm]'),q=el.querySelector('[data-cdp]');if(m)m.textContent=fmtCount(ts);if(q)q.textContent=cdTxt(ts);const s=el.querySelector('[data-cds]');if(s)s.textContent=cdShort(ts)})},60000);
 function misRetos(){let a=jp('roi_mis_retos',null);if(!Array.isArray(a)){const old=jp('roi_mi_reto',null);a=(old&&old.stops)?[old]:[];ls.set('roi_mis_retos',JSON.stringify(a))}return a.filter(R=>R&&Array.isArray(R.stops)&&R.stops.length>=2)}
 function guardaMiReto(R){const a=misRetos().filter(x=>x.id!==R.id);a.unshift(R);ls.set('roi_mis_retos',JSON.stringify(a.slice(0,20)));ls.set('roi_mi_reto',JSON.stringify(R));if(!MIA.has('r|'+R.id))mia({id:'r|'+R.id,t:R.titulo,sub:'Reto · '+(R.start?retoFecha(R.start):''),la:R.stops[0].la,lo:R.stops[0].lo,g:'ayu',ts:R.start});cnt();return R}
 function comparteMiReto(R){if(!R||!Array.isArray(R.stops)||!R.stops.length)return;if(R.stops.length===1){shareIt(R.titulo,R.stops[0].n+(R.prize?'. Premio: '+R.prize:''),R.stops[0].la,R.stops[0].lo,'areas');return}shareIt(R.titulo,(R.start?('Empieza el '+retoFecha(R.start)+' · '+fmtCount(R.start)+'. '):'')+R.stops.map(x=>x.n).join(' → ')+(R.prize?'. Premio: '+R.prize:''),R.stops[0].la,R.stops[0].lo,'areas',{reto:retoEnc(R)})}function crearRetoRuta(){const stops=MIA.get().filter(x=>x.la!=null&&!String(x.id).startsWith('r|'));if(stops.length<3){roiSay('Guarda al menos 3 sitios con Quiero ir y te diseño el reto.','habla');return}
@@ -2734,7 +2743,7 @@ S._booted=true;
  const la=parseFloat(q.get('lat')),lo=parseFloat(q.get('lng'));
  const start=()=>{go(S.tab)};
  const _sr=q.get('reto')?retoDec(q.get('reto')):null;
- if(_sr){S.tab='areas';start();guardaMiReto(_sr);await loadZone(_sr.stops[0].la,_sr.stops[0].lo,_sr.stops[0].n,15);openReto(_sr);if(_sr.start&&_sr.start>Date.now())roiSay('«'+_sr.titulo+'» · '+fmtCount(_sr.start)+' ('+retoFecha(_sr.start)+'). Guardado en Quiero ir: empezáis todos a la vez.','feliz');return}
+ if(_sr){guardaMiReto(_sr);S.tab='ruta';start();await loadZone(_sr.stops[0].la,_sr.stops[0].lo,_sr.stops[0].n,15);go('ruta');roiSay('«'+_sr.titulo+'» guardado en tu Quiero ir ✓ Dale a Iniciar reto en su ficha y te pinto los checks con el tracker.','feliz');return}
  if(isFinite(la)&&isFinite(lo)){start();await loadZone(la,lo,q.get('n')||null,17);return}
  if(q.get('ciudad')){start();const j=await geoSearch(q.get('ciudad'));if(j[0]){pickPlace(j[0]);return}}
  start();
@@ -2742,7 +2751,7 @@ S._booted=true;
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}catch(e){}
 
 let PRES=null;
-async function presencia(){if(!map||document.hidden)return;const ref=S.me||(S.lat!=null?[S.lat,S.lng]:null);if(!ref)return;try{if(S.me)await fetch('/api/public?plan=presencia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({anon:anon(),nick:S.you.name,mi:S.you.mi==null?3:S.you.mi,lat:S.me[0],lng:S.me[1]})});const j=await jf('/api/public?plan=presencia&lat='+ref[0]+'&lng='+ref[1]+'&anon='+encodeURIComponent(anon()),8000);if(!j||!j.ok||!window.L)return;if(j.myUid)S._myUid=j.myUid;if(!PRES)PRES=L.layerGroup().addTo(map);PRES.clearLayers();const vistos={};(j.usuarios||[]).forEach(u=>{const k=u.lat+','+u.lng,n=vistos[k]=(vistos[k]||0)+1,off=n>1?0.00018:0,ang=(n-1)*2.4;L.marker([u.lat+off*Math.cos(ang),u.lng+off*Math.sin(ang)],{icon:L.divIcon({className:'',html:'<div class="me-wrap"><span class="me-lb">'+esc(u.nick||'Vecino')+'</span><div class="me-pin">'+faceSvg(u.mi==null?3:u.mi)+'</div></div>',iconSize:[76,56],iconAnchor:[38,52]}),zIndexOffset:900}).addTo(PRES).on('click',()=>openUser(u))})}catch(e){}}
+async function presencia(){if(!map||document.hidden)return;const ref=S.me||(S.lat!=null?[S.lat,S.lng]:null);if(!ref)return;try{if(S.me)await fetch('/api/public?plan=presencia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({anon:anon(),nick:S.you.name,mi:S.you.mi==null?3:S.you.mi,lat:S.me[0],lng:S.me[1]})});const j=await jf('/api/public?plan=presencia&lat='+ref[0]+'&lng='+ref[1]+'&anon='+encodeURIComponent(anon()),8000);if(!j||!j.ok||!window.L)return;if(j.myUid)S._myUid=j.myUid;if(!PRES)PRES=L.layerGroup().addTo(map);PRES.clearLayers();const vistos={};(j.usuarios||[]).forEach(u=>{const k=u.lat+','+u.lng,n=vistos[k]=(vistos[k]||0)+1,off=n>1?0.00018:0,ang=(n-1)*2.4;L.marker([u.lat+off*Math.cos(ang),u.lng+off*Math.sin(ang)],{icon:L.divIcon({className:'',html:'<div class="me-wrap"><span class="me-lb">'+esc(u.nick||'Vecino')+'</span><div class="me-pin">'+faceSvg(u.mi==null?3:u.mi)+'</div></div>',iconSize:[64,64],iconAnchor:[32,52]}),zIndexOffset:900}).addTo(PRES).on('click',()=>openUser(u))})}catch(e){}}
 setInterval(presencia,15000);
 let _boxSeen=+(localStorage.getItem('cv_box_seen')||0);
 async function privInbox(){const mine=slug(S.you.name&&S.you.name!=='Tú'?S.you.name:'vecino');try{const j=await jf('/api/public?plan=sala&sala='+encodeURIComponent('priv:box:'+mine)+'&anon='+encodeURIComponent(anon()),6000);const ms=(j&&j.mensajes)||(j&&j.msgs)||[];const nuevo=[...ms].reverse().find(m=>!m.yo&&(m.ts||0)>_boxSeen);if(nuevo){_boxSeen=nuevo.ts;localStorage.setItem('cv_box_seen',_boxSeen);const partes=String(nuevo.t||'').split('|');roiSay(partes[0]||'Te han saludado 👋','feliz','Responder',()=>openUser({nick:nuevo.n}))}}catch(e){}}
