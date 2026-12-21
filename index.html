@@ -742,6 +742,9 @@ footer{padding:52px 0 90px;color:var(--mut);font-size:14px;display:flex;gap:14px
 @media(max-width:820px){.hero-bottom{width:100%}.hero-right{margin-right:0}.seamless-city{height:300px}.mkband .in{grid-template-columns:1fr;padding:26px 20px}.mkband ol{grid-template-columns:1fr}.mkband li{flex-direction:row;align-items:center;gap:12px}.mkband li+li::before{display:none}.mkband li span{display:block}}
 @keyframes pulseBtn{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 #lead button[type=submit]{white-space:nowrap!important;min-width:230px!important}
+
+.explore-main-btn{cursor:pointer!important}
+#ecosistema,#para,#tour{background:#F7F5F0;border:1px solid #E5E7E2;border-radius:28px;padding:28px;margin:22px auto;max-width:1180px;box-shadow:0 10px 30px rgba(0,0,0,.05)}
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CitizenVoice"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style id="v4">
@@ -865,7 +868,7 @@ footer{padding:52px 0 90px;color:var(--mut);font-size:14px;display:flex;gap:14px
   <form class="city-search-shell" id="explore-form" action="/planes" method="get" autocomplete="off">
     <div class="city-search-field">
       <svg class="s-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="city-in" name="ciudad" type="search" placeholder="Busca tu ciudad" aria-label="Busca tu ciudad" aria-autocomplete="list" aria-controls="city-ac">
+      <input id="city-in" name="ciudad" type="search" placeholder="Busca tu ciudad" value="València" aria-label="Busca tu ciudad" aria-autocomplete="list" aria-controls="city-ac">
       <button type="button" class="city-clear" id="city-clear" hidden aria-label="Limpiar búsqueda">×</button>
     </div>
 
