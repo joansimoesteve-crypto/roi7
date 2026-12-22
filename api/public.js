@@ -266,6 +266,98 @@ async function plan(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json({ ok: true, usuarios });
   }
+  if (q.plan === 'areact') { // Área activa real: check con puntos (por cercanía) y muro, guardados por area_id (SQL: area_checks y area_wall)
+    res.setHeader('Cache-Control', 'no-store');
+    const uuid = x => /^[0-9a-f-]{32,40}$/i.test(String(x || '')), anonOk = x => /^[a-z0-9-]{8,64}$/i.test(String(x || ''));
+    const clean = (t, n) => String(t || '').replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+    const bad = t => /https?:|www\.|@|\b\d[\d ().-]{7,}\d\b|t\.me|whats/i.test(t);
+    let b = {}; if (req.method === 'POST') { b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {}; }
+    const id = String(b.id || q.id || ''); if (!uuid(id)) return res.status(400).json({ ok: false });
+    const day = todayMad();
+    const me = String(b.anon || q.anon || ''), eqd = '&area_id=eq.' + id + '&day=eq.' + day;
+    const resumen = async () => { const [c, w, o, qd, qa, qm] = await Promise.all([sb('GET', 'area_checks?select=anon' + eqd + '&limit=1000'), sb('GET', 'area_wall?select=nick,body,created_at&hidden=eq.false&area_id=eq.' + id + '&order=created_at.desc&limit=20'), sb('GET', 'area_opinions?select=v' + eqd + '&limit=2000'), sb('GET', 'area_queue?select=num' + eqd + '&order=num.desc&limit=1'), sb('GET', 'area_queue_cur?select=actual' + eqd + '&limit=1'), anonOk(me) ? sb('GET', 'area_queue?select=num' + eqd + '&anon=eq.' + me + '&limit=1') : Promise.resolve({ j: null })]); if (!Array.isArray(c.j) || !Array.isArray(w.j)) return null;
+      const ov = Array.isArray(o.j) ? o.j.map(x => +x.v) : null;
+      return { hoy: c.j.length, muro: w.j.map(x => ({ n: x.nick || 'Vecino', t: x.body, at: x.created_at })), opin: ov ? { n: ov.length, avg: ov.length ? Math.round(ov.reduce((a, v) => a + v, 0) / ov.length * 10) / 10 : null } : null, cola: Array.isArray(qd.j) ? { ultimo: qd.j[0] ? qd.j[0].num : 0, actual: Array.isArray(qa.j) && qa.j[0] ? qa.j[0].actual : 0, mi: Array.isArray(qm.j) && qm.j[0] ? qm.j[0].num : null } : null }; };
+    if (req.method !== 'POST') { const d = await resumen(); return d ? res.status(200).json({ ok: true, ...d }) : res.status(503).json({ ok: false, why: 'Faltan las tablas area_checks y area_wall.' }); }
+    if (db.limited(req, 20)) return res.status(429).json({ ok: false, why: 'Vas muy rápido.' });
+    if (!anonOk(b.anon)) return res.status(400).json({ ok: false });
+    if (b.a === 'check') {
+      const pl = await sb('GET', 'places?select=lat,lng,radius_m&active=eq.true&id=eq.' + id + '&limit=1'), p = Array.isArray(pl.j) && pl.j[0];
+      if (!p) return res.status(404).json({ ok: false, why: 'Área no encontrada.' });
+      const la = +b.lat, lo = +b.lng; if (!isFinite(la) || !isFinite(lo)) return res.status(200).json({ ok: false, why: 'Activa tu ubicación para hacer check.' });
+      const m = Math.round(km(la, lo, +p.lat, +p.lng) * 1000), max = Math.max(60, Math.min(+p.radius_m || 100, 300)) + 50;
+      if (m > max) return res.status(200).json({ ok: false, why: 'Estás a ' + m + ' m. Acércate a menos de ' + max + ' m.' });
+      const r = await sb('POST', 'area_checks?on_conflict=area_id,anon,day', { area_id: id, anon: b.anon, day }, 'resolution=ignore-duplicates,return=representation');
+      if (!r.ok) return res.status(503).json({ ok: false, why: 'No se pudo guardar el check.' });
+      const nuevo = Array.isArray(r.j) && r.j.length > 0, d = await resumen();
+      return res.status(200).json({ ok: true, nuevo, pts: nuevo ? 15 : 0, hoy: d ? d.hoy : null });
+    }
+    if (b.a === 'muro') {
+      const t = clean(b.t, 200); if (t.length < 2) return res.status(400).json({ ok: false, why: 'Escribe algo.' });
+      if (bad(t)) return res.status(200).json({ ok: false, why: 'Sin enlaces, correos ni teléfonos, por favor.' });
+      const r = await sb('POST', 'area_wall', { area_id: id, anon: b.anon, nick: clean(b.nick, 24) || 'Vecino', body: t }, 'return=minimal');
+      if (!r.ok) return res.status(503).json({ ok: false, why: 'No se pudo publicar.' });
+      return res.status(200).json({ ok: true, ...(await resumen()) });
+    }
+    if (b.a === 'opinar') {
+      const v = Math.round(+b.v); if (!(v >= 1 && v <= 5)) return res.status(400).json({ ok: false });
+      const r = await sb('POST', 'area_opinions?on_conflict=area_id,anon,day', { area_id: id, anon: b.anon, day, v }, 'resolution=ignore-duplicates,return=representation');
+      if (!r.ok) return res.status(503).json({ ok: false, why: 'No se pudo guardar tu opinión.' });
+      return res.status(200).json({ ok: true, nuevo: Array.isArray(r.j) && r.j.length > 0, ...(await resumen()) });
+    }
+    if (b.a === 'turno') { // número de turno por área y día; si ya tienes uno, te devuelve el mismo
+      for (let i = 0; i < 4; i++) {
+        const d0 = await resumen(); if (d0 && d0.cola && d0.cola.mi) return res.status(200).json({ ok: true, nuevo: false, ...d0 });
+        const n = ((d0 && d0.cola && d0.cola.ultimo) || 0) + 1;
+        const r = await sb('POST', 'area_queue', { area_id: id, anon: b.anon, day, num: n }, 'return=minimal');
+        if (r.ok) return res.status(200).json({ ok: true, nuevo: true, ...(await resumen()) });
+      }
+      return res.status(503).json({ ok: false, why: 'Ahora mismo hay mucha cola. Inténtalo otra vez.' });
+    }
+    if (b.a === 'siguiente') { // solo administrador: llama al siguiente número
+      let ad; try { ad = await require('./_org').auth(req) } catch (e) { ad = {} }
+      if (!ad || !ad.org || !ad.org.all_data) return res.status(401).json({ ok: false, why: 'Solo administrador' });
+      const d0 = await resumen(); if (!d0 || !d0.cola) return res.status(503).json({ ok: false });
+      const actual = Math.min(d0.cola.ultimo, d0.cola.actual + 1);
+      const r = await sb('POST', 'area_queue_cur?on_conflict=area_id,day', { area_id: id, day, actual }, 'resolution=merge-duplicates,return=minimal');
+      return r.ok ? res.status(200).json({ ok: true, ...(await resumen()) }) : res.status(503).json({ ok: false });
+    }
+    return res.status(400).json({ ok: false });
+  }
+  if (q.plan === 'retocom') { // Retos de la comunidad: se crean en un toque, se comparten con enlace corto y se validan en el panel
+    res.setHeader('Cache-Control', 'no-store');
+    const clean = (t, n) => String(t || '').replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+    const bad = t => /https?:|www\.|@|\b\d[\d ().-]{7,}\d\b|t\.me|whats/i.test(t);
+    const isAdm = async () => { let ad; try { ad = await require('./_org').auth(req) } catch (e) { ad = {} } return !!(ad && ad.org && ad.org.all_data) };
+    const COLS = 'id,code,title,nick,city,tipo,stops,status,created_at';
+    if (req.method !== 'POST') {
+      if (q.adm) { if (!(await isAdm())) return res.status(401).json({ ok: false, why: 'Solo administrador' }); const r = await sb('GET', 'retos_com?select=' + COLS + '&order=created_at.desc&limit=100'); return res.status(Array.isArray(r.j) ? 200 : 503).json({ ok: Array.isArray(r.j), retos: Array.isArray(r.j) ? r.j : [] }); }
+      if (q.code) { const code = String(q.code).toLowerCase(); if (!/^[a-z0-9]{6}$/.test(code)) return res.status(400).json({ ok: false }); const r = await sb('GET', 'retos_com?select=' + COLS + '&code=eq.' + code + '&status=neq.hidden&limit=1'); const x = Array.isArray(r.j) && r.j[0]; if (!x) return res.status(404).json({ ok: false, why: 'Reto no encontrado' }); delete x.id; return res.status(200).json({ ok: true, reto: x }); }
+      const r = await sb('GET', 'retos_com?select=code,title,nick,city,tipo,stops&status=eq.approved&order=created_at.desc&limit=30');
+      return res.status(200).json({ ok: Array.isArray(r.j), retos: Array.isArray(r.j) ? r.j : [] });
+    }
+    let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
+    if (b.a === 'crear') {
+      if (db.limited(req, 6)) return res.status(429).json({ ok: false, why: 'Vas muy rápido, espera un minuto.' });
+      const title = clean(b.title, 60), nick = clean(b.nick, 24) || 'Vecino', city = clean(b.city, 60), tipo = ['correr', 'andar', 'quedada', 'ocio', 'comida', 'cultura'].includes(b.tipo) ? b.tipo : 'quedada';
+      const stops = (Array.isArray(b.stops) ? b.stops : []).slice(0, 12).map(x => ({ n: clean(x && x.n, 80), la: +(x && x.la), lo: +(x && x.lo) })).filter(x => x.n && isFinite(x.la) && isFinite(x.lo) && Math.abs(x.la) <= 90 && Math.abs(x.lo) <= 180);
+      if (title.length < 3 || stops.length < 2) return res.status(400).json({ ok: false, why: 'Pon un nombre y al menos 2 paradas.' });
+      if (bad(title) || bad(nick) || stops.some(x => bad(x.n))) return res.status(200).json({ ok: false, why: 'Sin enlaces, correos ni teléfonos, por favor.' });
+      for (let i = 0; i < 4; i++) {
+        const code = Array.from({ length: 6 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
+        const r = await sb('POST', 'retos_com', { code, title, nick, city, tipo, stops, status: 'pending' }, 'return=minimal');
+        if (r.ok) return res.status(200).json({ ok: true, code });
+      }
+      return res.status(503).json({ ok: false, why: 'No se pudo guardar el reto.' });
+    }
+    if (b.a === 'estado') {
+      if (!(await isAdm())) return res.status(401).json({ ok: false, why: 'Solo administrador' });
+      if (!/^[0-9a-f-]{32,40}$/i.test(String(b.id || '')) || !['approved', 'pending', 'hidden'].includes(b.status)) return res.status(400).json({ ok: false });
+      const r = await sb('PATCH', 'retos_com?id=eq.' + b.id, { status: b.status }, 'return=minimal');
+      return res.status(r.ok ? 200 : 503).json({ ok: r.ok });
+    }
+    return res.status(400).json({ ok: false });
+  }
   if (q.plan === 'cofre' || q.plan === 'sala') { // cofres del tesoro (con QR o por cercanía) y chat de sala de reto; todo opt-in y sin guardar ubicaciones
     const uuid = x => /^[0-9a-f-]{32,40}$/i.test(String(x || '')), anonOk = x => /^[a-z0-9-]{8,64}$/i.test(String(x || ''));
     const bad = t => /https?:|www\.|\.(com|es|net|org|io)\b|@|\b\d[\d ().-]{7,}\d\b|t\.me|whats/i.test(t);
