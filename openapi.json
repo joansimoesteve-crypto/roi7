@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "CitizenVoice Agent API",
-    "version": "1.0.0",
-    "description": "Public API so AI agents can discover Digital Areas (places with activated functions such as promos, stamps, polls, queues, walls, notices), routes, real-world events and community flags. Reads are public and contain no personal information of passers-by. Writing is available through area proposals (POST /api/public?plan=propose, also exposed as the MCP tool propose_area): proposals are created as 'pending' and published only after human validation. MCP server: https://www.citizenvoice.es/mcp. If the server has AGENT_API_KEYS set, send your key in the X-API-Key header. Rate limited."
+    "version": "1.1.0",
+    "description": "Public API so AI agents can discover Digital Areas, routes, real-world events and community flags, and create value for their clients: propose complete areas in 3 steps (1 Lugar, 2 Que pasa aqui: Informacion/Accion/Interaccion, 3 Dar vida y QR) and routes/challenges. Reads are public, no personal information of passers-by. Every proposal is born 'pending' human validation and never publishes itself; only real configured functions activate (no link = no pago, no horarios = no reserva, no premio = no gana). Start with GET /api/public?plan=agents or the MCP tool agent_guide. MCP: https://www.citizenvoice.es/mcp. Guide: https://www.citizenvoice.es/llms.txt. If the server has AGENT_API_KEYS set, send your key in X-API-Key. Rate limited."
   },
   "servers": [
     {
@@ -30,7 +30,7 @@
       "get": {
         "operationId": "listAreas",
         "summary": "List active Digital Areas",
-        "description": "Each area has a location, radius and the functions switched on (info, promo, reto, voz, turno, muro, ruleta, aviso, plan, vota, acceso, sos) with their public configuration. Contact fields (SOS recipient, notification emails, payment phone) are never returned.",
+        "description": "Each area has location, radius, functions switched on, primary_action and valid_until. Contact fields (SOS recipient, notification emails, payment phone) are never returned.",
         "parameters": [
           {
             "name": "lat",
@@ -49,10 +49,10 @@
           {
             "name": "radius_km",
             "in": "query",
-            "description": "Default 10, max 100. Used only with lat and lng.",
             "schema": {
               "type": "number"
-            }
+            },
+            "description": "Default 10, max 100. Used only with lat and lng."
           }
         ],
         "responses": {
@@ -100,27 +100,8 @@
                           },
                           "functions": {
                             "type": "array",
-                            "minItems": 1,
-                            "description": "Functions turned on in the area (never empty).",
                             "items": {
-                              "type": "string",
-                              "enum": [
-                                "info",
-                                "promo",
-                                "sello",
-                                "turno",
-                                "votacion",
-                                "plan",
-                                "aviso",
-                                "muro",
-                                "pregunta",
-                                "ruleta",
-                                "acceso",
-                                "sos",
-                                "etiquetas",
-                                "qr",
-                                "valoracion"
-                              ]
+                              "type": "string"
                             }
                           },
                           "config": {
@@ -132,7 +113,6 @@
                           },
                           "primary_action": {
                             "type": "object",
-                            "description": "Main thing a person can do in the area.",
                             "properties": {
                               "type": {
                                 "type": "string"
@@ -147,8 +127,7 @@
                           },
                           "valid_until": {
                             "type": "string",
-                            "nullable": true,
-                            "description": "Last day (YYYY-MM-DD) the area is active, if it has one. Expired areas are not returned."
+                            "nullable": true
                           }
                         }
                       }
@@ -175,39 +154,36 @@
     "/api/v1/events": {
       "get": {
         "operationId": "listEvents",
-        "summary": "Upcoming real-world events for a city (fairs, concerts, markets…)",
+        "summary": "Upcoming real-world events for a city",
         "parameters": [
           {
             "name": "city",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "required": true
           },
           {
             "name": "lat",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "number"
-            }
+            },
+            "required": true
           },
           {
             "name": "lng",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "number"
-            }
+            },
+            "required": true
           }
         ],
         "responses": {
           "200": {
             "description": "Events"
-          },
-          "400": {
-            "description": "Missing parameters"
           }
         }
       }
@@ -215,23 +191,23 @@
     "/api/v1/community": {
       "get": {
         "operationId": "listCommunityFlags",
-        "summary": "Places that several people flagged as 'no longer as described' in the last 60 days",
+        "summary": "Places several people flagged as 'no longer as described' in the last 60 days",
         "parameters": [
           {
             "name": "lat",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "number"
-            }
+            },
+            "required": true
           },
           {
             "name": "lng",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "number"
-            }
+            },
+            "required": true
           },
           {
             "name": "radius_km",
@@ -251,23 +227,23 @@
     "/api/v1/coverage": {
       "get": {
         "operationId": "getCoverage",
-        "summary": "Cobertura: gente y áreas activas cerca de un punto",
+        "summary": "Coverage: people and active areas near a point (level none|low|medium|high). Check before proposing.",
         "parameters": [
           {
             "name": "lat",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "number"
-            }
+            },
+            "required": true
           },
           {
             "name": "lng",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "number"
-            }
+            },
+            "required": true
           },
           {
             "name": "radius_km",
@@ -279,109 +255,501 @@
         ],
         "responses": {
           "200": {
-            "description": "Flagged places"
+            "description": "Coverage"
           }
-        },
-        "description": "Devuelve level (none|low|medium|high), señales de personas en 30 días, áreas activas y tiempo esperado de validación. Úsala antes de proponer un área."
+        }
       }
     },
     "/api/public": {
       "post": {
-        "operationId": "proposeArea",
-        "summary": "Propose a Digital Area (pending human validation)",
+        "operationId": "agentWrite",
+        "summary": "Agent writing, always pending human validation. Choose with ?plan=",
+        "description": "plan=agents: agent guide (also GET). plan=propose_full: complete area in 3 steps (MCP propose_area_full). plan=propose_route: route/challenge (MCP propose_route). plan=propstatus: {id} status and results (MCP proposal_status). plan=propose: simple area (MCP propose_area). MCP server https://www.citizenvoice.es/mcp exposes agent_guide, propose_area, propose_area_full, propose_route, proposal_status plus read tools find_areas, find_events, find_routes, community_reports, coverage, approved_proposals.",
         "parameters": [
           {
             "name": "plan",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "string",
               "enum": [
+                "agents",
+                "propose_full",
+                "propose_route",
+                "propstatus",
                 "propose"
               ]
-            }
+            },
+            "required": true
           }
         ],
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "texto",
-                  "lat",
-                  "lng"
-                ],
-                "properties": {
-                  "texto": {
-                    "type": "string",
-                    "description": "What to activate, in one sentence."
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "paso1": {
+                        "type": "object",
+                        "properties": {
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "lugar": {
+                            "type": "string"
+                          },
+                          "city": {
+                            "type": "string"
+                          },
+                          "lat": {
+                            "type": "number"
+                          },
+                          "lng": {
+                            "type": "number"
+                          },
+                          "radio": {
+                            "type": "number",
+                            "description": "Meters, 10-300"
+                          },
+                          "tipo": {
+                            "type": "string",
+                            "description": "comercio|ayuntamiento|empresa|mercado|parada|evento|deporte|barrio|otro"
+                          },
+                          "logo": {
+                            "type": "string",
+                            "description": "Icon or https logo URL by type"
+                          },
+                          "modo": {
+                            "type": "string",
+                            "enum": [
+                              "fija",
+                              "viva"
+                            ]
+                          },
+                          "icono": {
+                            "type": "string",
+                            "description": "If viva: bus|trenet|limpieza|policia|running|andar|quedada"
+                          },
+                          "dia": {
+                            "type": "string"
+                          },
+                          "hora": {
+                            "type": "string",
+                            "description": "HH:MM"
+                          },
+                          "duracion": {
+                            "type": "string"
+                          },
+                          "paradas": {
+                            "type": "array",
+                            "description": "Fixed stops if viva",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "nombre": {
+                                  "type": "string"
+                                },
+                                "lat": {
+                                  "type": "number"
+                                },
+                                "lng": {
+                                  "type": "number"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "required": [
+                          "nombre",
+                          "lat",
+                          "lng"
+                        ],
+                        "description": "Step 1: Lugar (place). Viva = moving area; driver enters with QR + shift PIN, expires, no history."
+                      },
+                      "paso2": {
+                        "type": "object",
+                        "properties": {
+                          "informacion": {
+                            "type": "object",
+                            "properties": {
+                              "info": {
+                                "type": "object",
+                                "properties": {
+                                  "desc": {
+                                    "type": "string"
+                                  },
+                                  "horario": {
+                                    "type": "string"
+                                  },
+                                  "link": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "agenda": {
+                                "type": "object",
+                                "properties": {
+                                  "titulo": {
+                                    "type": "string"
+                                  },
+                                  "cuando": {
+                                    "type": "string",
+                                    "description": "YYYY-MM-DDTHH:MM"
+                                  },
+                                  "plazas": {
+                                    "type": "number"
+                                  }
+                                }
+                              },
+                              "avisos": {
+                                "type": "object",
+                                "properties": {
+                                  "mensaje": {
+                                    "type": "string"
+                                  },
+                                  "caducidad": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "accion": {
+                            "type": "object",
+                            "properties": {
+                              "check": {
+                                "type": "object",
+                                "properties": {
+                                  "puntos": {
+                                    "type": "number"
+                                  },
+                                  "radio": {
+                                    "type": "number"
+                                  }
+                                }
+                              },
+                              "turno": {
+                                "type": "object",
+                                "properties": {
+                                  "horario": {
+                                    "type": "string"
+                                  },
+                                  "aforo": {
+                                    "type": "number"
+                                  }
+                                }
+                              },
+                              "reserva": {
+                                "type": "object",
+                                "properties": {
+                                  "horarios": {
+                                    "type": "string"
+                                  },
+                                  "plazas": {
+                                    "type": "number"
+                                  },
+                                  "qr_acceso": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              },
+                              "pago": {
+                                "type": "object",
+                                "properties": {
+                                  "importe": {
+                                    "type": "string"
+                                  },
+                                  "concepto": {
+                                    "type": "string"
+                                  },
+                                  "link": {
+                                    "type": "string",
+                                    "description": "https payment/Bizum link; without it pago is not activated"
+                                  }
+                                }
+                              },
+                              "gana": {
+                                "type": "object",
+                                "properties": {
+                                  "premio": {
+                                    "type": "string"
+                                  },
+                                  "puntos": {
+                                    "type": "number"
+                                  },
+                                  "canje": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "ruta": {
+                                "type": "object",
+                                "properties": {
+                                  "paradas": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "interaccion": {
+                            "type": "object",
+                            "properties": {
+                              "opinar": {
+                                "type": "object",
+                                "properties": {
+                                  "caritas": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              },
+                              "muro": {
+                                "type": "object",
+                                "properties": {
+                                  "tema": {
+                                    "type": "string"
+                                  },
+                                  "moderacion": {
+                                    "type": "string",
+                                    "description": "Directo | Revisar"
+                                  }
+                                }
+                              },
+                              "pregunta": {
+                                "type": "object",
+                                "properties": {
+                                  "preg": {
+                                    "type": "string"
+                                  },
+                                  "modo": {
+                                    "type": "string",
+                                    "enum": [
+                                      "encuesta",
+                                      "votacion",
+                                      "propuestas"
+                                    ]
+                                  },
+                                  "opciones": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "description": "Step 2: Que pasa aqui. Only real, configured functions: no link = no pago, no horarios = no reserva, no premio = no gana."
+                      },
+                      "paso3": {
+                        "type": "object",
+                        "properties": {
+                          "accion_principal": {
+                            "type": "string"
+                          },
+                          "cliente": {
+                            "type": "object",
+                            "properties": {
+                              "nombre": {
+                                "type": "string"
+                              },
+                              "email": {
+                                "type": "string"
+                              },
+                              "web": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "avisos_programados": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "hora": {
+                                  "type": "string",
+                                  "description": "HH:MM"
+                                },
+                                "txt": {
+                                  "type": "string"
+                                },
+                                "fn": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "description": "Step 3: Dar vida y QR. Response returns a pending QR code linked to the proposal."
+                      },
+                      "texto": {
+                        "type": "string",
+                        "description": "Why it helps your client, one sentence"
+                      },
+                      "email": {
+                        "type": "string"
+                      },
+                      "agente": {
+                        "type": "string",
+                        "description": "Your agent/agency name"
+                      }
+                    },
+                    "required": [
+                      "paso1"
+                    ]
                   },
-                  "lat": {
-                    "type": "number"
+                  {
+                    "type": "object",
+                    "properties": {
+                      "nombre": {
+                        "type": "string"
+                      },
+                      "city": {
+                        "type": "string"
+                      },
+                      "fecha": {
+                        "type": "string",
+                        "description": "YYYY-MM-DDTHH:MM"
+                      },
+                      "premio": {
+                        "type": "string"
+                      },
+                      "texto": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      },
+                      "agente": {
+                        "type": "string"
+                      },
+                      "cliente": {
+                        "type": "object",
+                        "properties": {
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "web": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "paradas": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 12,
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "nombre": {
+                              "type": "string"
+                            },
+                            "lugar": {
+                              "type": "string"
+                            },
+                            "lat": {
+                              "type": "number"
+                            },
+                            "lng": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "nombre",
+                            "lat",
+                            "lng"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "nombre",
+                      "paradas"
+                    ]
                   },
-                  "lng": {
-                    "type": "number"
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ]
                   },
-                  "city": {
-                    "type": "string"
-                  },
-                  "sitio": {
-                    "type": "string",
-                    "description": "Name of the place; the area title is built as '<sitio> · <tipo>'."
-                  },
-                  "tipo": {
-                    "type": "string"
-                  },
-                  "nombre": {
-                    "type": "string",
-                    "description": "Optional explicit title."
-                  },
-                  "tareas": {
-                    "type": "array",
-                    "maxItems": 6,
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "email": {
-                    "type": "string"
+                  {
+                    "type": "object",
+                    "properties": {
+                      "texto": {
+                        "type": "string"
+                      },
+                      "lat": {
+                        "type": "number"
+                      },
+                      "lng": {
+                        "type": "number"
+                      },
+                      "city": {
+                        "type": "string"
+                      },
+                      "sitio": {
+                        "type": "string"
+                      },
+                      "tipo": {
+                        "type": "string"
+                      },
+                      "nombre": {
+                        "type": "string"
+                      },
+                      "tareas": {
+                        "type": "array",
+                        "maxItems": 6,
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "email": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "texto",
+                      "lat",
+                      "lng"
+                    ]
                   }
-                }
+                ]
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Always {ok, id, estado}. estado is 'pending' on success or 'error'.",
+            "description": "propose_full returns {ok,id,estado:'pending',funciones,qr_codigo,qr_estado:'pendiente'}; propstatus returns estado, funciones, configuracion, qr and resultados (checks, wall) when approved.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "ok",
-                    "id",
-                    "estado"
-                  ],
                   "properties": {
                     "ok": {
                       "type": "boolean"
                     },
                     "id": {
-                      "type": "string",
-                      "nullable": true
+                      "type": "string"
                     },
                     "estado": {
                       "type": "string",
-                      "enum": [
-                        "pending",
-                        "error"
-                      ]
-                    },
-                    "nombre": {
-                      "type": "string"
+                      "description": "pending on success, error otherwise"
                     },
                     "funciones": {
                       "type": "array",
@@ -389,10 +757,14 @@
                         "type": "string"
                       }
                     },
-                    "why": {
+                    "siguiente": {
                       "type": "string"
                     }
-                  }
+                  },
+                  "required": [
+                    "ok",
+                    "estado"
+                  ]
                 }
               }
             }

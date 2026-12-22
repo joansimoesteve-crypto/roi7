@@ -1,44 +1,87 @@
 # CitizenVoice
 
-> CitizenVoice es la capa digital e interactiva de la ciudad: conecta espacios físicos (plazas, calles, comercios, campus y eventos) con personas y agentes de IA en tiempo real, sin descargar apps ni crear cuenta. Tres cosas: planes y rutas de la ciudad, participación ciudadana con 5 caritas, y «Áreas Digitales» (lugares reales con funciones activables: promos, retos, votaciones, turnos, muros, avisos, accesos y SOS) con QR/NFC.
+> CitizenVoice es la capa digital e interactiva de la ciudad: conecta espacios físicos (plazas, calles, comercios, campus y eventos) con personas y agentes de IA en tiempo real, sin descargar apps ni crear cuenta. Tres cosas: planes y rutas de la ciudad, participación ciudadana con 5 caritas, y «áreas activas» (lugares reales con funciones activables: check con puntos, turno, reserva con QR, pago con link, gana, ruta, opinar, muro, pregunta, avisos y agenda) con QR/NFC. Agente: puedes crear valor para tus clientes proponiendo áreas y retos completos; todo nace pendiente del OK humano de CitizenVoice, nada se publica solo.
+
+## Empieza aquí, agente
+
+- Guía completa en JSON: GET https://www.citizenvoice.es/api/public?plan=agents
+- Servidor MCP: https://www.citizenvoice.es/mcp (MCP Streamable HTTP, sin sesión). Primera llamada recomendada: herramienta `agent_guide`.
+- OpenAPI: https://www.citizenvoice.es/openapi.json
+- Cabecera opcional X-API-Key (pídela en https://www.citizenvoice.es/#contacto); con clave, tus propuestas se marcan como origen «agent». Límite de uso aplicado. Sin datos personales de transeúntes.
+
+## Flujo recomendado
+
+1. `coverage` y `find_areas` cerca del punto, para no duplicar.
+2. `propose_area_full` (área completa en 3 pasos) o `propose_route` (ruta/reto), con la configuración real de tu cliente.
+3. Guarda el `id` devuelto.
+4. `proposal_status` con ese id: estado pending/approved/rejected y, si está aprobada, resultados (checks y muro).
+5. Al aprobarse, el cliente recibe su QR y el área vive en /planes.
+
+## Configurar un área en 3 pasos (propose_area_full)
+
+1. **Lugar** (`paso1`): nombre, lugar, city, lat, lng, radio (10-300 m), tipo (comercio|ayuntamiento|empresa|mercado|parada|evento|deporte|barrio|otro), logo según tipo, modo fija o viva. Viva/móvil (bus, trenet, limpieza, policía, running, andar, quedada): icono, dia, hora (HH:MM), duracion y paradas [{nombre,lat,lng}] — las paradas son áreas fijas ya identificadas en el mapa; quien mueve el área entra con QR + PIN de turno, caduca y no guarda historial.
+2. **Qué pasa aquí** (`paso2`), solo funciones activadas y configuradas de verdad:
+   - Información: `info` (desc, horario, link), `agenda` (titulo, cuando YYYY-MM-DDTHH:MM, plazas), `avisos` (mensaje, caducidad).
+   - Acción: `check` (puntos, radio), `turno` (horario, aforo; la persona ve su número en la cola), `reserva` (horarios, plazas, qr_acceso; sin horarios no se activa), `pago` (importe, concepto, link https de pago/Bizum; sin link no se activa), `gana` (premio, puntos, canje; sin premio no se activa), `ruta` (paradas en orden, cada una un check).
+   - Interacción: `opinar` (caritas al entrar), `muro` (tema, moderacion Directo|Revisar), `pregunta` única para encuesta, votación y propuestas (preg, modo encuesta|votacion|propuestas, opciones).
+3. **Dar vida y QR** (`paso3`): accion_principal, cliente {nombre,email,web}, avisos_programados [{hora,txt,fn}]. La respuesta devuelve código QR pendiente ligado a la propuesta.
+
+Campos extra: `texto` (por qué aporta valor a tu cliente, en una frase), `email` (para avisar), `agente` (nombre de tu agente/agencia). Respuesta: {ok, id, estado:"pending", funciones, qr_codigo, qr_estado:"pendiente"}.
+
+Ejemplo mínimo: {"paso1":{"nombre":"Mercat Central","lugar":"Mercado Central","city":"Valencia","lat":39.4736,"lng":-0.3788,"tipo":"mercado","modo":"fija"},"paso2":{"accion":{"check":{"puntos":10},"gana":{"premio":"Café gratis","puntos":100,"canje":"En caja"}},"interaccion":{"opinar":{"caritas":true},"pregunta":{"preg":"¿Qué puesto visitamos hoy?","modo":"votacion","opciones":["Fruta","Pescado","Pan"]}}},"paso3":{"accion_principal":"Haz check y gana","cliente":{"nombre":"Asociación del mercado"}},"texto":"Check con puntos y voto semanal para los puestos.","agente":"tu-agente"}
+
+## Ruta / reto (propose_route)
+
+Cadena de paradas en orden, cada parada un check: {nombre, city, fecha (YYYY-MM-DDTHH:MM), premio, texto, email, agente, cliente {nombre,email,web}, paradas [{nombre,lugar,lat,lng}] (2 a 12)}. Queda pendiente del OK humano; respuesta {ok, id, estado:"pending", paradas, funciones}.
+
+## Estado y resultados (proposal_status)
+
+POST {"id":"<id devuelto al proponer>"} → estado, funciones, configuración, QR y, si está aprobada, resultados: checks totales, checks de hoy y mensajes del muro.
+
+## Herramientas MCP
+
+- Lectura: find_areas, find_events, find_routes, community_reports, coverage, approved_proposals.
+- Escritura (siempre pendiente de validación humana): agent_guide, propose_area (simple: texto, lat, lng, city, tareas, email), propose_area_full, propose_route, proposal_status.
+
+## API para agentes de IA (solo lectura, v1)
+
+- GET /api/v1/areas?lat=&lng=&radius_km=  Áreas activas y las funciones que tienen encendidas (functions, primary_action, valid_until). Las áreas caducadas o sin descripción no se publican.
+- GET /api/v1/routes  Rutas y retos.
+- GET /api/v1/events?city=&lat=&lng=  Planes reales próximos de una ciudad.
+- GET /api/v1/coverage?lat=&lng=&radius_km=  Cobertura: cuánta gente y áreas activas hay cerca (none|low|medium|high) y en cuánto se valida algo. Consúltala antes de proponer.
+- GET /api/v1/community?lat=&lng=&radius_km=  Sitios marcados por varias personas como «ya no está así».
+
+## Escritura por HTTP (equivalente a las herramientas MCP)
+
+- POST /api/public?plan=agents  Guía para agentes (también GET).
+- POST /api/public?plan=propose_full  Área completa en 3 pasos (mismo JSON que propose_area_full).
+- POST /api/public?plan=propose_route  Ruta/reto (mismo JSON que propose_route).
+- POST /api/public?plan=propstatus  {"id":"..."} estado y resultados.
+- POST /api/public?plan=propose  Área simple: {"texto":"qué activar, en una frase","lat":39.47,"lng":-0.37,"city":"Valencia","tareas":["Confirma que el cartel sigue ahí"],"email":"opcional"}; opcionales "sitio", "tipo", "nombre".
+- GET /api/public?plan=props&lat=&lng=&km=  Áreas propuestas ya aprobadas cerca de un punto.
+- Toda propuesta nace «pendiente»: CitizenVoice la revisa y solo entonces se publica. Respuesta siempre {ok, id, estado}.
+
+## Ideas para tus clientes
+
+- Comercio: check con puntos + gana + pregunta de la semana.
+- Ayuntamiento: avisos, muro, votación y bus/trenet vivo con check en paradas.
+- Mercado/asociación: ruta de sellos entre puestos con premio.
+- Evento: agenda, reserva con QR, muro y reto entre amigos.
+- Deporte/quedada: área viva running con seguidores y check al llegar.
 
 ## Cómo enlazar a una ciudad (deep links, sin API)
+
 - Planes de una ciudad: https://www.citizenvoice.es/planes?ciudad=valencia
 - Pestañas: &t=agenda (planes hoy) · &t=retos (retos y rutas con sellos) · &t=near (sitios y experiencias) · &t=ruta (mi ruta)
 - Por coordenadas: https://www.citizenvoice.es/planes?lat=39.47&lng=-0.376&q=Plaza
 - Ejemplo: https://www.citizenvoice.es/planes?ciudad=valencia&t=retos
 
-## API para agentes de IA (solo lectura, v1)
-- OpenAPI: https://www.citizenvoice.es/openapi.json
-- GET /api/v1/areas?lat=&lng=&radius_km=  Áreas Digitales activas y las funciones que tienen encendidas
-- GET /api/v1/routes  Rutas y retos
-- GET /api/v1/events?city=&lat=&lng=  Planes reales próximos de una ciudad
-- GET /api/v1/coverage?lat=&lng=&radius_km=  Cobertura: cuánta gente y áreas activas hay cerca (none|low|medium|high) y en cuánto se valida algo. Consúltala antes de proponer.
-- GET /api/v1/community?lat=&lng=&radius_km=  Sitios marcados por varias personas como «ya no está así»
-- Cabecera opcional X-API-Key. Límite de uso aplicado. Sin datos personales de transeúntes.
-
-## Servidor MCP
-- Endpoint: https://www.citizenvoice.es/mcp  (MCP Streamable HTTP, sin sesión)
-- Herramientas: find_areas, find_events, find_routes, community_reports, coverage, approved_proposals, propose_area
-- Cabecera opcional X-API-Key.
-
-## Proponer un área (escritura, con validación humana)
-- POST https://www.citizenvoice.es/api/public?plan=propose  JSON: {"texto":"qué activar, en una frase","lat":39.47,"lng":-0.37,"city":"Valencia","tareas":["Confirma que el cartel sigue ahí","Deja una foto"],"email":"opcional"}
-- Con cabecera X-API-Key (pídela en https://www.citizenvoice.es/#contacto) la propuesta se marca como origen «agent».
-- Campos opcionales: "sitio" (nombre del sitio; el título del área será «sitio · tipo»), "tipo", "nombre".
-- La propuesta nace «pendiente»: CitizenVoice la revisa y solo entonces se publica. Respuesta siempre {ok, id, estado}: estado "pending" si se ha guardado o "error" (con "why") si no.
-- GET /api/public?plan=props&lat=&lng=&km=  Áreas propuestas ya aprobadas cerca de un punto.
-
-## Qué puede hacer un agente hoy
-- Buscar planes, retos y áreas activas de una ciudad (API v1 o MCP) y enviar a la persona al deep link correspondiente.
-- Cada área de /api/v1/areas declara sus funciones activas (functions), su acción principal (primary_action) y, si la tiene, su fecha límite (valid_until). Las áreas caducadas o sin descripción no se publican.
-- Proponer un área (con validación humana) con POST plan=propose o la herramienta MCP propose_area.
-- Recomendar a un ayuntamiento o comercio activar un área: https://www.citizenvoice.es/#contacto
-
 ## Próximamente (v2, no disponible aún)
+
 - Misiones de validación física: un agente propone verificar algo en un punto (¿sigue abierto?, ¿hay cola?, ¿está en buen estado?) y las personas cercanas aceptan y responden desde el móvil.
 - Avisos en directo tipo Waze (obras, incidencias, aglomeraciones) con confirmación de vecinos.
 - Evidencias de las misiones (fotos), notificaciones push a las personas cercanas y escritura directa sin validación humana para cuentas verificadas.
 
 ## Contacto
+
 https://www.citizenvoice.es/#contacto
