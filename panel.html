@@ -706,3 +706,6 @@ function cvWire(){const box=$('cvar');
 function cvKeep(a){const g=id=>{const e=$(id);return e?e.value:''};a.nombre=g('cen').trim()||a.nombre;a.lugar=g('cel').trim();a._txt=g('cet').trim();a._r=+g('cer')||25;a.radio=a._r}
 
 </script></body></html>
+<script>
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-cvd="ok"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();b.disabled=true;const cliente=prompt('Cliente/dueño del área (opcional):','')||'';try{const r=await fetch('/api/public?plan=areaact',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},typeof AH==='function'?AH():{}),body:JSON.stringify({id:b.dataset.i,cliente})});const j=await r.json();if(!j.ok){alert(j.why||'No se ha podido activar.');b.disabled=false;return}alert('Área activada\nCódigo QR: '+j.codigo+'\nPIN conductor: '+j.pin_conductor+'\nGuárdalo: no se vuelve a mostrar.');location.reload()}catch(err){alert('No se ha podido activar.');b.disabled=false}},true);
+</script>
