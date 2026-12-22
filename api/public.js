@@ -282,7 +282,8 @@ async function plan(req, res) {
     if (db.limited(req, 20)) return res.status(429).json({ ok: false, why: 'Vas muy rápido.' });
     if (!anonOk(b.anon)) return res.status(400).json({ ok: false });
     if (b.a === 'check') {
-      const pl = await sb('GET', 'places?select=lat,lng,radius_m&active=eq.true&id=eq.' + id + '&limit=1'), p = Array.isArray(pl.j) && pl.j[0];
+      const pl = await sb('GET', 'places?select=lat,lng,radius_m&active=eq.true&id=eq.' + id + '&limit=1'); let p = Array.isArray(pl.j) && pl.j[0];
+      if (!p) { const ap = await sb('GET', 'area_props?select=lat,lng,radio&status=eq.approved&id=eq.' + id + '&limit=1'), r0 = Array.isArray(ap.j) && ap.j[0]; if (r0) p = { lat: r0.lat, lng: r0.lng, radius_m: r0.radio }; } // áreas aprobadas desde una propuesta
       if (!p) return res.status(404).json({ ok: false, why: 'Área no encontrada.' });
       const la = +b.lat, lo = +b.lng; if (!isFinite(la) || !isFinite(lo)) return res.status(200).json({ ok: false, why: 'Activa tu ubicación para hacer check.' });
       const m = Math.round(km(la, lo, +p.lat, +p.lng) * 1000), max = Math.max(60, Math.min(+p.radius_m || 100, 300)) + 50;
@@ -362,7 +363,7 @@ async function plan(req, res) {
     const uuid = x => /^[0-9a-f-]{32,40}$/i.test(String(x || '')), anonOk = x => /^[a-z0-9-]{8,64}$/i.test(String(x || ''));
     const bad = t => /https?:|www\.|\.(com|es|net|org|io)\b|@|\b\d[\d ().-]{7,}\d\b|t\.me|whats/i.test(t);
     const clean = (t, n) => String(t || '').replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-    let b = {}; if (req.method === 'POST') { if (db.limited(req, 20)) return res.status(429).json({ ok: false }); b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {}; }
+    let b = {}; if (req.method === 'POST') { if (db.limited(req, 20)) return res.status(429).json({ ok: false, error: 'Vas muy rápido. Espera un minuto.' }); b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {}; }
     if (q.plan === 'sala') {
       const sala = String(req.method === 'POST' ? b.sala : q.sala || ''), an = String(req.method === 'POST' ? b.anon : q.anon || '');
       if (!/^[a-z0-9:_.-]{3,90}$/i.test(sala) || !anonOk(an)) return res.status(400).json({ ok: false });
@@ -372,7 +373,7 @@ async function plan(req, res) {
       if (req.method === 'POST') {
         const texto = clean(b.texto, 140), nick = clean(b.nick, 14).replace(/[^\p{L}\p{N} ._-]/gu, '');
         if (texto.length < 2 || bad(texto)) return res.status(400).json({ ok: false, error: 'sin enlaces, teléfonos ni correos' });
-        const x = await sb('POST', 'chat_msgs', { sala, anon: an, nick: nick || 'Vecino', texto }, 'return=minimal'); return res.status(x.ok ? 200 : 500).json({ ok: x.ok });
+        const x = await sb('POST', 'chat_msgs', { sala, anon: an, nick: nick || 'Vecino', texto }, 'return=minimal'); if (!x.ok) console.error('sala: chat_msgs', x.status, JSON.stringify(x.j)); return res.status(x.ok ? 200 : 500).json(x.ok ? { ok: true } : { ok: false, error: 'No se ha podido guardar el mensaje. Prueba otra vez.' });
       }
       const x = await sb('GET', 'chat_msgs?select=nick,texto,anon,created_at&sala=eq.' + encodeURIComponent(sala) + '&order=created_at.desc&limit=30');
       res.setHeader('Cache-Control', 'no-store');
