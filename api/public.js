@@ -192,6 +192,36 @@ async function coverage(la, lo, km) {
 async function plan(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const q = req.query, T = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
+
+  if (q.plan === 'areaact' || q.plan === 'arealive') { // Activación ligada + área viva QR+PIN (aditivo)
+    let b={}; if(req.method==='POST'){b=req.body; if(typeof b==='string'){try{b=JSON.parse(b)}catch(e){b={}}} b=b||{}}
+    const uuid=x=>/^[0-9a-f-]{32,40}$/i.test(String(x||''));
+    if(q.plan==='arealive'&&req.method!=='POST'){const id=String(q.id||''); if(!uuid(id))return res.status(400).json({ok:false});
+      const x=await sb('GET','area_live?select=lat,lng,updated_at,expires_at&area_id=eq.'+id+'&limit=1'),r=Array.isArray(x.j)&&x.j[0];
+      const a=await sb('GET','area_props?select=f&status=eq.approved&id=eq.'+id+'&limit=1'),f=Array.isArray(a.j)&&a.j[0]&&a.j[0].f||{};
+      return res.status(200).json({ok:true,viva:!!(r&&Date.parse(r.expires_at)>Date.now()),lat:r&&r.lat,lng:r&&r.lng,updated_at:r&&r.updated_at,paradas:(f.cvmeta&&f.cvmeta.paradas)||[]});}
+    if(q.plan==='arealive'){const codigo=String(b.codigo||'').toUpperCase(),pin=String(b.pin||''),la=+b.lat,lo=+b.lng;
+      if(!/^CV-[A-Z0-9]{6}$/.test(codigo)||!/^\d{4,8}$/.test(pin)||!isFinite(la)||!isFinite(lo))return res.status(400).json({ok:false,why:'QR, PIN o ubicación no válidos.'});
+      const x=await sb('GET','qr_puntos?select=area_id,pin,estado&codigo=eq.'+codigo+'&limit=1'),r=Array.isArray(x.j)&&x.j[0];
+      if(!r||!r.area_id||String(r.pin||'')!==pin)return res.status(403).json({ok:false,why:'Código o PIN incorrecto.'});
+      const exp=new Date(Date.now()+4*36e5).toISOString();
+      const y=await sb('POST','area_live?on_conflict=area_id',{area_id:r.area_id,lat:la,lng:lo,updated_at:new Date().toISOString(),expires_at:exp},'resolution=merge-duplicates,return=minimal');
+      return res.status(y.ok?200:503).json({ok:!!y.ok,area_id:r.area_id,expires_at:exp,why:y.ok?'':'Falta ejecutar el SQL de area_live.'});}
+    let a; try{a=await require('./_org').auth(req)}catch(e){a={}}
+    if(!a||!a.org||!a.org.all_data)return res.status(401).json({ok:false,why:'Solo administrador'});
+    const id=String(b.id||''); if(!uuid(id))return res.status(400).json({ok:false});
+    const x=await sb('GET','area_props?select=*&id=eq.'+id+'&limit=1'),r=Array.isArray(x.j)&&x.j[0];
+    if(!r)return res.status(404).json({ok:false,why:'Propuesta no encontrada.'});
+    const AL='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let codigo=String(r.codigo||'').toUpperCase();
+    if(!/^CV-[A-Z0-9]{6}$/.test(codigo)){codigo='CV-';for(let i=0;i<6;i++)codigo+=AL[Math.floor(Math.random()*AL.length)];}
+    const pin=String(Math.floor(1000+Math.random()*9000));
+    const cliente=T(b.cliente||r.cliente||r.email||'',160), org_id=uuid(b.org_id)?b.org_id:(uuid(r.org_id)?r.org_id:null);
+    const qr=await sb('POST','qr_puntos?on_conflict=codigo',{codigo,area_id:id,tipo:'place',nombre:r.nombre,lugar:r.lugar||r.city||'',email:r.email||'',lat:r.lat,lng:r.lng,estado:'activo',pin},'resolution=merge-duplicates,return=minimal');
+    if(!qr.ok)return res.status(503).json({ok:false,why:'Falta ejecutar el SQL aditivo (qr_puntos.area_id/pin).'});
+    const patch={status:'approved',decided_at:new Date().toISOString(),codigo,cliente}; if(org_id)patch.org_id=org_id;
+    const y=await sb('PATCH','area_props?id=eq.'+id,patch,'return=minimal');
+    return res.status(y.ok?200:503).json({ok:!!y.ok,id,codigo,pin_conductor:pin,cliente,org_id,why:y.ok?'':'Falta ejecutar el SQL aditivo (area_props.codigo/cliente/org_id).'});
+  }
   if (q.plan === 'events') { // actividades que publican organizaciones en su panel
     const la = +q.lat, lo = +q.lng, r = Math.min(60, Math.max(1, +q.r || 10));
     if (!isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false });
