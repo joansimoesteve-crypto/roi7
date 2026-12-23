@@ -192,36 +192,6 @@ async function coverage(la, lo, km) {
 async function plan(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const q = req.query, T = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
-
-  if (q.plan === 'areaact' || q.plan === 'arealive') { // Activación ligada + área viva QR+PIN (aditivo)
-    let b={}; if(req.method==='POST'){b=req.body; if(typeof b==='string'){try{b=JSON.parse(b)}catch(e){b={}}} b=b||{}}
-    const uuid=x=>/^[0-9a-f-]{32,40}$/i.test(String(x||''));
-    if(q.plan==='arealive'&&req.method!=='POST'){const id=String(q.id||''); if(!uuid(id))return res.status(400).json({ok:false});
-      const x=await sb('GET','area_live?select=lat,lng,updated_at,expires_at&area_id=eq.'+id+'&limit=1'),r=Array.isArray(x.j)&&x.j[0];
-      const a=await sb('GET','area_props?select=f&status=eq.approved&id=eq.'+id+'&limit=1'),f=Array.isArray(a.j)&&a.j[0]&&a.j[0].f||{};
-      return res.status(200).json({ok:true,viva:!!(r&&Date.parse(r.expires_at)>Date.now()),lat:r&&r.lat,lng:r&&r.lng,updated_at:r&&r.updated_at,paradas:(f.cvmeta&&f.cvmeta.paradas)||[]});}
-    if(q.plan==='arealive'){const codigo=String(b.codigo||'').toUpperCase(),pin=String(b.pin||''),la=+b.lat,lo=+b.lng;
-      if(!/^CV-[A-Z0-9]{6}$/.test(codigo)||!/^\d{4,8}$/.test(pin)||!isFinite(la)||!isFinite(lo))return res.status(400).json({ok:false,why:'QR, PIN o ubicación no válidos.'});
-      const x=await sb('GET','qr_puntos?select=area_id,pin,estado&codigo=eq.'+codigo+'&limit=1'),r=Array.isArray(x.j)&&x.j[0];
-      if(!r||!r.area_id||String(r.pin||'')!==pin)return res.status(403).json({ok:false,why:'Código o PIN incorrecto.'});
-      const exp=new Date(Date.now()+4*36e5).toISOString();
-      const y=await sb('POST','area_live?on_conflict=area_id',{area_id:r.area_id,lat:la,lng:lo,updated_at:new Date().toISOString(),expires_at:exp},'resolution=merge-duplicates,return=minimal');
-      return res.status(y.ok?200:503).json({ok:!!y.ok,area_id:r.area_id,expires_at:exp,why:y.ok?'':'Falta ejecutar el SQL de area_live.'});}
-    let a; try{a=await require('./_org').auth(req)}catch(e){a={}}
-    if(!a||!a.org||!a.org.all_data)return res.status(401).json({ok:false,why:'Solo administrador'});
-    const id=String(b.id||''); if(!uuid(id))return res.status(400).json({ok:false});
-    const x=await sb('GET','area_props?select=*&id=eq.'+id+'&limit=1'),r=Array.isArray(x.j)&&x.j[0];
-    if(!r)return res.status(404).json({ok:false,why:'Propuesta no encontrada.'});
-    const AL='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let codigo=String(r.codigo||'').toUpperCase();
-    if(!/^CV-[A-Z0-9]{6}$/.test(codigo)){codigo='CV-';for(let i=0;i<6;i++)codigo+=AL[Math.floor(Math.random()*AL.length)];}
-    const pin=String(Math.floor(1000+Math.random()*9000));
-    const cliente=T(b.cliente||r.cliente||r.email||'',160), org_id=uuid(b.org_id)?b.org_id:(uuid(r.org_id)?r.org_id:null);
-    const qr=await sb('POST','qr_puntos?on_conflict=codigo',{codigo,area_id:id,tipo:'place',nombre:r.nombre,lugar:r.lugar||r.city||'',email:r.email||'',lat:r.lat,lng:r.lng,estado:'activo',pin},'resolution=merge-duplicates,return=minimal');
-    if(!qr.ok)return res.status(503).json({ok:false,why:'Falta ejecutar el SQL aditivo (qr_puntos.area_id/pin).'});
-    const patch={status:'approved',decided_at:new Date().toISOString(),codigo,cliente}; if(org_id)patch.org_id=org_id;
-    const y=await sb('PATCH','area_props?id=eq.'+id,patch,'return=minimal');
-    return res.status(y.ok?200:503).json({ok:!!y.ok,id,codigo,pin_conductor:pin,cliente,org_id,why:y.ok?'':'Falta ejecutar el SQL aditivo (area_props.codigo/cliente/org_id).'});
-  }
   if (q.plan === 'events') { // actividades que publican organizaciones en su panel
     const la = +q.lat, lo = +q.lng, r = Math.min(60, Math.max(1, +q.r || 10));
     if (!isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false });
@@ -672,35 +642,21 @@ async function plan(req, res) {
       { name: 'community_reports', description: 'Sitios que varias personas han marcado como «ya no está así» cerca de un punto.', inputSchema: { ...O, properties: { lat: num('Latitud'), lng: num('Longitud'), radius_km: num('Radio en km') }, required: ['lat', 'lng'] }, plan: 'v1', r: 'community' },
       { name: 'coverage', description: 'Cuánta gente y áreas activas hay cerca de un punto (level: none|low|medium|high) y en cuánto se suele validar algo. Úsala antes de proponer un área.', inputSchema: { ...O, properties: { lat: num('Latitud'), lng: num('Longitud'), radius_km: num('Radio en km (por defecto 5)') }, required: ['lat', 'lng'] }, plan: 'v1', r: 'coverage' },
       { name: 'approved_proposals', description: 'Áreas propuestas por personas, IA o agentes que ya han sido aprobadas, cerca de un punto.', inputSchema: { ...O, properties: { lat: num('Latitud'), lng: num('Longitud'), km: num('Radio en km') }, required: ['lat', 'lng'] }, plan: 'props' },
+      { name: 'create_area', description: 'Crea un Área Digital COMPLETA y lista para publicar en un lugar real. Queda pendiente hasta que CitizenVoice la apruebe. Usa solo datos comprobados: no inventes horarios, premios ni precios. Todas las áreas incluyen check con puntos y valoración.', inputSchema: { ...O, properties: { nombre: { type: 'string', description: 'Titular corto, máx. 80' }, descripcion: { type: 'string', description: 'Lo que leerá el ciudadano, máx. 300' }, lat: num('Latitud exacta'), lng: num('Longitud exacta'), tipo: { type: 'string', enum: ['Gastronomía', 'Ocio', 'Transporte', 'Comercio', 'Cultura', 'Ayuntamiento'] }, lugar: { type: 'string', description: 'Dirección o nombre del sitio' }, city: { type: 'string' }, radio: num('Metros, 10-300 (40 por defecto)'), funciones: { type: 'array', items: { type: 'string', enum: ['muro', 'turno', 'opinar'] }, description: 'muro: notas de vecinos. turno: coger número. opinar: caritas.' }, avisos: { type: 'array', maxItems: 3, items: { type: 'object', properties: { txt: { type: 'string' }, hora: { type: 'string', description: 'HH:MM desde la que se muestra' }, hasta: { type: 'string', description: 'AAAA-MM-DD' } }, required: ['txt'] } }, email: { type: 'string', description: 'Opcional, de quien propone' } }, required: ['nombre', 'descripcion', 'lat', 'lng', 'tipo'] }, plan: 'propose', post: true, extra: { completa: true } },
       { name: 'propose_area', description: 'Propone crear un Área Digital en un punto (p. ej. validar algo físico, una feria, un aviso). Queda pendiente: CitizenVoice la revisa antes de publicarla.', inputSchema: { ...O, properties: { texto: { type: 'string', description: 'Qué activar, en una frase' }, lat: num('Latitud'), lng: num('Longitud'), city: { type: 'string' }, email: { type: 'string', description: 'Opcional' }, tareas: { type: 'array', items: { type: 'string' }, description: 'Hasta 6 tareas concretas que los usuarios cercanos deben hacer o validar (p. ej. "Confirma que el cartel sigue ahí", "Deja una foto del menú")' } }, required: ['texto', 'lat', 'lng'] }, plan: 'propose', post: true }
     ];
-    // ---- Agentes IA a tope (añadido sin tocar lo anterior): guía, área completa en 3 pasos, ruta/reto y estado. TODO nace pending de OK humano; nada se publica solo. ----
-    TOOLS.push(
-      { name: 'agent_guide', description: 'Guía para agentes IA: cómo usar CitizenVoice a tope para tus clientes. Configura áreas en 3 pasos (1 Lugar: nombre, dónde, tipo, logo según tipo, fija o viva/móvil bus/running/limpieza/quedada con icono/día/hora/duración y paradas; 2 Qué pasa aquí: Información/Agenda/Avisos · Check/Turno/Reserva/Pago/Gana/Ruta · Opinar/Muro/Pregunta única para encuesta/votación/propuestas; 3 Dar vida y QR: avisos por hora, acción principal, cliente y QR pendiente). Propón con propose_area_full o propose_route; todo queda pending del OK de Joan, nada se publica solo. Consulta después con proposal_status.', inputSchema: { ...O, properties: {} }, plan: 'agents', post: true },
-      { name: 'propose_area_full', description: 'Propone un área activa COMPLETA en 3 pasos para un cliente (comercio, ayuntamiento, empresa, evento, bus/trenet vivo, running, quedada). Queda pending del OK de Joan; no se publica sola. Solo activa funciones reales y configuradas: sin link no hay pago, sin horarios no hay reserva. Devuelve id para proposal_status y código QR pendiente.', inputSchema: { ...O, properties: {
-        paso1: { ...O, description: 'Lugar', properties: { nombre: { type: 'string' }, lugar: { type: 'string' }, city: { type: 'string' }, lat: num('Latitud'), lng: num('Longitud'), radio: num('Radio en metros 10-300'), tipo: { type: 'string', description: 'comercio|ayuntamiento|empresa|mercado|parada|evento|deporte|barrio|otro' }, logo: { type: 'string', description: 'Icono o URL https del logo según tipo' }, modo: { type: 'string', description: 'fija | viva' }, icono: { type: 'string', description: 'Si viva: bus|trenet|limpieza|policia|running|andar|quedada' }, dia: { type: 'string' }, hora: { type: 'string', description: 'HH:MM' }, duracion: { type: 'string' }, paradas: { type: 'array', description: 'Paradas si viva: [{nombre,lat,lng}]', items: { ...O, properties: { nombre: { type: 'string' }, lat: num('Latitud'), lng: num('Longitud') } } } }, required: ['nombre', 'lat', 'lng'] },
-        paso2: { ...O, description: 'Qué pasa aquí, solo funciones activadas y configuradas', properties: {
-          informacion: { ...O, properties: { info: { ...O, properties: { desc: { type: 'string' }, horario: { type: 'string' }, link: { type: 'string' } } }, agenda: { ...O, properties: { titulo: { type: 'string' }, cuando: { type: 'string', description: 'YYYY-MM-DDTHH:MM' }, plazas: num('Plazas') } }, avisos: { ...O, properties: { mensaje: { type: 'string' }, caducidad: { type: 'string' } } } } },
-          accion: { ...O, properties: { check: { ...O, properties: { puntos: num('Puntos por check'), radio: num('Radio en metros') } }, turno: { ...O, properties: { horario: { type: 'string' }, aforo: num('Aforo') } }, reserva: { ...O, properties: { horarios: { type: 'string' }, plazas: num('Plazas'), qr_acceso: { type: 'boolean' } } }, pago: { ...O, properties: { importe: { type: 'string' }, concepto: { type: 'string' }, link: { type: 'string', description: 'Link https de pago/Bizum; sin link no se activa' } } }, gana: { ...O, properties: { premio: { type: 'string' }, puntos: num('Puntos necesarios'), canje: { type: 'string' } } }, ruta: { ...O, properties: { paradas: { type: 'array', items: { type: 'string' } } } } } },
-          interaccion: { ...O, properties: { opinar: { ...O, properties: { caritas: { type: 'boolean' } } }, muro: { ...O, properties: { tema: { type: 'string' }, moderacion: { type: 'string', description: 'Directo | Revisar' } } }, pregunta: { ...O, properties: { preg: { type: 'string' }, modo: { type: 'string', description: 'encuesta | votacion | propuestas' }, opciones: { type: 'array', items: { type: 'string' } } } } } } } },
-        paso3: { ...O, description: 'Dar vida y QR', properties: { accion_principal: { type: 'string' }, cliente: { ...O, properties: { nombre: { type: 'string' }, email: { type: 'string' }, web: { type: 'string' } } }, avisos_programados: { type: 'array', description: '[{hora HH:MM, txt, fn}]', items: { ...O, properties: { hora: { type: 'string' }, txt: { type: 'string' }, fn: { type: 'string' } } } } } },
-        texto: { type: 'string', description: 'Por qué aporta valor a tu cliente, en una frase' }, email: { type: 'string', description: 'Email del agente o cliente para avisar' }, agente: { type: 'string', description: 'Nombre de tu agente/agencia' }
-      }, required: ['paso1'] }, plan: 'propose_full', post: true },
-      { name: 'propose_route', description: 'Propone una ruta/reto como cadena de paradas/áreas en orden, cada parada un check, con fecha, premio y cliente si lo hay. Queda pending del OK de Joan; no se publica sola. Devuelve id para proposal_status.', inputSchema: { ...O, properties: { nombre: { type: 'string' }, city: { type: 'string' }, fecha: { type: 'string', description: 'YYYY-MM-DDTHH:MM' }, premio: { type: 'string' }, texto: { type: 'string', description: 'Por qué divertirá/ayudará a tu cliente' }, email: { type: 'string' }, agente: { type: 'string' }, cliente: { ...O, properties: { nombre: { type: 'string' }, email: { type: 'string' }, web: { type: 'string' } } }, paradas: { type: 'array', description: '2 a 12 paradas en orden', items: { ...O, properties: { nombre: { type: 'string' }, lugar: { type: 'string' }, lat: num('Latitud'), lng: num('Longitud') }, required: ['nombre', 'lat', 'lng'] } } }, required: ['nombre', 'paradas'] }, plan: 'propose_route', post: true },
-      { name: 'proposal_status', description: 'Consulta el estado (pending/approved/rejected) y resultados de una propuesta creada con propose_area, propose_area_full o propose_route: funciones, QR pendiente y, si está aprobada, checks y mensajes del muro conocidos.', inputSchema: { ...O, properties: { id: { type: 'string', description: 'Id devuelto al proponer' } }, required: ['id'] }, plan: 'propstatus', post: true }
-    );
     const inner = (plan0, method, query, body) => new Promise(done => { const r2 = { _h: {}, statusCode: 200, setHeader() { }, status(c) { this.statusCode = c; return this }, json(j) { done({ code: this.statusCode, j }); return this }, send(t) { done({ code: this.statusCode, j: { ok: false } }); return this }, end() { done({ code: this.statusCode, j: null }); return this } }; plan({ method, query: { ...query, plan: plan0 }, headers: req.headers, socket: req.socket, body }, r2).catch(() => done({ code: 500, j: { ok: false } })); });
     const handle = async m => {
       const id = m.id === undefined ? null : m.id, ok = result => ({ jsonrpc: '2.0', id, result }), err = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
       if (!m || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return err(-32600, 'Petición no válida');
       if (m.id === undefined) return null; // notificación
-      if (m.method === 'initialize') return ok({ protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params && m.params.protocolVersion) ? m.params.protocolVersion : '2025-03-26', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'citizenvoice', title: 'CitizenVoice', version: '1.0.0' }, instructions: 'CitizenVoice es la capa digital de la ciudad: planes, retos y áreas activas en lugares reales. Lee con find_*, y propone con propose_area (siempre pasa por validación humana).' });
+      if (m.method === 'initialize') return ok({ protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params && m.params.protocolVersion) ? m.params.protocolVersion : '2025-03-26', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'citizenvoice', title: 'CitizenVoice', version: '1.0.0' }, instructions: 'CitizenVoice es la capa digital de la ciudad: planes, retos y áreas activas en lugares reales. Lee con find_*, y crea áreas listas con create_area (o una idea rápida con propose_area). Todo pasa por validación humana.' });
       if (m.method === 'ping') return ok({});
       if (m.method === 'tools/list') return ok({ tools: TOOLS.map(t => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })) });
       if (m.method === 'tools/call') {
         const t = TOOLS.find(x => x.name === (m.params && m.params.name)); if (!t) return err(-32602, 'Herramienta desconocida');
         const a = (m.params && m.params.arguments) || {}; let out;
-        if (t.post) out = await inner(t.plan, 'POST', {}, a);
+        if (t.post) out = await inner(t.plan, 'POST', {}, { ...a, completa: false, ...(t.extra || {}) });
         else { const qq = {}; Object.keys(a).forEach(k => { if (['lat', 'lng', 'radius_km', 'km', 'city'].includes(k)) qq[k] = String(a[k]).slice(0, 80) }); if (t.r) qq.r = t.r; out = await inner(t.plan, 'GET', qq); }
         const bad = !out.j || out.code >= 400 || out.j.ok === false;
         return ok({ content: [{ type: 'text', text: JSON.stringify(out.j || {}).slice(0, 60000) }], isError: !!bad });
@@ -710,76 +666,67 @@ async function plan(req, res) {
     if (Array.isArray(b)) { const R = (await Promise.all(b.slice(0, 20).map(handle))).filter(Boolean); return R.length ? res.status(200).json(R) : res.status(202).end(); }
     const R = await handle(b); return R ? res.status(200).json(R) : res.status(202).end();
   }
+  // ---- Áreas móviles (bus, limpieza, policía, running, quedada…): quien la mueve entra con código + PIN; solo se guarda la última posición ----
+  if (q.plan === 'movil') {
+    const PUB = ['bus', 'trenet', 'limpieza', 'policia', 'servicios', 'reparto', 'comercio'], LINK = ['running', 'andar', 'quedada'];
+    const crypto = require('crypto'), hp = (c, p) => crypto.createHmac('sha256', String(process.env.ADMIN_SIGN || process.env.SUPABASE_SERVICE_KEY || 'cv')).update('movil|' + c + '|' + p).digest('hex');
+    const isAdm = async () => { let ad; try { ad = await require('./_org').auth(req) } catch (e) { ad = {} } return !!(ad && ad.org && ad.org.all_data) };
+    const uno = async c => { if (!/^[a-z0-9]{6,12}$/.test(c)) return null; const x = await sb('GET', 'area_movil?select=*&code=eq.' + c + '&limit=1'); return Array.isArray(x.j) && x.j[0] || null };
+    const enHora = m => m.active && Date.now() >= Date.parse(m.desde) - 30 * 6e4 && Date.now() <= Date.parse(m.hasta);
+    const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+    const vista = async m => { const fresca = m.seen_at && Date.now() - Date.parse(m.seen_at) < 120000 && m.lat != null;
+      const k = await sb('GET', 'area_movil_marcas?select=stop&movil_id=eq.' + m.id + '&tipo=eq.espera&created_at=gte.' + new Date(Date.now() - 30 * 6e4).toISOString() + '&limit=500');
+      const n = {}; (Array.isArray(k.j) ? k.j : []).forEach(r => { n[r.stop] = (n[r.stop] || 0) + 1 });
+      return { code: m.code, nombre: m.nombre, tipo: m.tipo, desde: m.desde, hasta: m.hasta, lat: fresca ? m.lat : null, lng: fresca ? m.lng : null, hace: fresca ? Math.max(0, Math.round((Date.now() - Date.parse(m.seen_at)) / 1000)) : null, paradas: (m.paradas || []).map((p, i) => ({ n: p.n, la: p.la, lo: p.lo, esperando: n[i] || 0 })) } };
+    try {
+      if (req.method !== 'POST') {
+        if (q.a === 'admin') { if (!(await isAdm())) return res.status(401).json({ ok: false, why: 'Solo administrador' });
+          const x = await sb('GET', 'area_movil?select=code,nombre,tipo,desde,hasta,active,seen_at,paradas&order=created_at.desc&limit=100'); return res.status(200).json({ ok: x.ok, moviles: Array.isArray(x.j) ? x.j : [], why: x.ok ? '' : 'Falta ejecutar area_movil.sql en Supabase.' }) }
+        const code = String(q.code || '').toLowerCase();
+        if (code) { const m = await uno(code); return res.status(200).json({ ok: true, moviles: m && enHora(m) ? [await vista(m)] : [] }) }
+        const la = +q.lat, lo = +q.lng; if (!isFinite(la) || !isFinite(lo)) return res.status(200).json({ ok: true, moviles: [] });
+        const now = new Date().toISOString(), x = await sb('GET', 'area_movil?select=*&active=eq.true&tipo=in.(' + PUB.join(',') + ')&hasta=gte.' + now + '&desde=lte.' + new Date(Date.now() + 30 * 6e4).toISOString() + '&limit=60');
+        const near = (Array.isArray(x.j) ? x.j : []).filter(m => (m.lat != null && kmd(la, lo, m.lat, m.lng) <= 20) || (m.paradas || []).some(p => kmd(la, lo, p.la, p.lo) <= 20)).slice(0, 12);
+        return res.status(200).json({ ok: true, moviles: await Promise.all(near.map(vista)) });
+      }
+      let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
+      if (db.limited(req, 40)) return res.status(429).json({ ok: false, why: 'Vas muy rápido.' });
+      if (b.a === 'crear' || b.a === 'revocar') {
+        if (!(await isAdm())) return res.status(401).json({ ok: false, why: 'Solo administrador' });
+        if (b.a === 'revocar') { const x = await sb('PATCH', 'area_movil?code=eq.' + String(b.code || '').replace(/[^a-z0-9]/g, ''), { active: false, sesion: null, lat: null, lng: null, seen_at: null }, 'return=minimal'); return res.status(200).json({ ok: x.ok }) }
+        const nombre = T(b.nombre, 60).trim(), tipo = String(b.tipo || ''), desde = Date.parse(b.desde), horas = Math.min(24, Math.max(0.5, +b.horas || 2));
+        if (nombre.length < 3 || ![...PUB, ...LINK].includes(tipo) || !isFinite(desde)) return res.status(200).json({ ok: false, why: 'Faltan nombre, tipo o día y hora.' });
+        const paradas = (Array.isArray(b.paradas) ? b.paradas : []).slice(0, 30).map(p => ({ n: T(p && p.n, 60), la: +p.la, lo: +p.lo })).filter(p => p.n && isFinite(p.la) && isFinite(p.lo));
+        const code = crypto.randomBytes(8).toString('hex').slice(0, 8), pin = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+        const x = await sb('POST', 'area_movil', { code, nombre, tipo, pin_hash: hp(code, pin), desde: new Date(desde).toISOString(), hasta: new Date(desde + horas * 36e5).toISOString(), paradas }, 'return=minimal');
+        return res.status(200).json(x.ok ? { ok: true, code, pin } : { ok: false, why: 'No se ha podido guardar. ¿Has ejecutado area_movil.sql en Supabase?' });
+      }
+      const m = await uno(String(b.code || '').toLowerCase());
+      if (!m || !enHora(m)) return res.status(200).json({ ok: false, fin: true, why: 'Esta área móvil no está activa ahora.' });
+      const patch = f => sb('PATCH', 'area_movil?id=eq.' + m.id, f, 'return=minimal');
+      if (b.a === 'entrar') {
+        if (m.bloqueado_hasta && Date.parse(m.bloqueado_hasta) > Date.now()) return res.status(200).json({ ok: false, why: 'Demasiados intentos. Espera 10 minutos.' });
+        if (hp(m.code, String(b.pin || '')) !== m.pin_hash) { const n = (m.fallos || 0) + 1; await patch(n >= 5 ? { fallos: 0, bloqueado_hasta: new Date(Date.now() + 6e5).toISOString() } : { fallos: n }); return res.status(200).json({ ok: false, why: 'PIN incorrecto.' }) }
+        const sesion = crypto.randomBytes(18).toString('hex'); const x = await patch({ sesion, fallos: 0, bloqueado_hasta: null }); return res.status(200).json(x.ok ? { ok: true, sesion, movil: await vista(m) } : { ok: false, why: 'No se ha podido entrar.' });
+      }
+      if (b.a === 'pos' || b.a === 'fin') {
+        if (!m.sesion || String(b.sesion || '') !== m.sesion) return res.status(200).json({ ok: false, fin: true, why: 'El turno se ha abierto en otro móvil o ha terminado.' });
+        if (b.a === 'fin') { await patch({ sesion: null, lat: null, lng: null, seen_at: null }); return res.status(200).json({ ok: true }) }
+        const la = +b.lat, lo = +b.lng; if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return res.status(400).json({ ok: false });
+        const x = await patch({ lat: la, lng: lo, seen_at: new Date().toISOString() }); return res.status(200).json({ ok: x.ok, movil: await vista(m) });
+      }
+      if (b.a === 'marca') {
+        const i = parseInt(b.stop, 10), p = (m.paradas || [])[i], tipo = b.tipo === 'llego' ? 'llego' : 'espera', anon = String(b.anon || '');
+        if (!p || !/^[a-z0-9-]{8,64}$/i.test(anon)) return res.status(400).json({ ok: false });
+        if (!(kmd(+b.lat, +b.lng, p.la, p.lo) * 1000 <= 200)) return res.status(200).json({ ok: false, why: 'Acércate a la parada (menos de 200 m).' });
+        const x = await sb('POST', 'area_movil_marcas?on_conflict=movil_id,stop,anon,tipo,day', { movil_id: m.id, stop: i, anon, tipo, day: hoy() }, 'resolution=ignore-duplicates,return=minimal');
+        return res.status(200).json({ ok: x.ok, movil: await vista(m) });
+      }
+      return res.status(400).json({ ok: false });
+    } catch (e) { console.error('movil', e); return res.status(200).json({ ok: false, why: 'error servidor' }) }
+  }
   // ---- Propuestas de áreas (usuarios, IA y agentes): nacen «pendientes» y solo se publican cuando las aprobamos ----
   const propSig = (id, a) => require('crypto').createHmac('sha256', String(process.env.ADMIN_SIGN || process.env.SUPABASE_SERVICE_KEY || 'cv')).update(id + '|' + a).digest('hex').slice(0, 24);
-  // ---- Agentes IA a tope (añadido sin tocar lo anterior): guía, área completa 3 pasos, ruta/reto y estado/resultados. TODO pending de OK humano. ----
-  if (q.plan === 'agents' || q.plan === 'propose_full' || q.plan === 'propose_route' || q.plan === 'propstatus') {
-    res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'content-type,x-api-key');
-    if (req.method === 'OPTIONS') return res.status(204).end();
-    if (q.plan === 'agents') return res.status(200).json({ ok: true, guia: {
-      que_es: 'CitizenVoice es la capa digital de la ciudad: áreas activas en lugares reales, sin app ni registro para el usuario. Tú, agente, puedes crear valor para tus clientes proponiendo áreas y retos completos.',
-      regla_de_oro: 'Todo lo que propongas nace pending del OK de Joan. Nada se publica solo. Solo activa funciones reales y configuradas: sin link no hay pago, sin horarios no hay reserva, sin premio no hay gana.',
-      pasos: { '1_lugar': 'nombre, dónde (lat/lng), tipo, logo según tipo, radio; fija o viva/móvil (bus, trenet, limpieza, policía, running, andar, quedada) con icono, día, hora, duración y paradas (áreas fijas en el mapa).', '2_que_pasa_aqui': { informacion: ['info: texto, horario, logo', 'agenda: calendario día/hora y plazas', 'avisos: mensaje y caducidad o programado'], accion: ['check: puntos y radio', 'turno: tu número en la cola', 'reserva: horarios, plazas y QR/llave de acceso', 'pago: importe, concepto y link', 'gana: premio, puntos y canje', 'ruta: paradas en orden, cada una un check'], interaccion: ['opinar: caritas al entrar', 'muro: conversación del área', 'pregunta única: encuesta, votación y propuestas unificadas'] }, '3_dar_vida_y_qr': 'avisos/acciones por hora, acción principal, cliente y código QR pendiente ligado al área al aprobarla. Área viva: quien la mueve entra con QR + PIN de turno, caduca y no guarda historial.' },
-      herramientas_mcp: ['find_areas', 'find_events', 'find_routes', 'coverage', 'community_reports', 'approved_proposals', 'propose_area', 'propose_area_full', 'propose_route', 'proposal_status', 'agent_guide'],
-      flujo: '1) coverage/find_areas para no duplicar. 2) propose_area_full o propose_route con la configuración completa. 3) Guarda el id. 4) proposal_status para saber si Joan aprobó y ver resultados. 5) Al aprobarse, el cliente recibe su QR y el área vive en /planes.',
-      ideas_para_tus_clientes: ['Comercio: check con puntos + gana + pregunta de la semana.', 'Ayuntamiento: avisos, muro, votación y bus/trenet vivo con check en paradas.', 'Mercado/asociación: ruta de sellos entre puestos con premio.', 'Evento: agenda, reserva con QR, muro y reto entre amigos.', 'Deporte/quedada: área viva running con seguidores y check al llegar.']
-    } });
-    if (req.method !== 'POST') return res.status(405).json({ ok: false });
-    if (db.limited(req, 20)) return res.status(429).json({ ok: false, estado: 'error', why: 'Vas muy rápido. Espera un minuto.' });
-    if (!sbU() || !sbK()) return res.status(200).json({ ok: false, estado: 'error', why: 'Propuestas no disponibles ahora.' });
-    let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
-    const agClean = (o, max) => { try { const s = JSON.stringify(o == null ? {} : o).replace(/[<>]/g, ' ').slice(0, max || 4000); const v = JSON.parse(s); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; } };
-    const agKeys = String(process.env.AGENT_API_KEYS || '').split(',').map(x => x.trim()).filter(Boolean), agKk = String(req.headers['x-api-key'] || '');
-    const agOrigin = agKk && agKeys.includes(agKk) ? 'agent' : 'user';
-    const agEmailOk = e => !e || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
-    const agNotify = async (row, id, email) => { const key = process.env.RESEND_API_KEY, to = process.env.CONTACT_TO; if (!key || !to) return; const e2 = s0 => String(s0 || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), base = 'https://www.citizenvoice.es/api/public?plan=propdec&id=' + id; try { await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM || 'CitizenVoice <onboarding@resend.dev>', to: [to], reply_to: email || undefined, subject: 'Área por validar · ' + row.nombre + ' (' + row.origin + ')', html: `<p><b>${e2(row.nombre)}</b> · ${e2(row.lugar)} · origen ${row.origin}</p><p>${e2(row.texto)}</p><p>Funciones: ${e2(Object.keys(row.f || {}).filter(k => k !== 'cvmeta').join(', ') || 'sin interpretar')} · radio ${row.radio} m</p><p><a href="https://www.google.com/maps?q=${row.lat},${row.lng}">Ver en el mapa</a></p><p><a href="${base}&a=ok&sig=${propSig(id, 'ok')}">✅ Aprobar</a> &nbsp; <a href="${base}&a=no&sig=${propSig(id, 'no')}">❌ Rechazar</a></p>` }) }); } catch (e) { } };
-    if (q.plan === 'propstatus') {
-      const id = String(b.id || q.id || ''); if (!/^[0-9a-f-]{32,40}$/i.test(id)) return res.status(200).json({ ok: false, estado: 'error', why: 'Falta el id de la propuesta.' });
-      const x = await sb('GET', 'area_props?select=id,created_at,origin,status,nombre,lugar,city,lat,lng,radio,f,sch,decided_at&id=eq.' + id + '&limit=1'); const r0 = Array.isArray(x.j) && x.j[0];
-      if (!r0) return res.status(200).json({ ok: false, estado: 'error', why: 'No encuentro esa propuesta.' });
-      let resultados = null;
-      if (r0.status === 'approved') { resultados = { checks_total: null, checks_hoy: null, muro_mensajes: null, nota: 'Muestra de hasta 1000 filas por tabla.' };
-        try { const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }); const [c, ch, w] = await Promise.all([sb('GET', 'area_checks?select=anon&area_id=eq.' + id + '&limit=1000'), sb('GET', 'area_checks?select=anon&area_id=eq.' + id + '&day=eq.' + day + '&limit=1000'), sb('GET', 'area_wall?select=id&hidden=eq.false&area_id=eq.' + id + '&limit=1000')]); if (Array.isArray(c.j)) resultados.checks_total = c.j.length; if (Array.isArray(ch.j)) resultados.checks_hoy = ch.j.length; if (Array.isArray(w.j)) resultados.muro_mensajes = w.j.length; } catch (e) { } }
-      const meta = (r0.f && r0.f.cvmeta) || null;
-      return res.status(200).json({ ok: true, id: r0.id, estado: r0.status, nombre: r0.nombre, lugar: r0.lugar, city: r0.city, lat: r0.lat, lng: r0.lng, radio: r0.radio, origen: r0.origin, creada: r0.created_at || null, decidida: r0.decided_at || null, funciones: Object.keys(r0.f || {}).filter(k => k !== 'cvmeta'), configuracion: meta, qr: meta && meta.paso3 ? meta.paso3.qr : null, resultados, siguiente: r0.status === 'pending' ? 'Pendiente del OK de Joan; nada se publica solo.' : r0.status === 'approved' ? 'Aprobada y viva; el QR ya puede enseñarse.' : 'Rechazada; propón una versión mejorada si quieres.' });
-    }
-    if (q.plan === 'propose_route') {
-      const nombre = T(b.nombre, 120), email = T(b.email, 120), paradas = (Array.isArray(b.paradas) ? b.paradas : []).slice(0, 12).map(p => ({ nombre: T(p && p.nombre, 100), lugar: T(p && p.lugar, 140), lat: +p.lat, lng: +p.lng })).filter(p => p.nombre && isFinite(p.lat) && isFinite(p.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180);
-      if (!nombre || paradas.length < 2) return res.status(200).json({ ok: false, estado: 'error', why: 'Una ruta necesita nombre y al menos 2 paradas con lat/lng.' });
-      if (!agEmailOk(email)) return res.status(200).json({ ok: false, estado: 'error', why: 'Revisa el email.' });
-      const cliente = agClean(b.cliente, 600), fecha = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(String(b.fecha || '')) ? String(b.fecha) : '', premio = T(b.premio, 160);
-      const texto = (T(b.texto, 500) + ' Ruta/reto de ' + paradas.length + ' paradas: ' + paradas.map(p => p.nombre).join(' → ') + (fecha ? '. Inicio ' + fecha : '') + (premio ? '. Premio: ' + premio : '') + (cliente.nombre ? '. Cliente: ' + T(cliente.nombre, 100) : '') + (b.agente ? '. Agente: ' + T(b.agente, 80) : '')).slice(0, 1200);
-      const f = { ruta: { paradas: paradas.map(p => p.nombre).join('\n') }, check: { modo: 'Estoy aquí' }, cvmeta: { v: 1, kind: 'ruta', nombre, city: T(b.city, 80), fecha, premio, paradas, cliente, agente: T(b.agente, 80), paso3: { qr: { estado: 'pendiente' } } } };
-      if (premio) f.gana = { premio };
-      const row = { origin: agOrigin, status: 'pending', nombre, lugar: paradas[0].lugar || paradas[0].nombre, city: T(b.city, 80), lat: paradas[0].lat, lng: paradas[0].lng, radio: 80, texto, f, sch: null, email };
-      const x = await sb('POST', 'area_props', row, 'return=representation'); const r0 = Array.isArray(x.j) && x.j[0];
-      if (!r0) return res.status(200).json({ ok: false, estado: 'error', why: 'No hemos podido guardarla ahora. Inténtalo en un rato.' });
-      await agNotify(row, r0.id, email);
-      return res.status(200).json({ ok: true, id: r0.id, estado: 'pending', nombre, paradas: paradas.length, funciones: Object.keys(f).filter(k => k !== 'cvmeta'), siguiente: 'Pendiente del OK de Joan. Consulta proposal_status con este id.' });
-    }
-    // propose_area_full: área completa en 3 pasos
-    const p1 = (b.paso1 && typeof b.paso1 === 'object') ? b.paso1 : {}, p2 = (b.paso2 && typeof b.paso2 === 'object') ? b.paso2 : {}, p3 = (b.paso3 && typeof b.paso3 === 'object') ? b.paso3 : {};
-    const nombre = T(p1.nombre || b.nombre, 120), la = +(p1.lat != null ? p1.lat : b.lat), lo = +(p1.lng != null ? p1.lng : b.lng), email = T(b.email || (p3.cliente && p3.cliente.email), 120);
-    if (!nombre || !isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return res.status(200).json({ ok: false, estado: 'error', why: 'Paso 1 incompleto: faltan nombre o lat/lng del lugar.' });
-    if (!agEmailOk(email)) return res.status(200).json({ ok: false, estado: 'error', why: 'Revisa el email.' });
-    const modo = p1.modo === 'viva' ? 'viva' : 'fija', paradas = (Array.isArray(p1.paradas) ? p1.paradas : []).slice(0, 20).map(p => ({ nombre: T(p && p.nombre, 100), lat: +p.lat, lng: +p.lng })).filter(p => p.nombre && isFinite(p.lat) && isFinite(p.lng));
-    const grupos = { informacion: ['info', 'agenda', 'avisos'], accion: ['check', 'turno', 'reserva', 'pago', 'gana', 'ruta'], interaccion: ['opinar', 'muro', 'pregunta'] };
-    const f = {}, paso2 = {};
-    for (const g of Object.keys(grupos)) { paso2[g] = {}; const src = (p2[g] && typeof p2[g] === 'object') ? p2[g] : {}; for (const k of grupos[g]) { const v = src[k] != null ? src[k] : p2[k]; if (v == null || v === false) continue; const cfg = agClean(v === true ? {} : v, 1200); if (k === 'pago' && !/^https?:\/\/\S+$/i.test(String(cfg.link || ''))) continue; if (k === 'reserva' && !String(cfg.horarios || '').trim()) continue; if (k === 'gana' && !String(cfg.premio || '').trim()) continue; paso2[g][k] = cfg; f[k] = cfg; } }
-    if (Array.isArray(b.funciones)) b.funciones.filter(k => ['info', 'agenda', 'avisos', 'muro', 'pregunta', 'check', 'gana', 'reserva', 'ruta'].includes(k)).forEach(k => { if (!f[k]) f[k] = {}; });
-    if (!Object.keys(f).length) return res.status(200).json({ ok: false, estado: 'error', why: 'Paso 2 vacío: activa al menos una función real y configurada.' });
-    const AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let codigo = 'CV-'; for (let i = 0; i < 6; i++) codigo += AL[Math.floor(Math.random() * AL.length)];
-    const cliente = agClean(p3.cliente, 600);
-    const sch = (Array.isArray(p3.avisos_programados) ? p3.avisos_programados : []).slice(0, 12).map(x => ({ fn: T(x && x.fn, 12) || 'avisos', acc: T(x && x.acc, 60), txt: T(x && x.txt, 160), hora: /^\d\d:\d\d$/.test(x && x.hora) ? x.hora : '', hasta: /^\d{4}-\d\d-\d\d$/.test(x && x.hasta) ? x.hasta : '', avisa: T(x && x.avisa, 30) })).filter(x => x.txt || x.hora);
-    f.cvmeta = { v: 1, kind: 'area', paso1: { nombre, lugar: T(p1.lugar, 160), city: T(p1.city || b.city, 80), lat: la, lng: lo, radio: Math.min(300, Math.max(10, Math.round(+p1.radio) || 30)), tipo: T(p1.tipo, 40), logo: T(p1.logo, 300), modo, icono: T(p1.icono, 30), dia: T(p1.dia, 40), hora: /^\d\d:\d\d$/.test(String(p1.hora || '')) ? String(p1.hora) : '', duracion: T(p1.duracion, 40), paradas }, paso2, paso3: { accion_principal: T(p3.accion_principal, 80), cliente, qr: { codigo, estado: 'pendiente' } }, agente: T(b.agente, 80) };
-    const texto = (T(b.texto, 500) + ' Área ' + modo + (p1.tipo ? ' tipo ' + T(p1.tipo, 40) : '') + (modo === 'viva' && p1.icono ? ' (' + T(p1.icono, 30) + ')' : '') + ' con ' + Object.keys(f).filter(k => k !== 'cvmeta').join(', ') + (cliente.nombre ? '. Cliente: ' + T(cliente.nombre, 100) : '') + '. QR pendiente ' + codigo + (b.agente ? '. Agente: ' + T(b.agente, 80) : '')).slice(0, 1200);
-    const row = { origin: agOrigin, status: 'pending', nombre, lugar: T(p1.lugar, 160), city: T(p1.city || b.city, 80), lat: la, lng: lo, radio: f.cvmeta.paso1.radio, texto, f, sch: sch.length ? sch : null, email };
-    const x = await sb('POST', 'area_props', row, 'return=representation'); const r0 = Array.isArray(x.j) && x.j[0];
-    if (!r0) return res.status(200).json({ ok: false, estado: 'error', why: 'No hemos podido guardarla ahora. Inténtalo en un rato.' });
-    let qrReg = false; try { const qr = await sb('POST', 'qr_puntos', { codigo, tipo: 'place', nombre, lugar: row.lugar, email, lat: la, lng: lo }, 'return=minimal'); qrReg = !!qr.ok; } catch (e) { }
-    await agNotify(row, r0.id, email);
-    return res.status(200).json({ ok: true, id: r0.id, estado: 'pending', nombre, modo, funciones: Object.keys(f).filter(k => k !== 'cvmeta'), qr_codigo: codigo, qr_estado: 'pendiente', qr_registrado: qrReg, siguiente: 'Pendiente del OK de Joan; nada se publica solo. Consulta proposal_status con este id.' });
-  }
   if (q.plan === 'propose') {
     res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'content-type,x-api-key');
     if (req.method === 'OPTIONS') return res.status(204).end();
@@ -787,21 +734,32 @@ async function plan(req, res) {
     if (db.limited(req, 20)) return res.status(429).json({ ok: false, id: null, estado: 'error', why: 'Vas muy rápido. Espera un minuto y vuelve a enviarla.' });
     if (!sbU() || !sbK()) return res.status(200).json({ ok: false, id: null, estado: 'error', why: 'Propuestas no disponibles ahora.' });
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
-    const tareas = (Array.isArray(b.tareas) ? b.tareas : []).slice(0, 6).map(x => T(x, 160)).filter(Boolean), texto = (T(b.texto, 800) + (tareas.length ? '. Tareas concretas para los usuarios: ' + tareas.map((x, i) => (i + 1) + ') ' + x).join(' ') : '')).slice(0, 1200), la = +b.lat, lo = +b.lng, email = T(b.email, 120);
+    let tareas = (b.completa !== true && Array.isArray(b.tareas) ? b.tareas : []).slice(0, 6).map(x => T(x, 160)).filter(Boolean), texto = (T(b.completa === true ? b.descripcion : b.texto, 800) + (tareas.length ? '. Tareas concretas para los usuarios: ' + tareas.map((x, i) => (i + 1) + ') ' + x).join(' ') : '')).slice(0, 1200), la = +b.lat, lo = +b.lng, email = T(b.email, 120);
     if (texto.length < 8) return res.status(200).json({ ok: false, id: null, estado: 'error', why: 'Cuéntanos qué quieres activar (una frase basta).' });
     if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return res.status(200).json({ ok: false, id: null, estado: 'error', why: 'Falta la ubicación del área.' });
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(200).json({ ok: false, id: null, estado: 'error', why: 'Revisa el email.' });
     const keys = String(process.env.AGENT_API_KEYS || '').split(',').map(x => x.trim()).filter(Boolean), kk = String(req.headers['x-api-key'] || '');
     const origin = kk && keys.includes(kk) ? 'agent' : 'user';
     const now = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16).replace(' ', 'T');
-    let cfg = null; try { const a = await aiJson(AREA_SYS.replace('{{now}}', now), texto, { t: 6500, max: 1400, temp: 0.2 }); if (a.o && !Array.isArray(a.o)) { const f = cleanF(a.o.funciones), on = Object.keys(f); if (on.length) cfg = { nombre: T(a.o.nombre, 120), lugar: T(a.o.lugar, 160), radio: Math.min(300, Math.max(10, Math.round(+a.o.radio) || 30)), f, sch: cleanSch(a.o.bloques, on) }; } } catch (e) { }
-    { const F9K = ['info', 'agenda', 'avisos', 'muro', 'pregunta', 'check', 'gana', 'reserva', 'ruta'], fx = (Array.isArray(b.funciones) ? b.funciones : []).filter(k => F9K.includes(k)); if (fx.length) { cfg = cfg || { nombre: '', lugar: '', radio: 25, f: {}, sch: [] }; cfg.f = cfg.f || {}; fx.forEach(k => { cfg.f[k] = cfg.f[k] || {} }); if (+b.radio) cfg.radio = Math.min(300, Math.max(10, Math.round(+b.radio))) } }
+    const full = b.completa === true; let cfg = null;
+    if (full) { // área ya configurada por un agente: queda pendiente igual que las demás
+      const nombre = T(b.nombre, 80).trim(), desc = T(b.descripcion, 300).trim();
+      if (nombre.length < 3 || desc.length < 8) return res.status(200).json({ ok: false, id: null, estado: 'error', why: 'Faltan nombre (3+ letras) o descripcion (8+ letras).' });
+      const MAPA = { muro: 'muro', turno: 'turno', opinar: 'voz' }, f = {}; (Array.isArray(b.funciones) ? b.funciones : []).forEach(k => { if (Object.prototype.hasOwnProperty.call(MAPA, k)) f[MAPA[k]] = {} });
+      const sch = (Array.isArray(b.avisos) ? b.avisos : []).slice(0, 3).map(x => ({ fn: 'avisos', acc: '', txt: T(x && x.txt, 160), hora: /^\d\d:\d\d$/.test(x && x.hora) ? x.hora : '', hasta: /^\d{4}-\d\d-\d\d$/.test(x && x.hasta) ? x.hasta : '', avisa: '' })).filter(x => x.txt);
+      const d = 0.0006, dup = await sb('GET', 'area_props?select=id,status&status=in.(pending,approved)&nombre=eq.' + encodeURIComponent(nombre) + '&lat=gte.' + (la - d) + '&lat=lte.' + (la + d) + '&lng=gte.' + (lo - d) + '&lng=lte.' + (lo + d) + '&limit=1');
+      if (Array.isArray(dup.j) && dup.j[0]) return res.status(200).json({ ok: true, id: dup.j[0].id, estado: dup.j[0].status, repetida: true, nombre });
+      cfg = { nombre, lugar: T(b.lugar, 160), radio: Math.min(300, Math.max(10, Math.round(+b.radio) || 40)), f, sch };
+      texto = '[' + (T(b.tipo, 30) || 'Área') + '] ' + desc;
+    }
+    if (!full) try { const a = await aiJson(AREA_SYS.replace('{{now}}', now), texto, { t: 6500, max: 1400, temp: 0.2 }); if (a.o && !Array.isArray(a.o)) { const f = cleanF(a.o.funciones), on = Object.keys(f); if (on.length) cfg = { nombre: T(a.o.nombre, 120), lugar: T(a.o.lugar, 160), radio: Math.min(300, Math.max(10, Math.round(+a.o.radio) || 30)), f, sch: cleanSch(a.o.bloques, on) }; } } catch (e) { }
+    { const F9K = ['info', 'agenda', 'avisos', 'muro', 'pregunta', 'check', 'gana', 'reserva', 'ruta'], fx = (!full && Array.isArray(b.funciones) ? b.funciones : []).filter(k => F9K.includes(k)); if (fx.length) { cfg = cfg || { nombre: '', lugar: '', radio: 25, f: {}, sch: [] }; cfg.f = cfg.f || {}; fx.forEach(k => { cfg.f[k] = cfg.f[k] || {} }); if (+b.radio) cfg.radio = Math.min(300, Math.max(10, Math.round(+b.radio))) } }
     const lugar0 = T(b.lugar, 160) || (cfg && cfg.lugar) || '', tipoL = { muro: 'Muro', promo: 'Promoción', sello: 'Reto con sello', reto: 'Reto con sello', vota: 'Votación', aviso: 'Aviso', plan: 'Plan', turno: 'Turno', voz: 'Pregunta', info: 'Información' }[Object.keys((cfg && cfg.f) || {})[0]] || T(b.tipo, 30) || 'Área', siteN = (T(b.sitio, 80) || lugar0.split(',')[0] || T(b.city, 60)).trim(), autoN = siteN ? (siteN + ' · ' + tipoL).slice(0, 120) : ((cfg && cfg.nombre) || texto.replace(/^\[[^\]]*\]\s*(Activar:)?\s*/, '').slice(0, 60));
     const row = { origin, status: 'pending', nombre: T(b.nombre, 120) || autoN, lugar: lugar0, city: T(b.city, 80), lat: la, lng: lo, radio: cfg ? cfg.radio : 30, texto, f: cfg ? cfg.f : null, sch: cfg ? cfg.sch : null, email };
     const x = await sb('POST', 'area_props', row, 'return=representation'); const r0 = Array.isArray(x.j) && x.j[0];
     if (!r0) return res.status(200).json({ ok: false, id: null, estado: 'error', why: 'No hemos podido guardarla ahora. Inténtalo en un rato.' });
     const key = process.env.RESEND_API_KEY, to = process.env.CONTACT_TO;
-    if (key && to) { const e2 = s0 => String(s0 || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), base = 'https://www.citizenvoice.es/api/public?plan=propdec&id=' + r0.id; try { await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM || 'CitizenVoice <onboarding@resend.dev>', to: [to], reply_to: email || undefined, subject: 'Área por validar · ' + row.nombre + ' (' + origin + ')', html: `<p><b>${e2(row.nombre)}</b> · ${e2(row.lugar)} · origen ${origin}</p><p>${e2(texto)}</p><p>Funciones: ${e2(Object.keys(row.f || {}).join(', ') || 'sin interpretar')} · radio ${row.radio} m</p><p><a href="https://www.google.com/maps?q=${la},${lo}">Ver en el mapa</a></p><p><a href="${base}&a=ok&sig=${propSig(r0.id, 'ok')}">✅ Aprobar</a> &nbsp; <a href="${base}&a=no&sig=${propSig(r0.id, 'no')}">❌ Rechazar</a></p>` }) }) } catch (e) { } }
+    if (key && to) { const e2 = s0 => String(s0 || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), base = 'https://www.citizenvoice.es/api/public?plan=propdec&id=' + r0.id; try { await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM || 'CitizenVoice <onboarding@resend.dev>', to: [to], reply_to: email || undefined, subject: 'Área por validar · ' + row.nombre + ' (' + origin + ')', html: `<p><b>${e2(row.nombre)}</b> · ${e2(row.lugar)} · origen ${origin}</p><p>${e2(texto)}</p><p>Funciones: ${e2(Object.keys(row.f || {}).join(', ') || 'sin interpretar')} · radio ${row.radio} m</p>${(row.sch || []).filter(x => x && x.txt).map(x => '<p>Aviso: ' + e2(x.txt) + (x.hasta ? ' (hasta ' + e2(x.hasta) + ')' : '') + '</p>').join('')}<p><a href="https://www.google.com/maps?q=${la},${lo}">Ver en el mapa</a></p><p><a href="${base}&a=ok&sig=${propSig(r0.id, 'ok')}">✅ Aprobar</a> &nbsp; <a href="${base}&a=no&sig=${propSig(r0.id, 'no')}">❌ Rechazar</a></p>` }) }) } catch (e) { } }
     let cov = null; try { cov = await coverage(la, lo, 5) } catch (e) { }
     return res.status(200).json({ ok: true, id: r0.id, estado: 'pending', nombre: row.nombre, funciones: Object.keys(row.f || {}), cobertura: cov });
   }
@@ -809,6 +767,7 @@ async function plan(req, res) {
     const id = String(q.id || ''), a = q.a === 'ok' ? 'ok' : q.a === 'no' ? 'no' : '';
     res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-store');
     if (!/^[0-9a-f-]{32,40}$/i.test(id) || !a || String(q.sig || '') !== propSig(id, a)) return res.status(403).send('<p style="font:16px system-ui;padding:30px">Enlace no válido.</p>');
+    if (req.method !== 'POST') return res.status(200).send('<meta name="viewport" content="width=device-width,initial-scale=1"><form method="post" style="font:18px system-ui;padding:30px"><p>' + (a === 'ok' ? '¿Publicar esta área?' : '¿Rechazar esta área?') + '</p><button style="font:700 17px system-ui;padding:14px 26px;border:0;border-radius:999px;background:#111512;color:#fff">' + (a === 'ok' ? 'Sí, publicar' : 'Sí, rechazar') + '</button></form>');
     await sb('PATCH', 'area_props?id=eq.' + id, { status: a === 'ok' ? 'approved' : 'rejected', decided_at: new Date().toISOString() });
     return res.status(200).send('<p style="font:18px system-ui;padding:30px">' + (a === 'ok' ? '✅ Área aprobada. Ya aparece en CitizenVoice.' : '❌ Área rechazada.') + '</p>');
   }
