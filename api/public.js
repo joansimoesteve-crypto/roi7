@@ -192,6 +192,218 @@ async function coverage(la, lo, km) {
 async function plan(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const q = req.query, T = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
+
+  if (q.plan === 'areaact' || q.plan === 'arealive') { // Activación ligada (cliente+código+QR→área) + área viva: conductor con enlace/QR CV-XXXXXX + PIN de 3 números, caduca a las 4 h, sin historial
+    let b = {}; if (req.method === 'POST') { b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {}; }
+    const uuid = x => /^[0-9a-f-]{32,40}$/i.test(String(x || ''));
+    const ICONOS = ['bus', 'trenet', 'running', 'andar', 'limpieza', 'policia', 'quedada', 'bici', 'servicios', 'reparto', 'comercio'];
+    const vistaViva = async (id) => { // una viva por id de área (o null si no hay fila)
+      let x = await sb('GET', 'area_live?select=area_id,lat,lng,updated_at,expires_at,icono&area_id=eq.' + id + '&limit=1');
+      if (!x.ok) x = await sb('GET', 'area_live?select=area_id,lat,lng,updated_at,expires_at&area_id=eq.' + id + '&limit=1');
+      const r = Array.isArray(x.j) && x.j[0];
+      const a = await sb('GET', 'area_props?select=nombre,f&status=eq.approved&id=eq.' + id + '&limit=1'), ap = Array.isArray(a.j) && a.j[0], f = (ap && ap.f) || {};
+      return { area_id: id, nombre: ap ? ap.nombre : null, viva: !!(r && Date.parse(r.expires_at) > Date.now()), lat: r ? r.lat : null, lng: r ? r.lng : null, icono: (r && r.icono) || (f.cvmeta && f.cvmeta.paso1 && f.cvmeta.paso1.icono) || null, updated_at: r ? r.updated_at : null, expires_at: r ? r.expires_at : null, paradas: (f.cvmeta && f.cvmeta.paradas) || (f.cvmeta && f.cvmeta.paso1 && f.cvmeta.paso1.paradas) || [] };
+    };
+    if (q.plan === 'arealive' && req.method !== 'POST') {
+      if (q.a === 'list' || q.list) { // vivas ahora (para pintarlas en el mapa); con lat/lng filtra por cercanía
+        let x = await sb('GET', 'area_live?select=area_id,lat,lng,updated_at,expires_at,icono&expires_at=gt.' + new Date().toISOString() + '&limit=100');
+        if (!x.ok) x = await sb('GET', 'area_live?select=area_id,lat,lng,updated_at,expires_at&expires_at=gt.' + new Date().toISOString() + '&limit=100');
+        let rows = Array.isArray(x.j) ? x.j : [];
+        const la = +q.lat, lo = +q.lng, kmMax = Math.min(60, Math.max(1, +q.km || 20));
+        if (isFinite(la) && isFinite(lo)) rows = rows.filter(r => kmd(la, lo, +r.lat, +r.lng) <= kmMax);
+        const vivas = [];
+        for (const r of rows.slice(0, 60)) { const v = await vistaViva(r.area_id); if (v.viva) vivas.push(v); }
+        return res.status(200).json({ ok: true, vivas });
+      }
+      let id = String(q.id || '');
+      if (!uuid(id) && /^CV-[A-Z0-9]{6}$/i.test(String(q.codigo || ''))) { const x = await sb('GET', 'qr_puntos?select=area_id&codigo=eq.' + String(q.codigo).toUpperCase() + '&limit=1'); id = (Array.isArray(x.j) && x.j[0] && x.j[0].area_id) || ''; }
+      if (!uuid(id)) return res.status(400).json({ ok: false, why: 'Falta id de área o codigo CV-XXXXXX.' });
+      const v = await vistaViva(id);
+      return res.status(200).json({ ok: true, ...v });
+    }
+    if (q.plan === 'arealive') { // POST del conductor: {codigo, pin(3 números), lat, lng, icono} arranca/mueve · {a:'stop', codigo, pin} para
+      if (db.limited(req, 60)) return res.status(429).json({ ok: false, why: 'Vas muy rápido.' });
+      const codigo = String(b.codigo || '').toUpperCase(), pin = String(b.pin || ''), parar = ['stop', 'parar', 'fin'].includes(String(b.a || ''));
+      const la = +b.lat, lo = +b.lng;
+      if (!/^CV-[A-Z0-9]{6}$/.test(codigo) || !/^\d{3}$/.test(pin)) return res.status(400).json({ ok: false, why: 'Código CV-XXXXXX y PIN de 3 números, por favor.' });
+      if (!parar && (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)) return res.status(400).json({ ok: false, why: 'Falta tu ubicación.' });
+      let x = await sb('GET', 'qr_puntos?select=area_id,pin,estado,pin_fallos,pin_bloqueado_hasta&codigo=eq.' + codigo + '&limit=1');
+      if (!x.ok) x = await sb('GET', 'qr_puntos?select=area_id,pin,estado&codigo=eq.' + codigo + '&limit=1'); // sin columnas de bloqueo (SQL antiguo): sigue funcionando
+      const r = Array.isArray(x.j) && x.j[0];
+      if (!r || !r.area_id) return res.status(403).json({ ok: false, why: 'Ese código no está ligado a ningún área.' });
+      if (r.pin_bloqueado_hasta && Date.parse(r.pin_bloqueado_hasta) > Date.now()) return res.status(429).json({ ok: false, why: 'Demasiados intentos. Espera 10 minutos.' });
+      if (String(r.pin || '') !== pin || ['revocado', 'rechazado'].includes(String(r.estado || ''))) {
+        const n = (r.pin_fallos || 0) + 1; // PIN de 3 números = 1.000 combinaciones: 5 fallos y 10 min de bloqueo
+        try { await sb('PATCH', 'qr_puntos?codigo=eq.' + codigo, n >= 5 ? { pin_fallos: 0, pin_bloqueado_hasta: new Date(Date.now() + 6e5).toISOString() } : { pin_fallos: n }, 'return=minimal'); } catch (e) { }
+        return res.status(403).json({ ok: false, why: 'Código o PIN incorrecto.' });
+      }
+      if (r.pin_fallos) { try { await sb('PATCH', 'qr_puntos?codigo=eq.' + codigo, { pin_fallos: 0, pin_bloqueado_hasta: null }, 'return=minimal'); } catch (e) { } }
+      if (parar) { const y = await sb('DELETE', 'area_live?area_id=eq.' + r.area_id, null, 'return=minimal'); return res.status(y.ok ? 200 : 503).json({ ok: !!y.ok, area_id: r.area_id, viva: false }); }
+      const exp = new Date(Date.now() + 4 * 36e5).toISOString(); // cada envío renueva: caduca 4 h después del último
+      const icono = ICONOS.includes(String(b.icono || '')) ? String(b.icono) : null;
+      let y = await sb('POST', 'area_live?on_conflict=area_id', { area_id: r.area_id, lat: la, lng: lo, icono, updated_at: new Date().toISOString(), expires_at: exp }, 'resolution=merge-duplicates,return=minimal');
+      if (!y.ok) y = await sb('POST', 'area_live?on_conflict=area_id', { area_id: r.area_id, lat: la, lng: lo, updated_at: new Date().toISOString(), expires_at: exp }, 'resolution=merge-duplicates,return=minimal');
+      return res.status(y.ok ? 200 : 503).json({ ok: !!y.ok, area_id: r.area_id, viva: !!y.ok, expires_at: exp, seguir: 'https://www.citizenvoice.es/planes?viva=' + r.area_id, why: y.ok ? '' : 'Falta ejecutar actualizacion-facil.sql (area_live).' });
+    }
+    // areaact: solo administrador. Sin a = activar propuesta (aprueba + cliente + código + QR→área + PIN conductor de 3 números)
+    let a; try { a = await require('./_org').auth(req) } catch (e) { a = {}; }
+    if (!a || !a.org || !a.org.all_data) return res.status(401).json({ ok: false, why: 'Solo administrador' });
+    if (req.method !== 'POST') return res.status(405).json({ ok: false });
+    const nuevoPin = () => String(require('crypto').randomInt(0, 1000)).padStart(3, '0');
+    if (b.a === 'revocar' || b.a === 'pin' || b.a === 'stop') { // revocar QR+PIN · regenerar PIN · parar la viva
+      const codigo = String(b.codigo || '').toUpperCase(), id = String(b.id || '');
+      let qr = null;
+      if (/^CV-[A-Z0-9]{6}$/.test(codigo)) { const x = await sb('GET', 'qr_puntos?select=codigo,area_id&codigo=eq.' + codigo + '&limit=1'); qr = Array.isArray(x.j) && x.j[0]; }
+      else if (uuid(id)) { const x = await sb('GET', 'qr_puntos?select=codigo,area_id&area_id=eq.' + id + '&limit=1'); qr = Array.isArray(x.j) && x.j[0]; }
+      if (b.a === 'stop') { const aid = (qr && qr.area_id) || (uuid(id) ? id : ''); if (!aid) return res.status(404).json({ ok: false }); const y = await sb('DELETE', 'area_live?area_id=eq.' + aid, null, 'return=minimal'); return res.status(200).json({ ok: !!y.ok, area_id: aid, viva: false }); }
+      if (!qr) return res.status(404).json({ ok: false, why: 'QR no encontrado.' });
+      if (b.a === 'pin') { const pin = nuevoPin(); const y = await sb('PATCH', 'qr_puntos?codigo=eq.' + qr.codigo, { pin, estado: 'activo', pin_fallos: 0, pin_bloqueado_hasta: null }, 'return=minimal'); return res.status(y.ok ? 200 : 503).json({ ok: !!y.ok, codigo: qr.codigo, pin_conductor: pin, pin, conductor: 'https://www.citizenvoice.es/planes?conductor=' + qr.codigo }); }
+      const y = await sb('PATCH', 'qr_puntos?codigo=eq.' + qr.codigo, { estado: 'revocado', pin: null }, 'return=minimal');
+      if (qr.area_id) { try { await sb('DELETE', 'area_live?area_id=eq.' + qr.area_id, null, 'return=minimal'); } catch (e) { } }
+      return res.status(200).json({ ok: !!y.ok, codigo: qr.codigo, estado: 'revocado' });
+    }
+    const id = String(b.id || ''); if (!uuid(id)) return res.status(400).json({ ok: false, why: 'Falta el id de la propuesta.' });
+    const x = await sb('GET', 'area_props?select=*&id=eq.' + id + '&limit=1'), r = Array.isArray(x.j) && x.j[0];
+    if (!r) return res.status(404).json({ ok: false, why: 'Propuesta no encontrada.' });
+    const AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let codigo = String(b.codigo || r.codigo || (r.f && r.f.cvmeta && r.f.cvmeta.paso3 && r.f.cvmeta.paso3.qr && r.f.cvmeta.paso3.qr.codigo) || '').toUpperCase();
+    if (!/^CV-[A-Z0-9]{6}$/.test(codigo)) { codigo = 'CV-'; for (let i = 0; i < 6; i++) codigo += AL[require('crypto').randomInt(AL.length)]; }
+    const pin = nuevoPin();
+    const cliente = T(b.cliente || r.cliente || (r.f && r.f.cvmeta && r.f.cvmeta.paso3 && r.f.cvmeta.paso3.cliente && r.f.cvmeta.paso3.cliente.nombre) || r.email || '', 160), org_id = uuid(b.org_id) ? b.org_id : (uuid(r.org_id) ? r.org_id : null);
+    const qr = await sb('POST', 'qr_puntos?on_conflict=codigo', { codigo, area_id: id, tipo: 'place', nombre: r.nombre, lugar: r.lugar || r.city || '', email: r.email || '', lat: r.lat, lng: r.lng, estado: 'activo', pin, pin_fallos: 0, pin_bloqueado_hasta: null }, 'resolution=merge-duplicates,return=minimal');
+    if (!qr.ok) return res.status(503).json({ ok: false, why: 'Falta ejecutar actualizacion-facil.sql (qr_puntos.area_id/pin).' });
+    const patch = { status: 'approved', decided_at: new Date().toISOString(), codigo, cliente }; if (org_id) patch.org_id = org_id;
+    const y = await sb('PATCH', 'area_props?id=eq.' + id, patch, 'return=minimal');
+    return res.status(y.ok ? 200 : 503).json({ ok: !!y.ok, id, codigo, pin_conductor: pin, pin, cliente, org_id, conductor: 'https://www.citizenvoice.es/planes?conductor=' + codigo, seguir: 'https://www.citizenvoice.es/planes?viva=' + id, why: y.ok ? '' : 'QR creado, pero falta actualizacion-facil.sql (area_props.codigo/cliente/org_id).' });
+  }
+
+  if (q.plan === 'passport') { // Pasaporte QR integrado: campaña = ruta de comercios (áreas), sello = escanear el QR CV-XXXXXX del comercio, sorteo al completar
+    res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'content-type,x-api-key');
+    if (req.method === 'OPTIONS') return res.status(204).end();
+    let b = {}; if (req.method === 'POST') { b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {}; }
+    const uuid = x => /^[0-9a-f-]{32,40}$/i.test(String(x || '')), devOk = x => /^[a-z0-9-]{8,64}$/i.test(String(x || ''));
+    const act0 = String(b.a || q.a || ''); const act = ({ sellar: 'stamp', crear: 'create' })[act0] || act0 || (q.anon || q.device_id ? 'mine_any' : 'list');
+    const authOrg = async () => { try { return await require('./_org').auth(req) } catch (e) { return {}; } };
+    const campPub = c => c && ({ id: c.id, name: c.name, description: c.description || '', city: c.city || '', area_ids: c.area_ids || [], comercios: (c.area_ids || []).length, stamps_needed: c.stamps_needed, prize: c.prize || '', starts_at: c.starts_at, ends_at: c.ends_at, draw_at: c.draw_at || null, status: c.status });
+    const getCamp = async id => { if (!uuid(id)) return null; const x = await sb('GET', 'passport_campaigns?select=*&id=eq.' + id + '&limit=1'); return (Array.isArray(x.j) && x.j[0]) || null; };
+    const comerciosDe = async c => { // nombre + código QR de cada comercio de la campaña
+      const ids = (c.area_ids || []).filter(uuid); if (!ids.length) return [];
+      const inL = 'in.(' + ids.join(',') + ')';
+      const [qr, ap, pl] = await Promise.all([sb('GET', 'qr_puntos?select=codigo,nombre,area_id&area_id=' + inL + '&limit=200'), sb('GET', 'area_props?select=id,nombre,lugar,lat,lng&id=' + inL + '&limit=200'), sb('GET', 'places?select=id,name,lat,lng&id=' + inL + '&limit=200')]);
+      const m = {}; ids.forEach(id => { m[id] = { area_id: id, nombre: '', codigo: null, lat: null, lng: null }; });
+      (Array.isArray(ap.j) ? ap.j : []).forEach(r => { if (m[r.id]) { m[r.id].nombre = r.nombre || ''; m[r.id].lat = r.lat; m[r.id].lng = r.lng; } });
+      (Array.isArray(pl.j) ? pl.j : []).forEach(r => { if (m[r.id] && !m[r.id].nombre) { m[r.id].nombre = r.name || ''; m[r.id].lat = r.lat; m[r.id].lng = r.lng; } });
+      (Array.isArray(qr.j) ? qr.j : []).forEach(r => { if (m[r.area_id]) { m[r.area_id].codigo = r.codigo; if (!m[r.area_id].nombre) m[r.area_id].nombre = r.nombre || ''; } });
+      return ids.map(id => m[id]);
+    };
+    const progreso = async (c, device) => {
+      const x = await sb('GET', 'passports?select=*&campaign_id=eq.' + c.id + '&device_id=eq.' + encodeURIComponent(device) + '&limit=1');
+      const p = Array.isArray(x.j) && x.j[0]; if (!p) return { sellos: 0, area_ids: [], completado: false, draw_entry: null, faltan: c.area_ids || [] };
+      const s = await sb('GET', 'passport_stamps?select=area_id,qr_codigo,created_at&passport_id=eq.' + p.id + '&order=created_at.asc&limit=200');
+      const stamps = Array.isArray(s.j) ? s.j : [], got = stamps.map(z => z.area_id);
+      return { passport_id: p.id, sellos: stamps.length, stamps, area_ids: got, completado: !!p.completed_at, completed_at: p.completed_at || null, draw_entry: p.draw_entry || null, contacto: !!p.contact, faltan: (c.area_ids || []).filter(id => !got.includes(id)) };
+    };
+    try {
+      if (req.method !== 'POST' && act === 'list') { // campañas vivas (y próximas) para /planes
+        const x = await sb('GET', 'passport_campaigns?select=*&status=eq.live&ends_at=gte.' + new Date().toISOString() + '&order=starts_at.asc&limit=50');
+        if (!x.ok) return res.status(503).json({ ok: false, why: 'Falta ejecutar actualizacion-facil.sql (passport_campaigns).' });
+        let rows = Array.isArray(x.j) ? x.j : []; if (q.city) rows = rows.filter(c => String(c.city || '').toLowerCase() === String(q.city).toLowerCase());
+        return res.status(200).json({ ok: true, campaigns: rows.map(campPub) });
+      }
+      if (req.method !== 'POST' && act === 'get') { const c = await getCamp(q.id || q.campaign_id); if (!c) return res.status(404).json({ ok: false, why: 'Campaña no encontrada.' }); return res.status(200).json({ ok: true, campaign: campPub(c), comercios: await comerciosDe(c) }); }
+      if (req.method !== 'POST' && act === 'mine_any') { const device = String(q.device_id || q.anon || ''); if (!devOk(device)) return res.status(400).json({ ok: false }); const x = await sb('GET', 'passport_campaigns?select=*&status=eq.live&starts_at=lte.' + new Date().toISOString() + '&ends_at=gte.' + new Date().toISOString() + '&order=starts_at.asc&limit=1'); if (!x.ok) return res.status(503).json({ ok: false, why: 'Falta ejecutar actualizacion-facil.sql (passport_campaigns).' }); const c = Array.isArray(x.j) && x.j[0]; if (!c) return res.status(200).json({ ok: true, campaign: null, total: 0, hechos: 0, sellos: [] }); const prog = await progreso(c, device), com = await comerciosDe(c); return res.status(200).json({ ok: true, campaign: { ...campPub(c), nombre: c.name, premio: c.prize || '', descripcion: c.description || '' }, total: c.stamps_needed, hechos: prog.sellos, sellos: com.map(z => ({ nombre: z.nombre || z.codigo || 'Comercio', ok: prog.area_ids.includes(z.area_id) })), ...prog }); }
+      if (req.method !== 'POST' && act === 'mine') { const c = await getCamp(q.campaign_id || q.id), device = String(q.device_id || q.anon || ''); if (!c || !devOk(device)) return res.status(400).json({ ok: false }); return res.status(200).json({ ok: true, campaign: campPub(c), ...(await progreso(c, device)) }); }
+      if (req.method !== 'POST' && act !== 'stats') return res.status(405).json({ ok: false });
+      if (act === 'stamp' || act === 'contact') { // público: sellar escaneando el QR del comercio / dejar contacto para el premio
+        if (db.limited(req, 30)) return res.status(429).json({ ok: false, why: 'Vas muy rápido.' });
+        const device = String(b.device_id || b.anon || ''); if (!devOk(device)) return res.status(400).json({ ok: false, why: 'Falta el identificador del dispositivo.' });
+        const contact = T(b.contact || b.email || '', 160);
+        if (act === 'contact') { const c = await getCamp(b.campaign_id); if (!c || !contact) return res.status(400).json({ ok: false }); const y = await sb('PATCH', 'passports?campaign_id=eq.' + c.id + '&device_id=eq.' + encodeURIComponent(device), { contact }, 'return=minimal'); return res.status(200).json({ ok: !!y.ok, ...(await progreso(c, device)) }); }
+        const codigo = String(b.codigo || b.code || '').toUpperCase();
+        if (!/^CV-[A-Z0-9]{6}$/.test(codigo)) return res.status(400).json({ ok: false, why: 'Escanea el QR del comercio (código CV-XXXXXX).' });
+        const qx = await sb('GET', 'qr_puntos?select=codigo,nombre,area_id,estado&codigo=eq.' + codigo + '&limit=1'), qr = Array.isArray(qx.j) && qx.j[0];
+        if (!qr || !qr.area_id) return res.status(404).json({ ok: false, why: 'Ese QR no está ligado a ningún comercio.' });
+        if (['revocado', 'rechazado'].includes(String(qr.estado || ''))) return res.status(403).json({ ok: false, why: 'Ese QR ya no está activo.' });
+        let c = await getCamp(b.campaign_id);
+        if (!c) { // sin campaña indicada: la viva que contiene este comercio (si hay varias, que elija)
+          const x = await sb('GET', 'passport_campaigns?select=*&status=eq.live&area_ids=cs.{' + qr.area_id + '}&limit=10');
+          const rows = (Array.isArray(x.j) ? x.j : []).filter(z => Date.parse(z.starts_at) <= Date.now() && Date.parse(z.ends_at) >= Date.now());
+          if (rows.length > 1) return res.status(200).json({ ok: false, elegir: rows.map(campPub), why: 'Este comercio está en varias campañas: elige una.' });
+          c = rows[0] || null;
+        }
+        if (!c) return res.status(404).json({ ok: false, why: 'No hay campaña activa para este comercio.' });
+        if (c.status !== 'live') return res.status(200).json({ ok: false, why: 'La campaña no está activa.' });
+        if (Date.parse(c.starts_at) > Date.now()) return res.status(200).json({ ok: false, why: 'La campaña aún no ha empezado.' });
+        if (Date.parse(c.ends_at) < Date.now()) return res.status(200).json({ ok: false, why: 'La campaña ya ha terminado.' });
+        if (!(c.area_ids || []).includes(qr.area_id)) return res.status(200).json({ ok: false, why: 'Este comercio no forma parte de la campaña.' });
+        let px = await sb('POST', 'passports?on_conflict=campaign_id,device_id', { campaign_id: c.id, device_id: device, ...(contact ? { contact } : {}) }, 'resolution=merge-duplicates,return=representation');
+        let p = Array.isArray(px.j) && px.j[0];
+        if (!p) { const g = await sb('GET', 'passports?select=*&campaign_id=eq.' + c.id + '&device_id=eq.' + encodeURIComponent(device) + '&limit=1'); p = Array.isArray(g.j) && g.j[0]; }
+        if (!p) return res.status(503).json({ ok: false, why: 'Falta ejecutar actualizacion-facil.sql (passports).' });
+        if (contact && !p.contact) { try { await sb('PATCH', 'passports?id=eq.' + p.id, { contact }, 'return=minimal'); } catch (e) { } }
+        const sx = await sb('POST', 'passport_stamps?on_conflict=passport_id,area_id', { campaign_id: c.id, passport_id: p.id, area_id: qr.area_id, qr_codigo: codigo }, 'resolution=ignore-duplicates,return=representation');
+        if (!sx.ok) return res.status(503).json({ ok: false, why: 'Falta ejecutar actualizacion-facil.sql (passport_stamps).' });
+        const nuevo = Array.isArray(sx.j) && sx.j.length > 0;
+        let prog = await progreso(c, device);
+        if (prog.sellos >= c.stamps_needed && !prog.completado) { // completar = entrada en el sorteo, en la misma operación
+          for (let i = 0; i < 3 && !prog.completado; i++) {
+            const entry = 'CV-P-' + require('crypto').randomBytes(4).toString('hex').toUpperCase().slice(0, 6);
+            const y = await sb('PATCH', 'passports?id=eq.' + p.id + '&completed_at=is.null', { completed_at: new Date().toISOString(), draw_entry: entry, ...(contact ? { contact } : {}) }, 'return=representation');
+            if (y.ok && Array.isArray(y.j) && y.j[0]) prog = await progreso(c, device);
+            else if (y.ok) prog = await progreso(c, device); // otro sello simultáneo ya lo completó
+          }
+        }
+        return res.status(200).json({ ok: true, nuevo, comercio: qr.nombre || '', campaign: campPub(c), ...prog, why: nuevo ? (prog.completado ? '¡Pasaporte completo! Ya estás en el sorteo.' : 'Sello conseguido.') : 'Ya tienes el sello de este comercio.' });
+      }
+      // organizador / administrador
+      const au = await authOrg(), isAdm = !!(au && au.org && au.org.all_data), oid = au && au.org && au.org.id ? String(au.org.id) : '';
+      if (!isAdm && !oid) return res.status(401).json({ ok: false, why: 'Solo organizador o administrador.' });
+      const puede = c => isAdm || (c && c.org_id && String(c.org_id) === oid);
+      if (act === 'create' || act === 'update') {
+        let areaIds = (Array.isArray(b.area_ids) ? b.area_ids : []).filter(uuid);
+        const codigos = (Array.isArray(b.codigos) ? b.codigos : []).map(x => String(x).toUpperCase()).filter(x => /^CV-[A-Z0-9]{6}$/.test(x)).slice(0, 100);
+        if (codigos.length) { const x = await sb('GET', 'qr_puntos?select=codigo,area_id&codigo=in.(' + codigos.join(',') + ')&limit=200'); (Array.isArray(x.j) ? x.j : []).forEach(r => { if (uuid(r.area_id) && !areaIds.includes(r.area_id)) areaIds.push(r.area_id); }); }
+        const starts = Date.parse(b.starts_at), ends = Date.parse(b.ends_at);
+        const fields = {};
+        if (b.name != null) fields.name = T(b.name, 120); if (b.description != null) fields.description = T(b.description, 500); if (b.city != null) fields.city = T(b.city, 80);
+        if (b.prize != null) fields.prize = T(b.prize, 200); if (areaIds.length) fields.area_ids = areaIds;
+        if (b.stamps_needed != null) fields.stamps_needed = Math.max(1, Math.min(100, Math.round(+b.stamps_needed) || 1));
+        if (isFinite(starts)) fields.starts_at = new Date(starts).toISOString(); if (isFinite(ends)) fields.ends_at = new Date(ends).toISOString();
+        if (b.draw_at != null) fields.draw_at = isFinite(Date.parse(b.draw_at)) ? new Date(Date.parse(b.draw_at)).toISOString() : null;
+        if (uuid(b.route_id)) fields.route_id = b.route_id;
+        if (['draft', 'live', 'closed'].includes(String(b.status || ''))) fields.status = String(b.status);
+        if (act === 'create') {
+          if (!fields.name || !areaIds.length || !isFinite(starts) || !isFinite(ends) || ends <= starts) return res.status(400).json({ ok: false, why: 'Faltan nombre, comercios (area_ids o codigos QR) o ventana de fechas válida.' });
+          const row = { name: fields.name, description: fields.description || '', city: fields.city || '', area_ids: areaIds, stamps_needed: fields.stamps_needed || Math.min(areaIds.length, 3), starts_at: fields.starts_at, ends_at: fields.ends_at, prize: fields.prize || '', draw_at: fields.draw_at || null, route_id: fields.route_id || null, status: fields.status || 'draft', org_id: isAdm && uuid(b.org_id) ? b.org_id : (uuid(oid) ? oid : null) };
+          const x = await sb('POST', 'passport_campaigns', row, 'return=representation'), r0 = Array.isArray(x.j) && x.j[0];
+          return res.status(r0 ? 200 : 503).json(r0 ? { ok: true, campaign: campPub(r0), comercios: await comerciosDe(r0) } : { ok: false, why: 'Falta ejecutar actualizacion-facil.sql (passport_campaigns).' });
+        }
+        const c = await getCamp(b.id || b.campaign_id); if (!c) return res.status(404).json({ ok: false }); if (!puede(c)) return res.status(403).json({ ok: false, why: 'No es tu campaña.' });
+        if (!Object.keys(fields).length) return res.status(400).json({ ok: false, why: 'Nada que actualizar.' });
+        fields.updated_at = new Date().toISOString();
+        const x = await sb('PATCH', 'passport_campaigns?id=eq.' + c.id, fields, 'return=representation'), r0 = Array.isArray(x.j) && x.j[0];
+        return res.status(200).json({ ok: !!r0, campaign: r0 ? campPub(r0) : null });
+      }
+      if (act === 'stats' || act === 'draw') {
+        const c = await getCamp(b.id || b.campaign_id || q.id || q.campaign_id); if (!c) return res.status(404).json({ ok: false, why: 'Campaña no encontrada.' });
+        if (!puede(c)) return res.status(403).json({ ok: false, why: 'No es tu campaña.' });
+        const [pp, ss] = await Promise.all([sb('GET', 'passports?select=id,contact,completed_at,draw_entry,created_at&campaign_id=eq.' + c.id + '&order=created_at.asc&limit=5000'), sb('GET', 'passport_stamps?select=area_id,qr_codigo,created_at&campaign_id=eq.' + c.id + '&limit=20000')]);
+        const pasaportes = Array.isArray(pp.j) ? pp.j : [], sellos = Array.isArray(ss.j) ? ss.j : [];
+        const completados = pasaportes.filter(p => p.completed_at && p.draw_entry);
+        const porComercio = {}; sellos.forEach(s => { porComercio[s.area_id] = (porComercio[s.area_id] || 0) + 1; });
+        const stats = { pasaportes: pasaportes.length, sellos: sellos.length, completados: completados.length, en_sorteo: completados.length, sellos_por_comercio: porComercio, nota: 'Muestra de hasta 5000 pasaportes y 20000 sellos; los intentos duplicados no se guardan.' };
+        if (act === 'stats') return res.status(200).json({ ok: true, campaign: campPub(c), comercios: await comerciosDe(c), stats, participantes: completados.map(p => ({ draw_entry: p.draw_entry, contact: p.contact || '', completed_at: p.completed_at })) });
+        if (c.status === 'drawn' && c.winner_passport_id && !(isAdm && b.force)) { const w = pasaportes.find(p => p.id === c.winner_passport_id); return res.status(200).json({ ok: true, ya_sorteado: true, winner: w ? { draw_entry: w.draw_entry, contact: w.contact || '' } : null, stats }); }
+        if (Date.now() < Date.parse(c.ends_at) && !b.force) return res.status(200).json({ ok: false, why: 'La campaña aún no ha terminado (force:true para sortear antes).', stats });
+        if (!completados.length) return res.status(200).json({ ok: false, why: 'Nadie ha completado el pasaporte todavía.', stats });
+        const w = completados[require('crypto').randomInt(completados.length)];
+        const y = await sb('PATCH', 'passport_campaigns?id=eq.' + c.id, { status: 'drawn', winner_passport_id: w.id, drawn_at: new Date().toISOString(), updated_at: new Date().toISOString() }, 'return=minimal');
+        return res.status(y.ok ? 200 : 503).json({ ok: !!y.ok, winner: { draw_entry: w.draw_entry, contact: w.contact || '', completed_at: w.completed_at }, stats });
+      }
+      if (act === 'list_admin') { const x = await sb('GET', 'passport_campaigns?select=*' + (isAdm ? '' : '&org_id=eq.' + encodeURIComponent(oid)) + '&order=created_at.desc&limit=100'); return res.status(200).json({ ok: !!x.ok, campaigns: (Array.isArray(x.j) ? x.j : []).map(c => ({ ...campPub(c), org_id: c.org_id || null })) }); }
+      return res.status(400).json({ ok: false, why: 'Acción no conocida: list|get|mine|stamp|contact|create|update|stats|draw|list_admin' });
+    } catch (e) { console.error('passport', e); return res.status(500).json({ ok: false, why: 'error servidor' }); }
+  }
   if (q.plan === 'events') { // actividades que publican organizaciones en su panel
     const la = +q.lat, lo = +q.lng, r = Math.min(60, Math.max(1, +q.r || 10));
     if (!isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false });
@@ -281,6 +493,12 @@ async function plan(req, res) {
     if (req.method !== 'POST') { const d = await resumen(); return d ? res.status(200).json({ ok: true, ...d }) : res.status(503).json({ ok: false, why: 'Faltan las tablas area_checks y area_wall.' }); }
     if (db.limited(req, 20)) return res.status(429).json({ ok: false, why: 'Vas muy rápido.' });
     if (!anonOk(b.anon)) return res.status(400).json({ ok: false });
+    if (b.a === 'espera') { // «Estoy esperando» en una parada fija: se guarda en sala efímera, sin ubicación
+      const sala = 'espera:' + id, ya = await sb('GET', 'chat_msgs?select=anon&sala=eq.' + encodeURIComponent(sala) + '&anon=eq.' + encodeURIComponent(b.anon) + '&created_at=gte.' + new Date(Date.now() - 3 * 36e5).toISOString() + '&limit=1');
+      if (Array.isArray(ya.j) && ya.j.length) return res.status(200).json({ ok: true, duplicado: true });
+      const r = await sb('POST', 'chat_msgs', { sala, anon: b.anon, nick: clean(b.nick, 24) || 'Vecino', texto: 'esperando' }, 'return=minimal');
+      return res.status(r.ok ? 200 : 503).json({ ok: !!r.ok, why: r.ok ? '' : 'No se pudo guardar.' });
+    }
     if (b.a === 'check') {
       const pl = await sb('GET', 'places?select=lat,lng,radius_m&active=eq.true&id=eq.' + id + '&limit=1'); let p = Array.isArray(pl.j) && pl.j[0];
       if (!p) { const ap = await sb('GET', 'area_props?select=lat,lng,radio&status=eq.approved&id=eq.' + id + '&limit=1'), r0 = Array.isArray(ap.j) && ap.j[0]; if (r0) p = { lat: r0.lat, lng: r0.lng, radius_m: r0.radio }; } // áreas aprobadas desde una propuesta
@@ -645,6 +863,21 @@ async function plan(req, res) {
       { name: 'create_area', description: 'Crea un Área Digital COMPLETA y lista para publicar en un lugar real. Queda pendiente hasta que CitizenVoice la apruebe. Usa solo datos comprobados: no inventes horarios, premios ni precios. Todas las áreas incluyen check con puntos y valoración.', inputSchema: { ...O, properties: { nombre: { type: 'string', description: 'Titular corto, máx. 80' }, descripcion: { type: 'string', description: 'Lo que leerá el ciudadano, máx. 300' }, lat: num('Latitud exacta'), lng: num('Longitud exacta'), tipo: { type: 'string', enum: ['Gastronomía', 'Ocio', 'Transporte', 'Comercio', 'Cultura', 'Ayuntamiento'] }, lugar: { type: 'string', description: 'Dirección o nombre del sitio' }, city: { type: 'string' }, radio: num('Metros, 10-300 (40 por defecto)'), funciones: { type: 'array', items: { type: 'string', enum: ['muro', 'turno', 'opinar'] }, description: 'muro: notas de vecinos. turno: coger número. opinar: caritas.' }, avisos: { type: 'array', maxItems: 3, items: { type: 'object', properties: { txt: { type: 'string' }, hora: { type: 'string', description: 'HH:MM desde la que se muestra' }, hasta: { type: 'string', description: 'AAAA-MM-DD' } }, required: ['txt'] } }, email: { type: 'string', description: 'Opcional, de quien propone' } }, required: ['nombre', 'descripcion', 'lat', 'lng', 'tipo'] }, plan: 'propose', post: true, extra: { completa: true } },
       { name: 'propose_area', description: 'Propone crear un Área Digital en un punto (p. ej. validar algo físico, una feria, un aviso). Queda pendiente: CitizenVoice la revisa antes de publicarla.', inputSchema: { ...O, properties: { texto: { type: 'string', description: 'Qué activar, en una frase' }, lat: num('Latitud'), lng: num('Longitud'), city: { type: 'string' }, email: { type: 'string', description: 'Opcional' }, tareas: { type: 'array', items: { type: 'string' }, description: 'Hasta 6 tareas concretas que los usuarios cercanos deben hacer o validar (p. ej. "Confirma que el cartel sigue ahí", "Deja una foto del menú")' } }, required: ['texto', 'lat', 'lng'] }, plan: 'propose', post: true }
     ];
+    // ---- Agentes IA a tope (añadido sin tocar lo anterior): guía, área completa en 3 pasos, ruta/reto y estado. TODO nace pending de OK humano; nada se publica solo. ----
+    TOOLS.push(
+      { name: 'agent_guide', description: 'Guía para agentes IA: cómo usar CitizenVoice a tope para tus clientes. Configura áreas en 3 pasos (1 Lugar: nombre, dónde, tipo, logo según tipo, fija o viva/móvil bus/running/limpieza/quedada con icono/día/hora/duración y paradas; 2 Qué pasa aquí: Información/Agenda/Avisos · Check/Turno/Reserva/Pago/Gana/Ruta · Opinar/Muro/Pregunta única para encuesta/votación/propuestas; 3 Dar vida y QR: avisos por hora, acción principal, cliente y QR pendiente). Propón con propose_area_full o propose_route; todo queda pending del OK de Joan, nada se publica solo. Consulta después con proposal_status.', inputSchema: { ...O, properties: {} }, plan: 'agents', post: true },
+      { name: 'propose_area_full', description: 'Propone un área activa COMPLETA en 3 pasos para un cliente (comercio, ayuntamiento, empresa, evento, bus/trenet vivo, running, quedada). Queda pending del OK de Joan; no se publica sola. Solo activa funciones reales y configuradas: sin link no hay pago, sin horarios no hay reserva. Devuelve id para proposal_status y código QR pendiente.', inputSchema: { ...O, properties: {
+        paso1: { ...O, description: 'Lugar', properties: { nombre: { type: 'string' }, lugar: { type: 'string' }, city: { type: 'string' }, lat: num('Latitud'), lng: num('Longitud'), radio: num('Radio en metros 10-300'), tipo: { type: 'string', description: 'comercio|ayuntamiento|empresa|mercado|parada|evento|deporte|barrio|otro' }, logo: { type: 'string', description: 'Icono o URL https del logo según tipo' }, modo: { type: 'string', description: 'fija | viva' }, icono: { type: 'string', description: 'Si viva: bus|trenet|limpieza|policia|running|andar|quedada' }, dia: { type: 'string' }, hora: { type: 'string', description: 'HH:MM' }, duracion: { type: 'string' }, paradas: { type: 'array', description: 'Paradas si viva: [{nombre,lat,lng}]', items: { ...O, properties: { nombre: { type: 'string' }, lat: num('Latitud'), lng: num('Longitud') } } } }, required: ['nombre', 'lat', 'lng'] },
+        paso2: { ...O, description: 'Qué pasa aquí, solo funciones activadas y configuradas', properties: {
+          informacion: { ...O, properties: { info: { ...O, properties: { desc: { type: 'string' }, horario: { type: 'string' }, link: { type: 'string' } } }, agenda: { ...O, properties: { titulo: { type: 'string' }, cuando: { type: 'string', description: 'YYYY-MM-DDTHH:MM' }, plazas: num('Plazas') } }, avisos: { ...O, properties: { mensaje: { type: 'string' }, caducidad: { type: 'string' } } } } },
+          accion: { ...O, properties: { check: { ...O, properties: { puntos: num('Puntos por check'), radio: num('Radio en metros') } }, turno: { ...O, properties: { horario: { type: 'string' }, aforo: num('Aforo') } }, reserva: { ...O, properties: { horarios: { type: 'string' }, plazas: num('Plazas'), qr_acceso: { type: 'boolean' } } }, pago: { ...O, properties: { importe: { type: 'string' }, concepto: { type: 'string' }, link: { type: 'string', description: 'Link https de pago/Bizum; sin link no se activa' } } }, gana: { ...O, properties: { premio: { type: 'string' }, puntos: num('Puntos necesarios'), canje: { type: 'string' } } }, ruta: { ...O, properties: { paradas: { type: 'array', items: { type: 'string' } } } } } },
+          interaccion: { ...O, properties: { opinar: { ...O, properties: { caritas: { type: 'boolean' } } }, muro: { ...O, properties: { tema: { type: 'string' }, moderacion: { type: 'string', description: 'Directo | Revisar' } } }, pregunta: { ...O, properties: { preg: { type: 'string' }, modo: { type: 'string', description: 'encuesta | votacion | propuestas' }, opciones: { type: 'array', items: { type: 'string' } } } } } } } },
+        paso3: { ...O, description: 'Dar vida y QR', properties: { accion_principal: { type: 'string' }, cliente: { ...O, properties: { nombre: { type: 'string' }, email: { type: 'string' }, web: { type: 'string' } } }, avisos_programados: { type: 'array', description: '[{hora HH:MM, txt, fn}]', items: { ...O, properties: { hora: { type: 'string' }, txt: { type: 'string' }, fn: { type: 'string' } } } } } },
+        texto: { type: 'string', description: 'Por qué aporta valor a tu cliente, en una frase' }, email: { type: 'string', description: 'Email del agente o cliente para avisar' }, agente: { type: 'string', description: 'Nombre de tu agente/agencia' }
+      }, required: ['paso1'] }, plan: 'propose_full', post: true },
+      { name: 'propose_route', description: 'Propone una ruta/reto como cadena de paradas/áreas en orden, cada parada un check, con fecha, premio y cliente si lo hay. Queda pending del OK de Joan; no se publica sola. Devuelve id para proposal_status.', inputSchema: { ...O, properties: { nombre: { type: 'string' }, city: { type: 'string' }, fecha: { type: 'string', description: 'YYYY-MM-DDTHH:MM' }, premio: { type: 'string' }, texto: { type: 'string', description: 'Por qué divertirá/ayudará a tu cliente' }, email: { type: 'string' }, agente: { type: 'string' }, cliente: { ...O, properties: { nombre: { type: 'string' }, email: { type: 'string' }, web: { type: 'string' } } }, paradas: { type: 'array', description: '2 a 12 paradas en orden', items: { ...O, properties: { nombre: { type: 'string' }, lugar: { type: 'string' }, lat: num('Latitud'), lng: num('Longitud') }, required: ['nombre', 'lat', 'lng'] } } }, required: ['nombre', 'paradas'] }, plan: 'propose_route', post: true },
+      { name: 'proposal_status', description: 'Consulta el estado (pending/approved/rejected) y resultados de una propuesta creada con propose_area, propose_area_full o propose_route: funciones, QR pendiente y, si está aprobada, checks y mensajes del muro conocidos.', inputSchema: { ...O, properties: { id: { type: 'string', description: 'Id devuelto al proponer' } }, required: ['id'] }, plan: 'propstatus', post: true }
+    );
     const inner = (plan0, method, query, body) => new Promise(done => { const r2 = { _h: {}, statusCode: 200, setHeader() { }, status(c) { this.statusCode = c; return this }, json(j) { done({ code: this.statusCode, j }); return this }, send(t) { done({ code: this.statusCode, j: { ok: false } }); return this }, end() { done({ code: this.statusCode, j: null }); return this } }; plan({ method, query: { ...query, plan: plan0 }, headers: req.headers, socket: req.socket, body }, r2).catch(() => done({ code: 500, j: { ok: false } })); });
     const handle = async m => {
       const id = m.id === undefined ? null : m.id, ok = result => ({ jsonrpc: '2.0', id, result }), err = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
@@ -727,6 +960,74 @@ async function plan(req, res) {
   }
   // ---- Propuestas de áreas (usuarios, IA y agentes): nacen «pendientes» y solo se publican cuando las aprobamos ----
   const propSig = (id, a) => require('crypto').createHmac('sha256', String(process.env.ADMIN_SIGN || process.env.SUPABASE_SERVICE_KEY || 'cv')).update(id + '|' + a).digest('hex').slice(0, 24);
+  // ---- Agentes IA a tope (añadido sin tocar lo anterior): guía, área completa 3 pasos, ruta/reto y estado/resultados. TODO pending de OK humano. ----
+  if (q.plan === 'agents' || q.plan === 'propose_full' || q.plan === 'propose_route' || q.plan === 'propstatus') {
+    res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'content-type,x-api-key');
+    if (req.method === 'OPTIONS') return res.status(204).end();
+    if (q.plan === 'agents') return res.status(200).json({ ok: true, guia: {
+      que_es: 'CitizenVoice es la capa digital de la ciudad: áreas activas en lugares reales, sin app ni registro para el usuario. Tú, agente, puedes crear valor para tus clientes proponiendo áreas y retos completos.',
+      regla_de_oro: 'Todo lo que propongas nace pending del OK de Joan. Nada se publica solo. Solo activa funciones reales y configuradas: sin link no hay pago, sin horarios no hay reserva, sin premio no hay gana.',
+      pasos: { '1_lugar': 'nombre, dónde (lat/lng), tipo, logo según tipo, radio; fija o viva/móvil (bus, trenet, limpieza, policía, running, andar, quedada) con icono, día, hora, duración y paradas (áreas fijas en el mapa).', '2_que_pasa_aqui': { informacion: ['info: texto, horario, logo', 'agenda: calendario día/hora y plazas', 'avisos: mensaje y caducidad o programado'], accion: ['check: puntos y radio', 'turno: tu número en la cola', 'reserva: horarios, plazas y QR/llave de acceso', 'pago: importe, concepto y link', 'gana: premio, puntos y canje', 'ruta: paradas en orden, cada una un check'], interaccion: ['opinar: caritas al entrar', 'muro: conversación del área', 'pregunta única: encuesta, votación y propuestas unificadas'] }, '3_dar_vida_y_qr': 'avisos/acciones por hora, acción principal, cliente y código QR pendiente ligado al área al aprobarla. Área viva: quien la mueve entra con QR + PIN de turno, caduca y no guarda historial.' },
+      herramientas_mcp: ['find_areas', 'find_events', 'find_routes', 'coverage', 'community_reports', 'approved_proposals', 'create_area', 'propose_area', 'propose_area_full', 'propose_route', 'proposal_status', 'agent_guide'],
+      flujo: '1) coverage/find_areas para no duplicar. 2) propose_area_full o propose_route con la configuración completa. 3) Guarda el id. 4) proposal_status para saber si Joan aprobó y ver resultados. 5) Al aprobarse, el cliente recibe su QR y el área vive en /planes.',
+      ideas_para_tus_clientes: ['Comercio: check con puntos + gana + pregunta de la semana.', 'Ayuntamiento: avisos, muro, votación y bus/trenet vivo con check en paradas.', 'Mercado/asociación: ruta de sellos entre puestos con premio.', 'Evento: agenda, reserva con QR, muro y reto entre amigos.', 'Asociación de comercio: pasaporte QR entre tiendas con sorteo al completar (plan=passport, lo crea el organizador).', 'Deporte/quedada: área viva running con seguidores y check al llegar.']
+    } });
+    if (req.method !== 'POST') return res.status(405).json({ ok: false });
+    if (db.limited(req, 20)) return res.status(429).json({ ok: false, estado: 'error', why: 'Vas muy rápido. Espera un minuto.' });
+    if (!sbU() || !sbK()) return res.status(200).json({ ok: false, estado: 'error', why: 'Propuestas no disponibles ahora.' });
+    let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
+    const agClean = (o, max) => { try { const s = JSON.stringify(o == null ? {} : o).replace(/[<>]/g, ' ').slice(0, max || 4000); const v = JSON.parse(s); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; } };
+    const agKeys = String(process.env.AGENT_API_KEYS || '').split(',').map(x => x.trim()).filter(Boolean), agKk = String(req.headers['x-api-key'] || '');
+    const agOrigin = agKk && agKeys.includes(agKk) ? 'agent' : 'user';
+    const agEmailOk = e => !e || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+    const agNotify = async (row, id, email) => { const key = process.env.RESEND_API_KEY, to = process.env.CONTACT_TO; if (!key || !to) return; const e2 = s0 => String(s0 || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), base = 'https://www.citizenvoice.es/api/public?plan=propdec&id=' + id; try { await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM || 'CitizenVoice <onboarding@resend.dev>', to: [to], reply_to: email || undefined, subject: 'Área por validar · ' + row.nombre + ' (' + row.origin + ')', html: `<p><b>${e2(row.nombre)}</b> · ${e2(row.lugar)} · origen ${row.origin}</p><p>${e2(row.texto)}</p><p>Funciones: ${e2(Object.keys(row.f || {}).filter(k => k !== 'cvmeta').join(', ') || 'sin interpretar')} · radio ${row.radio} m</p><p><a href="https://www.google.com/maps?q=${row.lat},${row.lng}">Ver en el mapa</a></p><p><a href="${base}&a=ok&sig=${propSig(id, 'ok')}">✅ Aprobar</a> &nbsp; <a href="${base}&a=no&sig=${propSig(id, 'no')}">❌ Rechazar</a></p>` }) }); } catch (e) { } };
+    if (q.plan === 'propstatus') {
+      const id = String(b.id || q.id || ''); if (!/^[0-9a-f-]{32,40}$/i.test(id)) return res.status(200).json({ ok: false, estado: 'error', why: 'Falta el id de la propuesta.' });
+      let x = await sb('GET', 'area_props?select=id,created_at,origin,status,nombre,lugar,city,lat,lng,radio,f,sch,decided_at,codigo,cliente,org_id&id=eq.' + id + '&limit=1'); if (!Array.isArray(x.j)) x = await sb('GET', 'area_props?select=id,created_at,origin,status,nombre,lugar,city,lat,lng,radio,f,sch,decided_at&id=eq.' + id + '&limit=1'); const r0 = Array.isArray(x.j) && x.j[0];
+      if (!r0) return res.status(200).json({ ok: false, estado: 'error', why: 'No encuentro esa propuesta.' });
+      let resultados = null;
+      if (r0.status === 'approved') { resultados = { checks_total: null, checks_hoy: null, muro_mensajes: null, nota: 'Muestra de hasta 1000 filas por tabla.' };
+        try { const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }); const [c, ch, w] = await Promise.all([sb('GET', 'area_checks?select=anon&area_id=eq.' + id + '&limit=1000'), sb('GET', 'area_checks?select=anon&area_id=eq.' + id + '&day=eq.' + day + '&limit=1000'), sb('GET', 'area_wall?select=id&hidden=eq.false&area_id=eq.' + id + '&limit=1000')]); if (Array.isArray(c.j)) resultados.checks_total = c.j.length; if (Array.isArray(ch.j)) resultados.checks_hoy = ch.j.length; if (Array.isArray(w.j)) resultados.muro_mensajes = w.j.length; } catch (e) { } }
+      const meta = (r0.f && r0.f.cvmeta) || null;
+      return res.status(200).json({ ok: true, id: r0.id, estado: r0.status, nombre: r0.nombre, lugar: r0.lugar, city: r0.city, lat: r0.lat, lng: r0.lng, radio: r0.radio, origen: r0.origin, creada: r0.created_at || null, decidida: r0.decided_at || null, funciones: Object.keys(r0.f || {}).filter(k => k !== 'cvmeta'), configuracion: meta, qr: meta && meta.paso3 ? meta.paso3.qr : null, codigo: r0.codigo || null, cliente: r0.cliente || null, org_id: r0.org_id || null, resultados, siguiente: r0.status === 'pending' ? 'Pendiente del OK de Joan; nada se publica solo.' : r0.status === 'approved' ? 'Aprobada y viva; el QR ya puede enseñarse.' : 'Rechazada; propón una versión mejorada si quieres.' });
+    }
+    if (q.plan === 'propose_route') {
+      const nombre = T(b.nombre, 120), email = T(b.email, 120), paradas = (Array.isArray(b.paradas) ? b.paradas : []).slice(0, 12).map(p => ({ nombre: T(p && p.nombre, 100), lugar: T(p && p.lugar, 140), lat: +p.lat, lng: +p.lng })).filter(p => p.nombre && isFinite(p.lat) && isFinite(p.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180);
+      if (!nombre || paradas.length < 2) return res.status(200).json({ ok: false, estado: 'error', why: 'Una ruta necesita nombre y al menos 2 paradas con lat/lng.' });
+      if (!agEmailOk(email)) return res.status(200).json({ ok: false, estado: 'error', why: 'Revisa el email.' });
+      const cliente = agClean(b.cliente, 600), fecha = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(String(b.fecha || '')) ? String(b.fecha) : '', premio = T(b.premio, 160);
+      const texto = (T(b.texto, 500) + ' Ruta/reto de ' + paradas.length + ' paradas: ' + paradas.map(p => p.nombre).join(' → ') + (fecha ? '. Inicio ' + fecha : '') + (premio ? '. Premio: ' + premio : '') + (cliente.nombre ? '. Cliente: ' + T(cliente.nombre, 100) : '') + (b.agente ? '. Agente: ' + T(b.agente, 80) : '')).slice(0, 1200);
+      const f = { ruta: { paradas: paradas.map(p => p.nombre).join('\n') }, check: { modo: 'Estoy aquí' }, cvmeta: { v: 1, kind: 'ruta', nombre, city: T(b.city, 80), fecha, premio, paradas, cliente, agente: T(b.agente, 80), paso3: { qr: { estado: 'pendiente' } } } };
+      if (premio) f.gana = { premio };
+      const row = { origin: agOrigin, status: 'pending', nombre, lugar: paradas[0].lugar || paradas[0].nombre, city: T(b.city, 80), lat: paradas[0].lat, lng: paradas[0].lng, radio: 80, texto, f, sch: null, email };
+      const x = await sb('POST', 'area_props', row, 'return=representation'); const r0 = Array.isArray(x.j) && x.j[0];
+      if (!r0) return res.status(200).json({ ok: false, estado: 'error', why: 'No hemos podido guardarla ahora. Inténtalo en un rato.' });
+      await agNotify(row, r0.id, email);
+      return res.status(200).json({ ok: true, id: r0.id, estado: 'pending', nombre, paradas: paradas.length, funciones: Object.keys(f).filter(k => k !== 'cvmeta'), siguiente: 'Pendiente del OK de Joan. Consulta proposal_status con este id.' });
+    }
+    // propose_area_full: área completa en 3 pasos
+    const p1 = (b.paso1 && typeof b.paso1 === 'object') ? b.paso1 : {}, p2 = (b.paso2 && typeof b.paso2 === 'object') ? b.paso2 : {}, p3 = (b.paso3 && typeof b.paso3 === 'object') ? b.paso3 : {};
+    const nombre = T(p1.nombre || b.nombre, 120), la = +(p1.lat != null ? p1.lat : b.lat), lo = +(p1.lng != null ? p1.lng : b.lng), email = T(b.email || (p3.cliente && p3.cliente.email), 120);
+    if (!nombre || !isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return res.status(200).json({ ok: false, estado: 'error', why: 'Paso 1 incompleto: faltan nombre o lat/lng del lugar.' });
+    if (!agEmailOk(email)) return res.status(200).json({ ok: false, estado: 'error', why: 'Revisa el email.' });
+    const modo = p1.modo === 'viva' ? 'viva' : 'fija', paradas = (Array.isArray(p1.paradas) ? p1.paradas : []).slice(0, 20).map(p => ({ nombre: T(p && p.nombre, 100), lat: +p.lat, lng: +p.lng })).filter(p => p.nombre && isFinite(p.lat) && isFinite(p.lng));
+    const grupos = { informacion: ['info', 'agenda', 'avisos'], accion: ['check', 'turno', 'reserva', 'pago', 'gana', 'ruta'], interaccion: ['opinar', 'muro', 'pregunta'] };
+    const f = {}, paso2 = {};
+    for (const g of Object.keys(grupos)) { paso2[g] = {}; const src = (p2[g] && typeof p2[g] === 'object') ? p2[g] : {}; for (const k of grupos[g]) { const v = src[k] != null ? src[k] : p2[k]; if (v == null || v === false) continue; const cfg = agClean(v === true ? {} : v, 1200); if (k === 'pago' && !/^https?:\/\/\S+$/i.test(String(cfg.link || ''))) continue; if (k === 'reserva' && !String(cfg.horarios || '').trim()) continue; if (k === 'gana' && !String(cfg.premio || '').trim()) continue; paso2[g][k] = cfg; f[k] = cfg; } }
+    if (Array.isArray(b.funciones)) b.funciones.filter(k => ['info', 'agenda', 'avisos', 'muro', 'pregunta', 'check', 'gana', 'reserva', 'ruta'].includes(k)).forEach(k => { if (!f[k]) f[k] = {}; });
+    if (!Object.keys(f).length) return res.status(200).json({ ok: false, estado: 'error', why: 'Paso 2 vacío: activa al menos una función real y configurada.' });
+    const AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let codigo = 'CV-'; for (let i = 0; i < 6; i++) codigo += AL[Math.floor(Math.random() * AL.length)];
+    const cliente = agClean(p3.cliente, 600);
+    const sch = (Array.isArray(p3.avisos_programados) ? p3.avisos_programados : []).slice(0, 12).map(x => ({ fn: T(x && x.fn, 12) || 'avisos', acc: T(x && x.acc, 60), txt: T(x && x.txt, 160), hora: /^\d\d:\d\d$/.test(x && x.hora) ? x.hora : '', hasta: /^\d{4}-\d\d-\d\d$/.test(x && x.hasta) ? x.hasta : '', avisa: T(x && x.avisa, 30) })).filter(x => x.txt || x.hora);
+    f.cvmeta = { v: 1, kind: 'area', paso1: { nombre, lugar: T(p1.lugar, 160), city: T(p1.city || b.city, 80), lat: la, lng: lo, radio: Math.min(300, Math.max(10, Math.round(+p1.radio) || 30)), tipo: T(p1.tipo, 40), logo: T(p1.logo, 300), modo, icono: T(p1.icono, 30), dia: T(p1.dia, 40), hora: /^\d\d:\d\d$/.test(String(p1.hora || '')) ? String(p1.hora) : '', duracion: T(p1.duracion, 40), paradas }, paso2, paso3: { accion_principal: T(p3.accion_principal, 80), cliente, qr: { codigo, estado: 'pendiente' } }, agente: T(b.agente, 80) };
+    const texto = (T(b.texto, 500) + ' Área ' + modo + (p1.tipo ? ' tipo ' + T(p1.tipo, 40) : '') + (modo === 'viva' && p1.icono ? ' (' + T(p1.icono, 30) + ')' : '') + ' con ' + Object.keys(f).filter(k => k !== 'cvmeta').join(', ') + (cliente.nombre ? '. Cliente: ' + T(cliente.nombre, 100) : '') + '. QR pendiente ' + codigo + (b.agente ? '. Agente: ' + T(b.agente, 80) : '')).slice(0, 1200);
+    const row = { origin: agOrigin, status: 'pending', nombre, lugar: T(p1.lugar, 160), city: T(p1.city || b.city, 80), lat: la, lng: lo, radio: f.cvmeta.paso1.radio, texto, f, sch: sch.length ? sch : null, email };
+    const x = await sb('POST', 'area_props', row, 'return=representation'); const r0 = Array.isArray(x.j) && x.j[0];
+    if (!r0) return res.status(200).json({ ok: false, estado: 'error', why: 'No hemos podido guardarla ahora. Inténtalo en un rato.' });
+    let qrReg = false; try { const qr = await sb('POST', 'qr_puntos', { codigo, area_id: r0.id, tipo: 'place', nombre, lugar: row.lugar, email, lat: la, lng: lo }, 'return=minimal'); qrReg = !!qr.ok; } catch (e) { }
+    await agNotify(row, r0.id, email);
+    return res.status(200).json({ ok: true, id: r0.id, estado: 'pending', nombre, modo, funciones: Object.keys(f).filter(k => k !== 'cvmeta'), qr_codigo: codigo, qr_estado: 'pendiente', qr_registrado: qrReg, siguiente: 'Pendiente del OK de Joan; nada se publica solo. Consulta proposal_status con este id.' });
+  }
   if (q.plan === 'propose') {
     res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'content-type,x-api-key');
     if (req.method === 'OPTIONS') return res.status(204).end();
@@ -1004,6 +1305,10 @@ const htmlText = h => h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/styl
 // ---- Extracción SIN IA: clasificación por palabras clave, fechas en español y lectura del HTML ----
 const CATK = [['musica', /concierto|candlelight|tributo|\bjazz\b|flamenco|orquesta|sinf[oó]nic|\brock\b|\bpop\b|festival de m[uú]sica|\bdj\b|en directo|live music|m[uú]sica en vivo/i], ['expo', /exposici[oó]n|museo|inmersiv|galer[ií]a|muestra de|instalaci[oó]n/i], ['cuentos', /cuentacuentos|cuenta cuentos|cuentos|narraci[oó]n|lectura/i], ['teatro', /teatro|comedia|mon[oó]logo|ballet|[oó]pera|\bmusical\b|stand ?up|t[ií]teres|marionet|circo|magia|espect[aá]culo|clown|payas/i], ['taller', /taller|manualid|obrador|workshop|ludoteca|creativ|robot|scratch|cer[aá]mica|pintura/i], ['cine', /\bcine\b|pel[ií]cula|proyecci[oó]n/i], ['musica', /m[uú]sica|concierto|\bcoro\b|baile|danza|canci[oó]n/i], ['aire', /excursi[oó]n|senderis|naturaleza|granja|huerto|playa|bici|\bruta\b|paseo|campo|geocaching|gincana/i], ['deporte', /deport|torneo|nataci[oó]n|f[uú]tbol|baloncesto|gimnasia|\byoga\b|carrera|patinaje|ping/i], ['fiesta', /fiesta|feria|mercad|navidad|bel[eé]n|reyes|carnaval|halloween|fallas|verbena|cabalgata|castillo hinchable/i]];
 const classify = t => { for (const [k, re] of CATK) if (re.test(t)) return k; return 'otros'; };
+// Solo planes: fuera noticias, publicidad y trámites aunque traigan fecha (p. ej. «saca a subasta 125 viviendas»).
+// Ojo: la subasta de pescado de la lonja sí es un plan y no se toca.
+const NO_PLAN = /saca a subasta|subasta de (viviendas?|inmuebles?|solares?|terrenos?|locales?)|\bviviendas?\b|inmobiliari|se vende|se alquila|alquileres? asequibles?|ayuda al alquiler|licitaci[oó]n|adjudicaci[oó]n|contrataci[oó]n p[uú]blica|pliego de condiciones|subvenciones|solicitud de ayudas|ayudas? (para|a|al) |plazo de solicitud|requisitos y c[oó]mo inscribirse|tr[aá]mites?|padr[oó]n|empadronamiento|impuestos?|tasas municipales|presupuestos? municipales|pleno municipal|oposiciones|bolsa de empleo|ofertas? de empleo|nota de prensa|comunicado oficial|patrocinado|publicidad|elecciones|campa[nñ]a electoral|fallece|detenid[oa]s?|accidente de tr[aá]fico/i;
+const esPlan = e => !NO_PLAN.test(String((e && e.titulo) || '') + ' ' + String((e && e.desc) || ''));
 const FAM = /oceanogr|hemisf|bioparc|granja|cabalgata|ni[ñn]o|ni[ñn]a|infantil|familia|peque|beb[eé]|juvenil|ludoteca|cuentacuentos|t[ií]teres|escolar|junior|dinos|castillo/i;
 const MES = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12 };
 function parseEs(text, ref) { // «sábado 6 de diciembre · 11:30», «06/12/2026», «6 dic»
@@ -1161,7 +1466,7 @@ async function agenda(req, res, q, T) {
   const upcoming = ev => (Array.isArray(ev) ? ev : []).filter(e => e && isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 38 * 864e5);
   let row = null;
   if (sbU() && sbK()) { const r = await sb('GET', 'kids_agenda?select=data,updated_at,fail_at,why&cell=eq.' + encodeURIComponent(cell) + '&limit=1'); row = Array.isArray(r.j) && r.j[0] || null; }
-  const stale = row ? upcoming(row.data).map(e => approx(cleanT(e), cc[0], cc[1])).filter(e => e.titulo.length >= 6) : [];
+  const stale = row ? upcoming(row.data).map(e => approx(cleanT(e), cc[0], cc[1])).filter(e => e.titulo.length >= 6).filter(esPlan) : [];
   const age = row ? Date.now() - Date.parse(row.updated_at) : Infinity;
   if (row && !q.force && ((age < 8 * 36e5 && stale.length) || (row.fail_at && Date.now() - Date.parse(row.fail_at) < 30 * 6e4))) {
     res.setHeader('Cache-Control', 's-maxage=900, stale-while-revalidate=3600');
@@ -1212,7 +1517,7 @@ async function agenda(req, res, q, T) {
   ev = ev.concat(await openData(cc[0], cc[1]));
   ev = await geoVenues(ev, cc);
   const done = new Set();
-  ev = ev.filter(e => isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 36 * 864e5 && pubUrl(String(e.url || '')))  .map(cleanT)
+  ev = ev.filter(e => isFinite(e.ts) && (e.fin || e.ts) > Date.now() - 36e5 && e.ts < Date.now() + 36 * 864e5 && pubUrl(String(e.url || '')))  .map(cleanT).filter(esPlan)
   .filter(e => { const t = e.titulo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(entradas?|tickets?|comprar|oficial)\b/g, '').replace(/\W+/g, ''); let h = ''; try { h = new URL(e.url).hostname.replace(/^www\./, '').replace(/\W+/g, ''); } catch (x) { } return t.length >= 6 && !(h && h.includes(t)); }).filter(e => { const k = e.titulo.toLowerCase().replace(/\W+/g, '').slice(0, 30) ; if (done.has(k)) return false; done.add(k); return true; })
     .sort((a, b) => a.ts - b.ts).map(e => ({ titulo: e.titulo, fecha: '', ts: e.ts, fin: isFinite(e.fin) ? e.fin : null, lugar: e.lugar || '', la: e.la != null ? e.la : null, lo: e.lo != null ? e.lo : null, url: e.url, ver: true, src: e.src || 'web', fam: e.fam !== false, cat: e.cat || classify(e.titulo), desc: String(e.desc || '').slice(0, 200), ia: e.ia ? 1 : 0, gratis: e.gratis == null ? null : e.gratis, ...((isFinite(e.fin) && e.fin - e.ts > 45 * 864e5) ? { perm: true } : {}) }));
   { const nm = ev.filter(e => !e.perm).slice(0, 175), pm = ev.filter(e => e.perm).slice(0, 25); ev = nm.concat(pm); }
