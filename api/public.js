@@ -111,6 +111,81 @@ async function sb(method, path, body, prefer) {
   let j = null; try { j = await r.json(); } catch (e) { /* sin cuerpo */ }
   return { ok: r.ok, j };
 }
+// ---- Push web real (VAPID, RFC 8291/8292) sin dependencias: solo crypto de Node ----
+// Claves SOLO por variables de entorno en Vercel: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY,
+// VAPID_SUBJECT (mailto:...). Sin ellas, plan=push responde configured:false y nada se rompe.
+const crypto = require('crypto');
+const b64u = b => Buffer.from(b).toString('base64url');
+const b64uDec = s => Buffer.from(String(s || '').replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+const vapidPub = () => String(process.env.VAPID_PUBLIC_KEY || '').trim();
+const vapidOk = () => /^[A-Za-z0-9_-]{80,100}$/.test(vapidPub()) && /^[A-Za-z0-9_-]{40,60}$/.test(String(process.env.VAPID_PRIVATE_KEY || '').trim());
+function hkdf(salt, ikm, info, len) {
+  const prk = crypto.createHmac('sha256', salt).update(ikm).digest();
+  let out = Buffer.alloc(0), t = Buffer.alloc(0);
+  for (let i = 1; out.length < len; i++) { t = crypto.createHmac('sha256', prk).update(Buffer.concat([t, info, Buffer.from([i])])).digest(); out = Buffer.concat([out, t]); }
+  return out.subarray(0, len);
+}
+function vapidJwt(endpoint) {
+  const pub = b64uDec(vapidPub());
+  const jwk = { kty: 'EC', crv: 'P-256', x: b64u(pub.subarray(1, 33)), y: b64u(pub.subarray(33, 65)), d: String(process.env.VAPID_PRIVATE_KEY).trim() };
+  const head = b64u(JSON.stringify({ typ: 'JWT', alg: 'ES256' }));
+  const body = b64u(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: String(process.env.VAPID_SUBJECT || 'mailto:hola@citizenvoice.es') }));
+  const sig = crypto.sign('sha256', Buffer.from(head + '.' + body), { key: crypto.createPrivateKey({ key: jwk, format: 'jwk' }), dsaEncoding: 'ieee-p1363' });
+  return head + '.' + body + '.' + b64u(sig);
+}
+function pushEncrypt(sub, payload) { // aes128gcm: salt + rs + idlen + clave efímera + cifrado
+  const uaPub = b64uDec(sub.p256dh), auth = b64uDec(sub.auth);
+  const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys();
+  const asPub = ecdh.getPublicKey(), secret = ecdh.computeSecret(uaPub);
+  const ikm = hkdf(auth, secret, Buffer.concat([Buffer.from('WebPush: info\0'), uaPub, asPub]), 32);
+  const salt = crypto.randomBytes(16);
+  const cek = hkdf(salt, ikm, Buffer.from('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = hkdf(salt, ikm, Buffer.from('Content-Encoding: nonce\0'), 12);
+  const cipher = crypto.createCipheriv('aes-128-gcm', cek, nonce);
+  const data = Buffer.concat([cipher.update(Buffer.concat([Buffer.from(payload), Buffer.from([2])])), cipher.final(), cipher.getAuthTag()]);
+  const rs = Buffer.alloc(4); rs.writeUInt32BE(4096);
+  return Buffer.concat([salt, rs, Buffer.from([asPub.length]), asPub, data]);
+}
+async function pushSendOne(sub, msg) {
+  const r = await fetch(sub.endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/octet-stream', 'Content-Encoding': 'aes128gcm',
+      TTL: String(msg.ttl || 3600), Urgency: msg.urgency || 'normal',
+      Authorization: 'vapid t=' + vapidJwt(sub.endpoint) + ', k=' + vapidPub()
+    },
+    body: pushEncrypt(sub, JSON.stringify({ title: msg.title, body: msg.body || '', url: msg.url || '/planes', tag: msg.tag || 'citizenvoice' })),
+    signal: AbortSignal.timeout(8000)
+  });
+  if (r.status === 404 || r.status === 410) { try { await sb('DELETE', 'push_subscriptions?endpoint=eq.' + encodeURIComponent(sub.endpoint), null, 'return=minimal'); } catch (e) { } return 'gone'; }
+  return r.ok ? 'ok' : 'err' + r.status;
+}
+// Avisa a quien pidió ese tema (kind+id) o a un dispositivo. dedupe: clave única por aviso.
+// Nunca lanza: un push caído no debe tumbar check, sello ni conductor.
+async function pushNotify(o) {
+  try {
+    if (!vapidOk() || !sbU() || !sbK()) return { sent: 0, why: 'sin VAPID o sin BD' };
+    const x = await sb('GET', 'push_subscriptions?select=endpoint,p256dh,auth,device_id,topics&limit=1000');
+    if (!x.ok) return { sent: 0, why: 'falta SQL push_subscriptions' };
+    let sent = 0;
+    for (const sub of (Array.isArray(x.j) ? x.j : [])) {
+      const topics = Array.isArray(sub.topics) ? sub.topics : [];
+      const topic = o.kind ? topics.find(t => t && t.kind === o.kind && String(t.id) === String(o.id)) : null;
+      if (o.kind && !topic) continue;
+      if (o.device_id && sub.device_id !== o.device_id) continue;
+      if (o.endpoint && sub.endpoint !== o.endpoint) continue;
+      if (o.filter && !o.filter(sub, topic)) continue;
+      if (o.dedupe) {
+        const key = (typeof o.dedupe === 'function' ? o.dedupe(sub, topic) : o.dedupe) + '|' + crypto.createHash('sha256').update(sub.endpoint).digest('hex').slice(0, 16);
+        const ins = await sb('POST', 'push_log?on_conflict=dedupe_key', { dedupe_key: key }, 'resolution=ignore-duplicates,return=representation');
+        if (!ins.ok || !(Array.isArray(ins.j) && ins.j.length)) continue; // ya avisado (o falta SQL): no repetir
+      }
+      const msg = typeof o.msg === 'function' ? o.msg(sub, topic) : o;
+      if ((await pushSendOne(sub, msg).catch(() => 'err')) === 'ok') sent++;
+    }
+    return { sent };
+  } catch (e) { return { sent: 0, why: String(e && e.message || e).slice(0, 80) }; }
+}
 // ---- Horarios OSM (opening_hours) y OpenRouter ----
 function openNow(oh, now) {
   try {
@@ -193,6 +268,74 @@ async function plan(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const q = req.query, T = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
 
+  if (q.plan === 'push') { // Push web: clave pública, suscribir «Avísame», prueba y envío (admin/token)
+    let b = {}; if (req.method === 'POST') { b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {}; }
+    const act = String(b.a || q.a || 'key');
+    if (act === 'key') return res.status(200).json({ ok: true, configured: vapidOk(), publicKey: vapidOk() ? vapidPub() : null, why: vapidOk() ? '' : 'Faltan VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY en Vercel.' });
+    if (db.limited(req, 30)) return res.status(429).json({ ok: false, why: 'Vas muy rápido.' });
+    const topicOk = t => t && ['area', 'reto', 'plan', 'passport'].includes(t.kind) && String(t.id || '').length >= 1 && String(t.id).length <= 120;
+    const topicClean = t => ({ kind: t.kind, id: String(t.id).slice(0, 120), label: T(t.label, 120), url: /^\/[^\s]*$/.test(String(t.url || '')) ? String(t.url).slice(0, 300) : '/planes', meta: (t.meta && typeof t.meta === 'object' && !Array.isArray(t.meta)) ? t.meta : {}, at: new Date().toISOString() });
+    if (act === 'subscribe' || act === 'unsubscribe') {
+      const sub = b.subscription || {}, endpoint = String(sub.endpoint || ''), keys = sub.keys || {};
+      let host = ''; try { host = new URL(endpoint).hostname; } catch (e) { }
+      if (!/^https:\/\//.test(endpoint) || endpoint.length > 1000 || !host.includes('.')) return res.status(400).json({ ok: false, why: 'Suscripción no válida.' });
+      if (act === 'subscribe' && (!/^[A-Za-z0-9_-]{80,100}$/.test(String(keys.p256dh || '')) || !/^[A-Za-z0-9_-]{20,40}$/.test(String(keys.auth || ''))))
+        return res.status(400).json({ ok: false, why: 'Suscripción sin claves.' });
+      if (!sbU() || !sbK()) return res.status(503).json({ ok: false, why: 'Sin base de datos.' });
+      const cur = await sb('GET', 'push_subscriptions?select=endpoint,topics,device_id&endpoint=eq.' + encodeURIComponent(endpoint) + '&limit=1');
+      if (!cur.ok) return res.status(503).json({ ok: false, why: 'Falta ejecutar actualizacion-facil.sql (push_subscriptions).' });
+      const row = Array.isArray(cur.j) && cur.j[0];
+      let topics = row && Array.isArray(row.topics) ? row.topics : [];
+      const nuevos = (Array.isArray(b.topics) ? b.topics : []).filter(topicOk).map(topicClean);
+      if (act === 'subscribe') { for (const t of nuevos) { topics = topics.filter(z => !(z.kind === t.kind && String(z.id) === t.id)); topics.push(t); } topics = topics.slice(-30); }
+      else if (nuevos.length) topics = topics.filter(z => !nuevos.some(t => z.kind === t.kind && String(z.id) === t.id));
+      else topics = [];
+      if (act === 'unsubscribe' && !topics.length) { const y = await sb('DELETE', 'push_subscriptions?endpoint=eq.' + encodeURIComponent(endpoint), null, 'return=minimal'); return res.status(200).json({ ok: !!y.ok, topics: 0 }); }
+      const device = /^[a-z0-9-]{8,64}$/i.test(String(b.device_id || '')) ? String(b.device_id) : (row && row.device_id) || null;
+      const y = await sb('POST', 'push_subscriptions?on_conflict=endpoint',
+        { endpoint, p256dh: String(keys.p256dh || ''), auth: String(keys.auth || ''), device_id: device, topics, fail_count: 0, updated_at: new Date().toISOString() },
+        'resolution=merge-duplicates,return=minimal');
+      return res.status(y.ok ? 200 : 503).json({ ok: !!y.ok, topics: topics.length, configured: vapidOk(), why: y.ok ? '' : 'Falta ejecutar actualizacion-facil.sql (push_subscriptions).' });
+    }
+    if (act === 'test') { // prueba a tu propia suscripción: demuestra el push con la app cerrada
+      const endpoint = String((b.subscription && b.subscription.endpoint) || b.endpoint || '');
+      if (!endpoint) return res.status(400).json({ ok: false, why: 'Falta tu suscripción.' });
+      const r = await pushNotify({ endpoint, title: 'Avisos activados', body: 'Así te avisaremos: bus que llega, sello que falta o reto que empieza.', url: '/planes', tag: 'cv-test' });
+      return res.status(200).json({ ok: r.sent > 0, ...r, why: r.sent ? '' : (r.why || 'No se ha podido enviar. ¿Están las claves VAPID en Vercel?') });
+    }
+    if (act === 'send' || act === 'due') { // solo administrador o token de cron: nadie puede spamear avisos
+      const tok = String(process.env.PUSH_SEND_TOKEN || process.env.CRON_SECRET || '');
+      const given = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+      let adm = false; try { const a = await require('./_org').auth(req); adm = !!(a && a.org && a.org.all_data); } catch (e) { }
+      const tokOk = tok.length >= 16 && given.length === tok.length && timingSafeEqual(Buffer.from(given), Buffer.from(tok));
+      if (!adm && !tokOk) return res.status(401).json({ ok: false, why: 'Solo administrador o token.' });
+      if (act === 'send') {
+        const kind = ['area', 'reto', 'plan', 'passport'].includes(b.kind) ? b.kind : null;
+        if (!kind || !b.id || !T(b.title, 80)) return res.status(400).json({ ok: false, why: 'Falta kind, id o title.' });
+        const r = await pushNotify({ kind, id: String(b.id), title: T(b.title, 80), body: T(b.body, 180), url: /^\/[^\s]*$/.test(String(b.url || '')) ? b.url : '/planes', tag: 'cv-' + kind + '-' + String(b.id).slice(0, 40), dedupe: b.dedupe ? 'send:' + T(b.dedupe, 80) : null });
+        return res.status(200).json({ ok: true, ...r });
+      }
+      // due (cron cada minuto): retos/planes que empiezan ahora, a quien pidió aviso
+      let sent = 0;
+      const x = await sb('GET', 'push_subscriptions?select=endpoint,p256dh,auth,device_id,topics&limit=1000');
+      if (!x.ok) return res.status(503).json({ ok: false, why: 'Falta SQL push_subscriptions.' });
+      const now = Date.now();
+      for (const sub of (Array.isArray(x.j) ? x.j : [])) {
+        for (const t of (Array.isArray(sub.topics) ? sub.topics : [])) {
+          if (!['reto', 'plan'].includes(t.kind)) continue;
+          const ts = Date.parse(t.meta && t.meta.starts_at || '');
+          if (!isFinite(ts) || ts > now + 60e3 || ts < now - 10 * 60e3) continue;
+          const r = await pushNotify({ endpoint: sub.endpoint, dedupe: 'start:' + t.kind + ':' + t.id + ':' + ts,
+            title: t.kind === 'reto' ? 'Tu reto empieza ahora' : 'Tu plan empieza ahora',
+            body: t.label || '', url: t.url || '/planes', tag: 'cv-start-' + t.id, urgency: 'high' });
+          sent += r.sent || 0;
+        }
+      }
+      return res.status(200).json({ ok: true, sent });
+    }
+    return res.status(400).json({ ok: false, why: 'Acción no conocida: key|subscribe|unsubscribe|test|send|due' });
+  }
+
   if (q.plan === 'areaact' || q.plan === 'arealive') { // Activación ligada (cliente+código+QR→área) + área viva: conductor con enlace/QR CV-XXXXXX + PIN de 3 números, caduca a las 4 h, sin historial
     let b = {}; if (req.method === 'POST') { b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {}; }
     const uuid = x => /^[0-9a-f-]{32,40}$/i.test(String(x || ''));
@@ -239,10 +382,22 @@ async function plan(req, res) {
       }
       if (r.pin_fallos) { try { await sb('PATCH', 'qr_puntos?codigo=eq.' + codigo, { pin_fallos: 0, pin_bloqueado_hasta: null }, 'return=minimal'); } catch (e) { } }
       if (parar) { const y = await sb('DELETE', 'area_live?area_id=eq.' + r.area_id, null, 'return=minimal'); return res.status(y.ok ? 200 : 503).json({ ok: !!y.ok, area_id: r.area_id, viva: false }); }
+      const prev = await sb('GET', 'area_live?select=expires_at&area_id=eq.' + r.area_id + '&limit=1');
+      const yaViva = !!(Array.isArray(prev.j) && prev.j[0] && Date.parse(prev.j[0].expires_at) > Date.now());
       const exp = new Date(Date.now() + 4 * 36e5).toISOString(); // cada envío renueva: caduca 4 h después del último
       const icono = ICONOS.includes(String(b.icono || '')) ? String(b.icono) : null;
       let y = await sb('POST', 'area_live?on_conflict=area_id', { area_id: r.area_id, lat: la, lng: lo, icono, updated_at: new Date().toISOString(), expires_at: exp }, 'resolution=merge-duplicates,return=minimal');
       if (!y.ok) y = await sb('POST', 'area_live?on_conflict=area_id', { area_id: r.area_id, lat: la, lng: lo, updated_at: new Date().toISOString(), expires_at: exp }, 'resolution=merge-duplicates,return=minimal');
+      if (y.ok) { // push a quien pidió «Avísame»: arranque y llegada a su parada (sin repetir)
+        const v = await vistaViva(r.area_id).catch(() => ({}));
+        const nombre = v.nombre || 'Tu área viva';
+        if (!yaViva) await pushNotify({ kind: 'area', id: r.area_id, dedupe: 'viva-start:' + r.area_id + ':' + Math.floor(Date.now() / 72e5),
+          title: nombre + ' ya está en marcha', body: 'Síguelo en directo y mira cuánto falta para tu parada.', url: '/planes?t=vivas&seguir=' + r.area_id, tag: 'cv-viva-' + r.area_id, urgency: 'high' });
+        await pushNotify({ kind: 'area', id: r.area_id,
+          filter: (sub, t) => { const p = t && t.meta && t.meta.parada; return !!(p && isFinite(+p.lat) && isFinite(+p.lng) && kmd(la, lo, +p.lat, +p.lng) <= 0.7); },
+          dedupe: (sub, t) => 'viva-llega:' + r.area_id + ':' + Math.floor(Date.now() / 72e5),
+          msg: (sub, t) => ({ title: nombre + ' llega a tu parada', body: ((t.meta.parada.nombre || 'Tu parada') + ': sal ya, está a menos de 700 m.'), url: '/planes?t=vivas&seguir=' + r.area_id, tag: 'cv-viva-' + r.area_id, urgency: 'high', ttl: 900 }) });
+      }
       return res.status(y.ok ? 200 : 503).json({ ok: !!y.ok, area_id: r.area_id, viva: !!y.ok, expires_at: exp, seguir: 'https://www.citizenvoice.es/planes?viva=' + r.area_id, why: y.ok ? '' : 'Falta ejecutar actualizacion-facil.sql (area_live).' });
     }
     // areaact: solo administrador. Sin a = activar propuesta (aprueba + cliente + código + QR→área + PIN conductor de 3 números)
@@ -353,6 +508,11 @@ async function plan(req, res) {
             else if (y.ok) prog = await progreso(c, device); // otro sello simultáneo ya lo completó
           }
         }
+        if (nuevo && (prog.completado || c.stamps_needed - prog.sellos === 1)) // push solo en el momento que importa
+          await pushNotify({ device_id: device, dedupe: 'passport:' + c.id + ':' + prog.sellos,
+            title: prog.completado ? '¡Pasaporte completo!' : 'Te falta un sello',
+            body: prog.completado ? ('Ya estás en el sorteo de ' + c.name + '.') : ('Un sello más y completas ' + c.name + '.'),
+            url: '/planes?t=ruta', tag: 'cv-passport-' + c.id, urgency: 'high' });
         return res.status(200).json({ ok: true, nuevo, comercio: qr.nombre || '', campaign: campPub(c), ...prog, why: nuevo ? (prog.completado ? '¡Pasaporte completo! Ya estás en el sorteo.' : 'Sello conseguido.') : 'Ya tienes el sello de este comercio.' });
       }
       // organizador / administrador
@@ -773,10 +933,15 @@ async function plan(req, res) {
     if (req.method === 'POST') {
       let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
       const id = String(b.id || '');
-      if (b.kind === 'lead' && /^[0-9a-f-]{36}$/.test(id)) { const x = await sb('PATCH', 'leads?id=eq.' + id, { status: b.a === 'done' ? 'hecho' : 'nuevo' }, 'return=minimal'); return res.status(200).json({ ok: !!x.ok }) }
+      if (b.kind === 'lead' && /^[0-9a-f-]{36}$/.test(id)) { if (b.a === 'del') { const x = await sb('DELETE', 'leads?id=eq.' + id, null, 'return=minimal'); return res.status(200).json({ ok: !!x.ok }) } const x = await sb('PATCH', 'leads?id=eq.' + id, { status: b.a === 'done' ? 'hecho' : 'nuevo' }, 'return=minimal'); return res.status(200).json({ ok: !!x.ok }) }
       if (b.kind === 'qr' && /^CV-[A-Z0-9]{6}$/.test(id)) {
+        if (b.a === 'del') { const x = await sb('DELETE', 'qr_puntos?codigo=eq.' + id, null, 'return=minimal'); return res.status(200).json({ ok: !!x.ok }) }
         if (b.a === 'ok') { const pin = String(1000 + Math.floor(Math.random() * 9000)); const x = await sb('PATCH', 'qr_puntos?codigo=eq.' + id, { estado: 'activo', pin, activado_at: new Date().toISOString() }, 'return=minimal'); return res.status(200).json({ ok: !!x.ok, pin }) }
         const x = await sb('PATCH', 'qr_puntos?codigo=eq.' + id, { estado: 'rechazado' }, 'return=minimal'); return res.status(200).json({ ok: !!x.ok })
+      }
+      if (b.kind === 'prop' && /^[0-9a-f-]{32,40}$/i.test(id) && (b.a === 'del' || b.a === 'no')) { // bandeja del panel: borrar/rechazar sin salir a otra URL (aprobar va por areaact, que liga QR+cliente)
+        const x = b.a === 'del' ? await sb('DELETE', 'area_props?id=eq.' + id, null, 'return=minimal') : await sb('PATCH', 'area_props?id=eq.' + id, { status: 'rejected', decided_at: new Date().toISOString() }, 'return=minimal');
+        return res.status(200).json({ ok: !!x.ok });
       }
       return res.status(400).json({ ok: false });
     }
