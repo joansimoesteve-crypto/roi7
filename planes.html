@@ -2470,6 +2470,55 @@ body:has(.roi-bubble.ask) #btnList,body:has(.roi-bubble.ask) #btnMap,body:has(.r
 @media(max-width:979px){.sheet-head{padding-right:16px!important}}
 @media(max-width:360px){.map-top{grid-template-columns:minmax(0,1fr) 44px!important;column-gap:6px!important}#tgTog{width:44px!important;height:44px!important}}
 </style>
+
+<style id="fino-piloto-29dic-noche">
+/* Piloto enero: negro protagonista, verde solo acento fino */
+.cv-cartel{position:relative;overflow:hidden;background:linear-gradient(155deg,#111512 0%,#171C18 62%,#123524 130%)!important;color:#fff;box-shadow:0 18px 42px rgba(17,21,18,.30);animation:cvCaida .55s cubic-bezier(.2,1.25,.35,1) both}
+.cv-cartel::before{content:'';position:absolute;inset:-40% 0 auto;height:70%;pointer-events:none;opacity:.9;background-image:radial-gradient(circle,#3DDC84 0 2.5px,transparent 3px),radial-gradient(circle,#F5D67B 0 2px,transparent 2.5px),radial-gradient(circle,#fff 0 1.8px,transparent 2.3px),radial-gradient(circle,#7FD8A8 0 2.2px,transparent 2.7px);background-size:74px 58px,96px 72px,58px 46px,120px 84px;background-position:8px 0,42px 14px,24px 30px,66px 4px;animation:cvConfeti 1.15s ease-out both}
+.cv-cartel::after{content:'';position:absolute;left:14px;right:14px;top:0;height:3px;border-radius:0 0 99px 99px;background:#2E9E63}
+@keyframes cvCaida{from{opacity:0;transform:translateY(-46px) scale(.97)}60%{opacity:1;transform:translateY(4px) scale(1.005)}to{opacity:1;transform:none}}
+@keyframes cvConfeti{from{transform:translateY(-46px);opacity:0}25%{opacity:1}to{transform:translateY(120px);opacity:0}}
+.cv-cartel h3{color:#fff!important}.cv-cartel p{color:#D8DDD8!important}.cv-cartel .cv-dyn-k{color:#8FE3B2!important}
+.cv-cartel .cv-check-state{background:rgba(255,255,255,.10)!important;color:#fff!important;border:1px solid rgba(255,255,255,.22)!important}
+.cv-cartel .cv-dyn-btns button{background:#fff!important;color:#111512!important;border-color:#fff!important}
+.cv-cartel .cv-dyn-btns button.green,.cv-cartel .cv-dyn-btns button.primary{background:#1F7A4D!important;border-color:#1F7A4D!important;color:#fff!important}
+.cv-cartel .cv-dyn-skip{color:#B9C0B9!important}
+.cv-dyn{border:1px solid rgba(17,21,18,.12)!important;background:#fff!important;box-shadow:0 6px 20px rgba(17,21,18,.06)}
+.cv-dyn-k{color:#111512!important}.cv-dyn-k::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#2E9E63;margin-right:6px;vertical-align:1px}
+.cv-dyn-dots i{background:#E7E4DA!important}.cv-dyn-dots i.on{background:#111512!important}.cv-dyn-dots i.done{background:#2E9E63!important}
+.cv-verbs i{background:#F1EFE7!important;color:#5C635E!important}.cv-verbs i.on{background:#111512!important;color:#fff!important}.cv-verbs i.done{background:#EAF4EE!important;color:#17452E!important}
+.cv-dyn-btns button.green{background:#111512!important;border-color:#111512!important;color:#fff!important}
+.cv-check-state{background:#F1EFE7!important;color:#111512!important;border-left:3px solid #2E9E63}
+/* Opinar al tocar el mapa: negro + verde acento, sin verde protagonista */
+.vk button.on,.vk button.sel{background:#111512!important;color:#fff!important;border-color:#111512!important}
+.faces-grid button{background:#fff!important;border:1.5px solid rgba(17,21,18,.14)!important;border-radius:16px!important}
+.faces-grid button.sel{border-color:#111512!important;background:#F7F5F0!important;box-shadow:inset 0 -3px 0 #2E9E63,0 6px 16px rgba(17,21,18,.12)!important;transform:translateY(-2px)}
+.v-send,.btn-u.primary{background:#111512!important;border-color:#111512!important;color:#fff!important}
+.btn-u.saved{background:#111512!important;border-color:#111512!important;color:#fff!important}
+/* Reserva fina: día → hora → datos, pastillas iguales */
+.cv-res-lbl{font-size:11px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#5C635E;margin:10px 0 6px}
+.cv-res-lbl b{color:#111512}.cv-res-lbl i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#111512;color:#fff;font-style:normal;font-size:11px;margin-right:6px;vertical-align:-4px}
+[data-resdia],[data-reshora]{height:auto!important;min-height:46px!important;border-radius:14px!important;background:#fff!important;border:1.5px solid rgba(17,21,18,.16)!important;color:#111512!important;font-weight:850!important;line-height:1.15!important;padding:7px 4px!important}
+[data-resdia] small,[data-reshora] small{display:block;font-size:10.5px;font-weight:750;color:#5C635E;margin-top:2px}
+[data-resdia].saved,[data-reshora].saved{background:#111512!important;border-color:#111512!important;color:#fff!important;box-shadow:inset 0 -3px 0 #2E9E63}
+[data-resdia].saved small,[data-reshora].saved small{color:#BDE8CB!important}
+[data-resdia][disabled],[data-reshora][disabled]{opacity:.38!important;background:#F4F2EC!important}
+#cvResNombre,#cvResEmail{height:48px!important;border:1.5px solid rgba(17,21,18,.18)!important;border-radius:14px!important;background:#fff!important}
+#cvResNombre:focus,#cvResEmail:focus{outline:2px solid #111512!important;border-color:#111512!important}
+#cvReserva{height:52px!important;border-radius:15px!important;background:#111512!important;border-color:#111512!important;color:#fff!important;font-size:15px!important;box-shadow:inset 0 -3px 0 #2E9E63}
+.cv-res-ok{border:1.5px solid rgba(17,21,18,.14)!important;background:#FDFCF9!important;border-radius:18px!important;padding:14px!important}
+.cv-res-ok [data-resqr]{display:grid;place-items:center;background:#fff;border:1px solid rgba(17,21,18,.10);border-radius:14px;padding:10px;width:max-content;margin:10px auto!important}
+/* PC: fichas no alargadas */
+@media(min-width:980px){
+ .modal-card{width:min(560px,92vw)!important;max-width:560px!important;max-height:min(88dvh,820px)!important;margin:auto!important;border-radius:26px!important}
+ .cv-area-sheet .modal-card{width:min(580px,92vw)!important;max-width:580px!important}
+ .cv-rail .cv-dyn{flex:0 0 380px!important;max-width:380px!important;min-height:0!important}
+ .cv-cartel h3{font-size:36px!important}
+ .card-item.pc{max-width:100%!important}
+ .sheet .card-item,.sheet .viva-card,.sheet .mi-reto{max-width:430px}
+}
+@media(prefers-reduced-motion:reduce){.cv-cartel,.cv-cartel::before{animation:none!important}}
+</style>
 </head>
 <body>
 <noscript><main style="padding:24px;font-family:Inter,sans-serif"><h1>Planes y áreas cerca de ti — CitizenVoice</h1><p>Sitios, planes de las agendas municipales, áreas activas y retos. Para agentes: <a href="/llms.txt">/llms.txt</a>, <a href="/openapi.json">/openapi.json</a>, <a href="/mcp">/mcp</a>.</p></main></noscript>
@@ -3530,12 +3579,12 @@ function openArea(a){const aid=String(a.id).replace(/^ap:(pl-)?/,''),real=a.src!
     if(fx&&sig!==m._fxSig){m._fxSig=sig;const keepN=(fx.querySelector('#cvResNombre')||{}).value||'',keepE=(fx.querySelector('#cvResEmail')||{}).value||'';
     if(F.reserva&&j.reserva&&j.reserva.corta){const R=j.reserva,selF=(R.dias.some(d=>d.fecha===m._resFecha)?m._resFecha:(R.dias.find(d=>!d.bloqueado&&d.horas.some(x=>!x.lleno&&!x.pasada))||R.dias[0]||{}).fecha),dia=R.dias.find(d=>d.fecha===selF)||R.dias[0];m._resFecha=selF;
      h+='<div class="sec-label"><h3>Reservar'+(R.que?' · '+esc(R.que):'')+'</h3><span>'+R.duracion+' min · sin cuenta</span></div>'
-      +'<div class="btn-group g3">'+R.dias.map(d=>'<button type="button" class="btn-u '+(d.fecha===selF?'saved':'')+'" data-resdia="'+d.fecha+'" '+(d.bloqueado?'disabled':'')+'>'+['dom','lun','mar','mié','jue','vie','sáb'][d.dia_semana]+' '+d.fecha.slice(8,10)+'/'+d.fecha.slice(5,7)+(d.bloqueado?' · cerrado':'')+'</button>').join('')+'</div>'
-      +(dia?'<div class="btn-group g3">'+dia.horas.map(x=>'<button type="button" class="btn-u '+(m._resHora===x.hora?'saved':'')+'" data-reshora="'+x.hora+'" '+((x.lleno||x.pasada||dia.bloqueado)?'disabled':'')+'>'+x.hora+(x.lleno?' · lleno':x.pasada?' · pasada':' · quedan '+x.quedan)+'</button>').join('')+'</div>':'')
-      +'<input class="input-clean" id="cvResNombre" maxlength="60" placeholder="Tu nombre" autocomplete="name" value="'+esc(keepN||(S.you&&S.you.name)||'')+'">'
+      +'<div class="cv-res-lbl"><i>1</i><b>Día</b></div><div class="btn-group g3">'+R.dias.map(d=>'<button type="button" class="btn-u '+(d.fecha===selF?'saved':'')+'" data-resdia="'+d.fecha+'" '+(d.bloqueado?'disabled':'')+'>'+['dom','lun','mar','mié','jue','vie','sáb'][d.dia_semana]+' '+d.fecha.slice(8,10)+'/'+d.fecha.slice(5,7)+'<small>'+(d.bloqueado?'cerrado':'abierto')+'</small></button>').join('')+'</div>'
+      +(dia?'<div class="cv-res-lbl"><i>2</i><b>Hora</b></div><div class="btn-group g3">'+dia.horas.map(x=>'<button type="button" class="btn-u '+(m._resHora===x.hora?'saved':'')+'" data-reshora="'+x.hora+'" '+((x.lleno||x.pasada||dia.bloqueado)?'disabled':'')+'>'+x.hora+'<small>'+(x.lleno?'lleno':x.pasada?'pasada':x.quedan===1?'queda 1 plaza':'quedan '+x.quedan)+'</small></button>').join('')+'</div>':'')
+      +'<div class="cv-res-lbl"><i>3</i><b>Tus datos</b> · sin cuenta</div><input class="input-clean" id="cvResNombre" maxlength="60" placeholder="Tu nombre" autocomplete="name" value="'+esc(keepN||(S.you&&S.you.name)||'')+'">'
       +'<input class="input-clean" id="cvResEmail" type="email" maxlength="120" placeholder="Correo (opcional, para el aviso)" autocomplete="email" value="'+esc(keepE)+'">'
       +'<div class="btn-group g1"><button type="button" class="btn-u primary" id="cvReserva">Reservar'+(m._resHora?' · '+m._resHora:'')+'</button></div><p class="cv-res-msg" id="cvResMsg" role="status"></p>'
-      +(R.mis||[]).map(x=>'<div class="note" style="margin:8px 0"><b>Tu reserva '+esc(x.code)+'</b> · '+esc(x.fecha)+' · '+esc(x.hora)+' · '+esc(x.nombre)
+      +(R.mis||[]).map(x=>'<div class="note cv-res-ok" style="margin:8px 0"><b>Tu reserva '+esc(x.code)+'</b> · '+esc(x.fecha)+' · '+esc(x.hora)+' · '+esc(x.nombre)
         +(x.pago_estado==='pendiente'?'<br>Pago pendiente de comprobar'+(x.pago_precio?' · '+String(x.pago_precio).replace('.',',')+' €':''):'')
         +(x.pago_estado==='pagado'?'<br>✓ Pagado':'')
         +'<div data-resqr="'+esc(x.code)+'" style="margin:8px 0"></div>'
