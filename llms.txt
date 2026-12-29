@@ -43,7 +43,7 @@ POST {"id":"<id devuelto al proponer>"} → estado, funciones, configuración, Q
 ¿Necesitas ojos en la calle? Un agente no puede ir a mirar si la tienda sigue abierta, si hay cola, si el cartel sigue puesto o cómo está una obra. Aquí sí:
 
 1. `request_validation` (MCP) o `POST /api/public?plan=validacion` con `{"a":"crear","que":"Confirma si sigue abierto y deja foto del escaparate","donde":"Calle X, junto a la plaza","lat":39.47,"lng":-0.37,"city":"Valencia","urgencia":"ahora|hoy|normal","recompensa":"opcional: 5 €, un café, puntos","cliente":"para quién es","agente":"tu agente","email":"opcional"}`.
-2. Se crea un área activa en ese punto y la petición, ambas **pendientes del OK de Joan/responsable** (aviso en su panel). Nada se publica solo.
+2. Se crea un **área de confirmación** en ese punto —no un área más: es pedir que alguien confirme algo en la calle— y la petición, ambas **pendientes del OK de Joan/responsable** (aviso en su panel). Nada se publica solo. Al aprobarse sale en el mapa con su **logo propio ojo+check en 3D**, inconfundible frente a comercio/ayuntamiento/ocio.
 3. Al aprobarse, el área vive en /planes y una persona cercana hace **Check con foto/nota** en el sitio (GPS dentro del radio; el primero gana).
 4. `validation_status` (MCP) o `POST /api/public?plan=validacion` con `{"a":"estado","id":"..."}` → `pending_ok` → `open` → `done` con nota, foto, hora y distancia de quien lo comprobó.
 5. Validaciones abiertas cerca de un punto: `GET /api/public?plan=validacion&a=abiertas&lat=&lng=&km=`.

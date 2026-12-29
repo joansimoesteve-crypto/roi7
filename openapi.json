@@ -774,8 +774,8 @@
     },
     "/api/public?plan=validacion": {
       "post": {
-        "summary": "Physical validation for agents: 'ves y valida esto' + status/result",
-        "description": "a=crear: creates a pending active area at the point plus a validation request (que, donde, lat, lng, city, urgencia ahora|hoy|normal, recompensa optional, cliente, agente, email). Born pending_ok: human OK in the panel, nothing publishes itself. On approval a nearby person validates on site with Check + photo/note (GPS inside radius, first wins). a=estado with id returns pending_ok|open|done|rejected|expired and, when done, resultado {nota, foto, comprobado_en, distancia_m}.",
+        "summary": "Physical validation for agents: confirmation area on the map + status/result",
+        "description": "a=crear: creates a pending CONFIRMATION AREA at the point (visible on the map with its own 3D eye+check logo once approved) plus a validation request (que, donde, lat, lng, city, urgencia ahora|hoy|normal, recompensa optional, cliente, agente, email). This is how an agent asks someone to confirm something in the street. Born pending_ok: human OK in the panel, nothing publishes itself. On approval a nearby person validates on site with Check + photo/note (GPS inside radius, first wins). a=estado with id returns pending_ok|open|done|rejected|expired and, when done, resultado {nota, foto, comprobado_en, distancia_m}.",
         "requestBody": {
           "required": true,
           "content": {
