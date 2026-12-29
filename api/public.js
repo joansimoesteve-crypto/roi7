@@ -6,7 +6,7 @@ module.exports = async (req, res) => {
   if (db.cors(req, res)) return;
   if (req.query && req.query.plan === 'precarga') return handlePrecarga(req, res);
   if (!db.ok()) return res.status(503).json({ ok: false });
-  if (db.limited(req, 60)) return res.status(429).json({ ok: false });
+  if (req.method === 'POST' && db.limited(req, 180)) return res.status(429).json({ ok: false, why: 'Un momento, por favor.' });
   const { pulse, n, places, sitemap, c, l, hub } = req.query || {};
   try {
     if (req.query && req.query.plan) return plan(req, res);
@@ -624,7 +624,7 @@ async function plan(req, res) {
         for (const a of (Array.isArray(ap.j) ? ap.j : [])) {
           if (vivas.some(v => v.area_id === a.id)) continue;
           const f = a.f || {}, m = f.cvmeta || {}, p1 = m.paso1 || {};
-          const movil = p1.movil || p1.viva || m.movil || m.viva || /viva|movil|móvil/.test(String(p1.modo || m.modo || '').toLowerCase()) || ['bus','trenet','tren','running','andar','limpieza','policia','quedada','bici','servicios','reparto','comercio'].includes(String(p1.icono || m.icono || '').toLowerCase());
+          const movil = p1.movil || p1.viva || m.movil || m.viva || (Array.isArray(m.paradas) && m.paradas.length > 1) || (Array.isArray(p1.paradas) && p1.paradas.length > 1) || /viva|movil|móvil/.test(String(p1.modo || m.modo || '').toLowerCase()) || ['bus','trenet','tren','running','andar','limpieza','policia','quedada','bici','servicios','reparto','comercio'].includes(String(p1.icono || m.icono || '').toLowerCase());
           if (!movil) continue;
           const v = await vistaViva(a.id), pos = v.salida || {};
           if (isFinite(la) && isFinite(lo) && !(isFinite(+pos.lat) && isFinite(+pos.lng) && kmd(la, lo, +pos.lat, +pos.lng) <= kmMax)) continue;
@@ -962,7 +962,7 @@ async function plan(req, res) {
         reserva: f.reserva ? { que: rc.que, modo: rc.modo, duracion: rc.duracion, plazas, ocupadas: ocupadasHoy, quedan: plazas ? Math.max(0, plazas - ocupadasHoy) : null, lleno: !!(plazas && ocupadasHoy >= plazas), mi: mis.length > 0 || (rs ? rs.some(x => x.anon === me) : false), dias: dias7, mis, corta: !!(rows && rc.horas.length && plazas), acceso: rc.acceso_que ? { que: rc.acceso_que, minutos_antes: rc.acceso_minutos } : null } : null,
         pago: f.pago ? { link: f.pago.link, concepto: f.pago.concepto || '', precio: f.pago.precio, quien: cfg.cliente || cfg.nombre || '', dominio } : null }; };
     if (req.method !== 'POST') { const d = await resumen(); return d ? res.status(200).json({ ok: true, ...d }) : res.status(503).json({ ok: false, why: 'Faltan las tablas area_checks y area_wall.' }); }
-    if (db.limited(req, 20)) return res.status(429).json({ ok: false, why: 'Vas muy rápido.' });
+    if (db.limited(req, 60)) return res.status(429).json({ ok: false, why: 'Un momento, por favor.' });
     if (!anonOk(b.anon)) return res.status(400).json({ ok: false });
     if (b.a === 'espera') { // «Estoy esperando» en una parada fija: se guarda en sala efímera, sin ubicación
       const sala = 'espera:' + id, ya = await sb('GET', 'chat_msgs?select=anon&sala=eq.' + encodeURIComponent(sala) + '&anon=eq.' + encodeURIComponent(b.anon) + '&created_at=gte.' + new Date(Date.now() - 3 * 36e5).toISOString() + '&limit=1');
@@ -1193,7 +1193,7 @@ async function plan(req, res) {
     const puede = (await permiso(req, { org_id: area.org_id, city: area.city, zona: area.lugar, lugar: area.lugar, area_id: id, responsable_email: area.responsable_email }, req.method === 'POST' ? 'editar' : 'ver')).ok;
     if (!puede) return res.status(403).json({ ok: false, why: 'Esta área no es de tu organización' });
     const day = todayMad(), fechaMas2 = (base, n) => { const d = new Date(base + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-    const clean2 = (t, n) => String(t || '').replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+    const clean2 = (t, n) => String(t || '').replace(/[<> -]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
     if (req.method === 'POST') {
       if (b.a === 'asistencia' || b.a === 'pago' || b.a === 'cancelar') {
         const code = String(b.code || '').toUpperCase(); if (!/^CV-R-[A-Z0-9]{6}$/.test(code)) return res.status(400).json({ ok: false });
@@ -1287,7 +1287,7 @@ async function plan(req, res) {
     const uuid = x => /^[0-9a-f-]{32,40}$/i.test(String(x || '')), anonOk = x => /^[a-z0-9-]{8,64}$/i.test(String(x || ''));
     const bad = t => /https?:|www\.|\.(com|es|net|org|io)\b|@|\b\d[\d ().-]{7,}\d\b|t\.me|whats/i.test(t);
     const clean = (t, n) => String(t || '').replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-    let b = {}; if (req.method === 'POST') { if (db.limited(req, 20)) return res.status(429).json({ ok: false, error: 'Vas muy rápido. Espera un minuto.' }); b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {}; }
+    let b = {}; if (req.method === 'POST') { if (db.limited(req, 60)) return res.status(429).json({ ok: false, error: 'Un momento, por favor.' }); b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {}; }
     if (q.plan === 'sala') {
       const sala = String(req.method === 'POST' ? b.sala : q.sala || ''), an = String(req.method === 'POST' ? b.anon : q.anon || '');
       if (!/^[a-z0-9:_.-]{3,90}$/i.test(sala) || !anonOk(an)) return res.status(400).json({ ok: false });
