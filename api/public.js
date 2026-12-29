@@ -1193,7 +1193,7 @@ async function plan(req, res) {
     const puede = (await permiso(req, { org_id: area.org_id, city: area.city, zona: area.lugar, lugar: area.lugar, area_id: id, responsable_email: area.responsable_email }, req.method === 'POST' ? 'editar' : 'ver')).ok;
     if (!puede) return res.status(403).json({ ok: false, why: 'Esta área no es de tu organización' });
     const day = todayMad(), fechaMas2 = (base, n) => { const d = new Date(base + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-    const clean2 = (t, n) => String(t || '').replace(/[<> -]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+    const clean2 = (t, n) => String(t || '').replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
     if (req.method === 'POST') {
       if (b.a === 'asistencia' || b.a === 'pago' || b.a === 'cancelar') {
         const code = String(b.code || '').toUpperCase(); if (!/^CV-R-[A-Z0-9]{6}$/.test(code)) return res.status(400).json({ ok: false });
