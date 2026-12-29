@@ -982,7 +982,7 @@ function cvNewWire(){const box=$('cvnew');
   if(!r.ok){$('cvgo').disabled=false;return msg(r.why||'No se ha podido crear.')}
   let aviso='';if(pide&&r.id){const x=await pedirInforme({id:r.id,nombre:n,lat:CVA.pos[0],lng:CVA.pos[1]},que,'hoy','');if(!x.ok)aviso=' Pero no se ha enviado la pregunta: '+x.why}
   CVA.hecho=n+(aviso?' ('+aviso+')':'');CVA.nombre='';CVA.lugar='';CVA.tipo='';CVA.pos=null;CVA.fn=new Set();CVA.cfg=null;CVA.viva=false;CVA.pide=false;CVA.que='';
-  await cvAreas();cvNewPaint();if(viva&&r.id&&window.cvActLink)await window.cvActLink(r.id,'')}}
+  await cvAreas();cvNewPaint();if(r.id&&window.cvActLink)await window.cvActLink(r.id,'')}}
 async function pedirInforme(a,que,urgencia,premio){const h=Object.assign({'Content-Type':'application/json'},AH());const post=async o=>{try{const r=await fetch('/api/public?plan=validacion',{method:'POST',headers:h,body:JSON.stringify(o),cache:'no-store'});return await r.json()}catch(e){return{ok:false,why:'Sin conexión'}}};
  const c=await post({a:'crear',area_id:a.id,que,donde:a.nombre,lat:+a.lat,lng:+a.lng,urgencia,recompensa:premio});if(!c||!c.ok)return{ok:false,why:(c&&c.why)||'No se pudo crear.'};
  const o=await post({a:'aprobar',id:c.id});if(!o||!o.ok)return{ok:false,why:(o&&o.why)||'Creada, pero falta aprobarla en Áreas.'};return{ok:true,id:c.id}}
@@ -1044,7 +1044,7 @@ function showOnce(j,id){
   const codigo=String(j.codigo||j.code||j.qr_codigo||'').toUpperCase();
   const pin=String(j.pin_conductor||j.pin||j.codigo_conductor||j.codigo3||'');
   const aid=String(j.id||j.area_id||id||'');
-  const cond=codigo?location.origin+'/planes?conductor='+encodeURIComponent(codigo):'';
+  const cond=codigo?location.origin+'/planes?conductor='+encodeURIComponent(codigo):'';const cli=codigo?location.origin+'/planes?qr='+encodeURIComponent(codigo):'';
   const seg=aid?location.origin+'/planes?viva='+encodeURIComponent(aid):'';
   const old=document.getElementById('cvactdone');if(old)old.remove();
   const d=document.createElement('div');d.id='cvactdone';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
@@ -1053,15 +1053,15 @@ function showOnce(j,id){
   d.innerHTML='<div class="card" style="max-width:480px;width:100%;max-height:92vh;overflow:auto;margin:0">'
    +'<h2 style="margin-top:0">✅ Área activada y ligada</h2>'
    +(j.cliente?'<p class="sub">Cliente: <b>'+E(j.cliente)+'</b></p>':'')
-   +(codigo?'<p class="sub" style="margin-bottom:2px">Código QR del área</p><p style="font-size:30px;font-weight:900;letter-spacing:1px;margin:0">'+E(codigo)+'</p><div id="cvactqr" style="margin:10px 0"></div>'
+   +(codigo?'<p class="sub" style="margin-bottom:2px">QR para imprimir y poner en el sitio · el cliente escanea, hace Check y sella</p><p style="font-size:30px;font-weight:900;letter-spacing:1px;margin:0">'+E(codigo)+'</p><div id="cvactqr" style="margin:10px 0"></div>'
      :'<p class="sub">⚠️ El servidor aprobó pero no devolvió el código CV. No invento ninguno: revisa el backend (plan=areaact).</p>')
    +(pin?'<p class="sub" style="margin:10px 0 2px">Código del conductor (3 números) · <b>se muestra una sola vez, apúntalo</b></p><p style="font-size:34px;font-weight:900;letter-spacing:6px;margin:0">'+E(pin)+'</p>'
      :'<p class="sub">⚠️ El servidor no devolvió el código del conductor.</p>')
-   +row('Enlace conductor (QR + código)',cond)
+   +row('Enlace del cliente (el del QR impreso)',cli)+row('Enlace conductor · solo si se mueve, no imprimir',cond)
    +row('Enlace para seguirla en vivo',seg)
    +'<button type="button" class="btn g" id="cvactclose" style="width:100%;height:50px;font-weight:800;margin-top:16px">Ya lo he guardado · Cerrar</button></div>';
   document.body.appendChild(d);
-  if(cond){const q=d.querySelector('#cvactqr');if(typeof QRCodeStyling!=='undefined'&&typeof qrOpts==='function'){try{new QRCodeStyling(qrOpts(cond)).append(q)}catch(e){q.innerHTML='<p class="sub">QR no cargado: usa el enlace conductor de abajo.</p>'}}else q.innerHTML='<p class="sub">QR no cargado: usa el enlace conductor de abajo.</p>'}
+  if(cond){const q=d.querySelector('#cvactqr');if(typeof QRCodeStyling!=='undefined'&&typeof qrOpts==='function'){try{new QRCodeStyling(qrOpts(cli)).append(q)}catch(e){q.innerHTML='<p class="sub">QR no cargado: usa el enlace del cliente de abajo.</p>'}}else q.innerHTML='<p class="sub">QR no cargado: usa el enlace del cliente de abajo.</p>'}
   d.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='¡Copiado!'}catch(e){}});
   d.querySelector('#cvactclose').onclick=()=>{d.remove();refreshAll()};
 }
@@ -1104,8 +1104,8 @@ function passCard(){
    +'<label class="sub">Premio<input id="passp" maxlength="160" placeholder="Sorteo de una cistella" style="'+F+'"></label>'
    +'<label class="sub">Desde<input id="passd" type="date" style="'+F+'"></label>'
    +'<label class="sub">Hasta<input id="passh" type="date" style="'+F+'"></label></div>'
-   +'<label class="sub">Áreas/comercios por código (uno por línea: CV-XXXXXX)</label>'
-   +'<textarea id="passc" rows="4" placeholder="CV-ABC123&#10;CV-DEF456" style="'+F+'"></textarea>'
+   +'<label class="sub">Comercios de la campaña · toca su nombre (o pega códigos CV, uno por línea)</label>'
+   +'<div id="passchips" style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px"></div><textarea id="passc" rows="4" placeholder="CV-ABC123&#10;CV-DEF456" style="'+F+'"></textarea>'
    +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn g" id="passgo" style="flex:1;min-width:160px;height:48px;font-weight:800">Crear campaña</button>'
    +'<button type="button" class="btn" id="passst" style="flex:1;min-width:160px;height:48px;font-weight:800">Ver resultados</button></div></fieldset>'
    +'<div id="passout" style="margin-top:10px"></div></div>';
@@ -1127,6 +1127,7 @@ function passCard(){
     else out.innerHTML='<p class="sub">Aún no hay campañas.</p>';
     return true;
   };
+  const chips=()=>{const h=document.getElementById('passchips');if(!h)return;const L=((typeof CVA!=='undefined'&&CVA.list)||[]).filter(a=>a.status==='approved'&&a.codigo);const cur=new Set(document.getElementById('passc').value.split(/[\s,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean));h.innerHTML=L.length?L.map(a=>'<button type="button" class="btn s'+(cur.has(String(a.codigo).toUpperCase())?' g':'')+'" data-passcod="'+E(String(a.codigo).toUpperCase())+'">'+E(a.nombre||a.codigo)+'</button>').join(''):'<span class="sub">Aún no hay áreas aprobadas con QR ligado: créalas en «Crear» y aparecerán aquí por su nombre.</span>';h.querySelectorAll('[data-passcod]').forEach(b=>b.onclick=()=>{const t=document.getElementById('passc'),set=new Set(t.value.split(/[\s,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean));set.has(b.dataset.passcod)?set.delete(b.dataset.passcod):set.add(b.dataset.passcod);t.value=[...set].join('\n');chips()})};chips();setInterval(chips,4000);
   box.querySelector('#passst').onclick=stats;
   box.querySelector('#passgo').onclick=async ev=>{
     const nombre=document.getElementById('passn').value.trim(),sellos=+document.getElementById('passs').value,
@@ -1161,15 +1162,17 @@ let curId='',cur=null;
 function card(){let d=document.getElementById('cvrescard');if(d)return d;
   const host=document.getElementById('p5')||document.getElementById('p3');if(!host)return null;
   d=document.createElement('div');d.id='cvrescard';d.className='card';d.style.marginTop='14px';d.hidden=true;
-  d.innerHTML='<h2 style="margin-top:0">Reservas y cola</h2><p class="sub">Elige un área aprobada con «Reservas y cola», o pega su id. Configura qué se reserva, días, horas, duración, plazas y bloqueos; marca asistencia y pago comprobado; informa por qué número va la cola.</p>'
-   +'<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="cvresid" placeholder="id del área" style="flex:1;min-width:220px;padding:10px;border:1px solid #dfe7dd;border-radius:10px;font:inherit"><button type="button" class="btn g" id="cvresload">Cargar</button></div>'
+  d.innerHTML='<h2 style="margin-top:0">Reservas de espacios y cosas · calendario y cola</h2><p class="sub">Elige el área por su nombre. Configura qué se reserva, días, horas, duración, plazas y bloqueos; marca asistencia y pago comprobado; informa por qué número va la cola.</p>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="cvresid" style="flex:1;min-width:220px;padding:10px;border:1px solid #dfe7dd;border-radius:10px;font:inherit"><option value="">— Elige un área por su nombre —</option></select></div>'
    +'<p class="sub" id="cvresmsg" role="status"></p><div id="cvresout"></div>';
   host.appendChild(d);
-  d.querySelector('#cvresload').onclick=()=>load(d.querySelector('#cvresid').value.trim());
+  d.querySelector('#cvresid').onchange=e=>{if(e.target.value)load(e.target.value)};
+  const fill=()=>{const sel=d.querySelector('#cvresid');if(!sel)return;const list=((typeof CVA!=='undefined'&&CVA.list)||[]).filter(a=>a.status==='approved');const cur2=sel.value;const html='<option value="">— Elige un área por su nombre —</option>'+list.map(a=>'<option value="'+E(a.id)+'">'+E(a.nombre||'Área')+(a.city?' · '+E(a.city):a.lugar?' · '+E(a.lugar):'')+'</option>').join('');if(sel.innerHTML!==html){sel.innerHTML=html;if(cur2)sel.value=cur2}};
+  fill();setInterval(fill,4000);
   return d}
 function msg(t){const d=card();if(d)d.querySelector('#cvresmsg').innerHTML=t}
-async function load(id){if(!id)return msg('Pon el id del área o pulsa «Reservas y cola» en su fila.');
-  curId=id;const d=card();if(d)d.querySelector('#cvresid').value=id;msg('Cargando…');
+async function load(id){if(!id)return msg('Elige un área por su nombre o pulsa «Reservas y cola» en su fila.');
+  curId=id;const d=card();if(d){const sel=d.querySelector('#cvresid');if(sel&&![...sel.options].some(o=>o.value===String(id))){const o=document.createElement('option');o.value=id;o.textContent='Área elegida';sel.append(o)}if(sel)sel.value=id}msg('Cargando…');
   const r=await api(null,id);cur=r.j;
   if(!cur||!cur.ok&&!cur.area){msg('⚠️ '+E((cur&&cur.why)||'No se ha podido cargar.'));if(d)d.querySelector('#cvresout').innerHTML='';return}
   render()}
@@ -1283,7 +1286,7 @@ async function paint(){const box=document.getElementById('dinx');if(!box)return;
  box.innerHTML='<div class="card"><h2 style="margin-top:0">Dinamizar</h2><p class="sub">1. Elige el área. 2. Elige qué quieres hacer.</p><select id="dinsel" style="'+F+';font-weight:800">'+L.map(x=>'<option value="'+E(x.id)+'"'+(String(x.id)===String(sel)?' selected':'')+'>'+E(x.nombre||'Área')+(isAdm()&&cvEsViva(x)?' · viva':'')+'</option>').join('')+'</select>'
   +(fns.length?'<p class="sub" style="margin:0 0 10px">Tiene: '+E(fns.join(' · '))+'</p>':'')
   +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">'
-  +big('aviso','📣','Lanzar aviso','Turno, oferta, obras… y avisa a quien la sigue','data-cvvida="'+E(sel)+'"')
+  +big('aviso','📣','Aviso / descuento','Turno, oferta con QR canjeable una vez, obras… y canjea códigos','data-cvvida="'+E(sel)+'"')
   +big('pedir','🙋','Pedir que informen','La gente responde con foto o nota')
   +big('res','📅','Turnos y reservas','Calendario, cola, asistencia y pagos','data-cvres="'+E(sel)+'"')
   +big('datos','📊','Cómo responde','Checks, votos y valoraciones de hoy')
