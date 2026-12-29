@@ -1454,6 +1454,7 @@ body.list-full .tagbar{display:block}
 .mic-in.rec{background:#C0392B;animation:mePulse 1.2s infinite}
 .anc-wrap{position:relative;display:flex;flex-direction:column;align-items:center;pointer-events:none}
 .anc-pin{width:18px;height:18px;border-radius:50%;background:#1F7A4D;border:3px solid #fff;box-shadow:0 0 0 0 rgba(31,122,77,.55),0 4px 12px rgba(17,21,18,.32);animation:mePulse 1.8s infinite}
+.v-addr{margin:-2px 0 12px;font-size:13px;font-weight:750;color:var(--mut,#5b665e);display:flex;gap:6px;align-items:center}.v-addr b{color:var(--ink,#111512)}
 .anc-lb{margin-bottom:4px;background:#111512;color:#fff;font-size:10.5px;font-weight:900;padding:3px 8px;border-radius:999px;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 10px rgba(0,0,0,.22)}
 .near-mini{margin:12px 0 0;padding-top:11px;border-top:1px solid var(--line)}
 .near-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:900;color:var(--mut);margin-bottom:7px;letter-spacing:.01em}
@@ -2243,6 +2244,14 @@ body:has(.roi-bubble.ask) #btnList,body:has(.roi-bubble.ask) #btnMap,body:has(.r
 .cv-dyn-btns button{min-height:46px;border-radius:14px;border:1px solid rgba(17,21,18,.16);background:#fff;color:#111512;font:850 13px var(--font);cursor:pointer;padding:6px}
 .cv-dyn-btns button.primary{background:#111512;border-color:#111512;color:#fff}.cv-dyn-btns button.green{background:#1F7A4D;border-color:#1F7A4D;color:#fff}
 .cv-dyn-skip{display:block;margin:9px auto 0;border:0;background:none;color:#5C635E;font:750 12.5px var(--font);text-decoration:underline;cursor:pointer}
+/* 29 dic: área dinámica en scroll lateral — Información → Check → acciones */
+.cv-rail-wrap{margin:9px 0 4px}
+.cv-rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding:2px 2px 8px}
+.cv-rail::-webkit-scrollbar{display:none}
+.cv-rail .cv-dyn{flex:0 0 86%;scroll-snap-align:start;margin:0!important;display:flex;flex-direction:column;min-height:168px}
+.cv-rail .cv-dyn-btns{margin-top:auto;padding-top:10px}
+.cv-rail-hint{font-size:11.5px;font-weight:800;color:#5C635E;text-align:center;margin:0 0 2px}
+@media(min-width:980px){.cv-rail .cv-dyn{flex-basis:60%}}
 
 /* Foto de avatar del usuario */
 .av-photo{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}
@@ -2398,6 +2407,21 @@ body:has(.roi-bubble.ask) #btnList,body:has(.roi-bubble.ask) #btnMap,body:has(.r
 .rb-row button.rb-on{background:#111512;color:#fff;border-color:#111512}
 .reto-builder .btn-group .btn-u{height:44px;min-height:44px}
 .reto-builder .btn-u[disabled]{opacity:.4;pointer-events:none}
+
+/* 29 dic: globos Roi dinámicos y elegantes, sin tapar el mapa */
+@keyframes roiPop{0%{opacity:0;transform:translateY(10px) scale(.92)}60%{opacity:1;transform:translateY(-2px) scale(1.015)}100%{opacity:1;transform:none}}
+@keyframes roiMsgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes roiDot{0%,100%{box-shadow:0 0 0 0 rgba(31,122,77,.45)}50%{box-shadow:0 0 0 5px rgba(31,122,77,0)}}
+.roi-bubble{animation:roiPop .42s cubic-bezier(.2,1.35,.4,1)!important;transform-origin:bottom right}
+.roi-bubble:not(.ask){border-left:3px solid #1F7A4D!important}
+.roi-bubble .rb-tag{display:inline-flex;align-items:center;gap:6px}
+.roi-bubble .rb-tag::before{content:"";width:7px;height:7px;border-radius:50%;background:#1F7A4D;animation:roiDot 1.8s ease-out infinite;flex:none}
+.roi-bubble.ask .chat-msg{animation:roiMsgIn .3s ease both}
+.roi-bubble.ask .roi-chips button{transition:transform .15s ease,background .15s ease}
+.roi-bubble.ask .roi-chips button:active{transform:scale(.96);background:#EFF7F0}
+.roi-bubble:not(.ask) .rb-act{transition:transform .15s ease}
+.roi-bubble:not(.ask) .rb-act:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){.roi-bubble,.roi-bubble.ask .chat-msg,.roi-bubble .rb-tag::before{animation:none!important}}
 </style>
 </head>
 <body>
@@ -2842,6 +2866,31 @@ function jf(u,ms){const now=Date.now(),c=_jfCache.get(u);if(c&&now-c.t<2500)retu
   return fetch(u,{signal:ac.signal}).then(async r=>{clearTimeout(t);if(r.status===429){await new Promise(z=>setTimeout(z,1400));const r2=await fetch(u).catch(()=>null);if(!r2||!r2.ok)throw 0;return r2.json()}if(!r.ok)throw 0;return r.json()}).catch(e=>{clearTimeout(t);return null})};
  const p=once().then(j=>{_jfFly.delete(u);if(j)_jfCache.set(u,{t:Date.now(),j});return j});
  _jfFly.set(u,p);return p}
+
+/* Dirección aproximada de un punto (calle y número) vía Nominatim/OSM, ya usado
+   en el proyecto. Caché por celda ~11 m + cola serial ≥1,1 s entre llamadas
+   para respetar el límite de Nominatim y no disparar throttle. */
+const _revCache=new Map();let _revChain=Promise.resolve(),_revLast=0;
+function revFmt(j){if(!j)return null;const a=j.address||{};
+ const via=a.road||a.pedestrian||a.footway||a.path||a.cycleway||a.square||a.neighbourhood||a.suburb||'';
+ const num=a.house_number||'';
+ const zona=[a.suburb&&a.suburb!==via?a.suburb:'',a.city||a.town||a.village||a.municipality||''].filter(Boolean).join(', ');
+ let label='';
+ if(via&&num)label=via+', '+num+' aprox.';
+ else if(via)label=via+(zona?' · '+zona:'');
+ else if(j.name)label=j.name+(zona?' · '+zona:'');
+ else if(j.display_name)label=j.display_name.split(',').slice(0,2).join(',').trim();
+ if(!label)return null;
+ return {label,via,num,zona,full:label+(zona&&via&&num?' · '+zona:'')}}
+function revAddr(la,lo){if(la==null||lo==null||!isFinite(+la)||!isFinite(+lo))return Promise.resolve(null);
+ la=+la;lo=+lo;const k=la.toFixed(4)+','+lo.toFixed(4);
+ if(_revCache.has(k))return Promise.resolve(_revCache.get(k));
+ const run=async()=>{if(_revCache.has(k))return _revCache.get(k);
+  const wait=Math.max(0,1100-(Date.now()-_revLast));if(wait)await new Promise(z=>setTimeout(z,wait));
+  _revLast=Date.now();
+  const j=await jf('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=es&lat='+la.toFixed(6)+'&lon='+lo.toFixed(6),8000);
+  const r=revFmt(j);_revCache.set(k,r);return r};
+ const pr=_revChain.then(run,run);_revChain=pr.catch(()=>null);return pr}
 async function loadZone(la,lo,label,zoom,opts){opts=opts||{};if(opts.explore!=null)S.explore=!!opts.explore;const my=++S.seq;if(!opts.keepAnchor&&selRing&&map){map.removeLayer(selRing);selRing=null;ancMeta=null}const prevSites=opts.keepAnchor?S.sites.slice():[];S.lat=la;S.lng=lo;S.sites=prevSites;S.evs=[];S.areas=[];S.retos=[];S.pre=null;S.preSlug='';loadPre(la,lo,label,my);S._ev=null;S._web=null;S.loading=true;if(label!==undefined&&label!==null){S.city=label;$('cityTag').hidden=false;$('cityTagTxt').textContent=label}
  if(typeof locInfo==='function')setTimeout(locInfo,0);if(map&&!opts.noFly){if(S.moved)map.flyTo([la,lo],zoom||15,{duration:.8});else map.setView([la,lo],zoom||15,{animate:false})}render();syncLiveModals();
  const city=(async()=>{if(label)return;const j=await jf('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=es&lat='+la+'&lon='+lo,8000);if(my!==S.seq||!j)return;const a=j.address||{},nm=a.city||a.town||a.village||a.municipality||j.name;if(nm){S.city=nm;S.prov=a.province||a.state||'';$('cityTag').hidden=false;$('cityTagTxt').textContent=nm}})();
@@ -2873,7 +2922,7 @@ function initMap(){if(map||!window.L)return;map=L.map('map',{zoomControl:false,s
   tapMk=L.marker(e.latlng,{icon:L.divIcon({className:'',html:'<svg width="30" height="38" viewBox="0 0 30 38"><path d="M15 1C7 1 1 7 1 14.6 1 25 15 37 15 37s14-12 14-22.4C29 7 23 1 15 1Z" fill="#111512" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14.5" r="5" fill="#fff"/></svg>',iconSize:[30,38],iconAnchor:[15,38]}),interactive:false}).addTo(map);
   exploraAqui(la,lo);const near=nearAround(la,lo,null,1)[0],site=near&&near.dm<=80?near.s:null;
   anchorSite(la,lo,site?site.name:'',null);
-  openVote(site||{name:'Este punto del mapa',la,lo})});
+  openVote(site||{name:'Buscando dirección…',la,lo,punto:true})});
  drawMap();meOnMap()}
 window.__initLeaflet=initMap;if(window.L)initMap();
 function flyTo(la,lo,z){if(map)map.flyTo([la,lo],z||17,{duration:.7})}
@@ -3310,12 +3359,15 @@ $('seg').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.when=b.dataset.w
 function modal(html){const o=document.querySelector('.modal-backdrop');if(o)o.remove();hush();const m=document.createElement('div');m.className='modal-backdrop';m.innerHTML='<div class="modal-card" role="dialog" aria-modal="true">'+html+'</div>';m.onclick=e=>{if(e.target===m)m.remove()};const x=m.querySelector('.modal-close');if(x)x.onclick=()=>m.remove();document.body.appendChild(m);return m}
 const head=(eb,t)=>'<div class="modal-head"><div><div class="eyebrow"><span class="live-dot"></span> '+esc(eb)+'</div><h2>'+esc(t)+'</h2></div><button type="button" class="modal-close" aria-label="Cerrar">×</button></div>';
 function faceSvg(i){const c=['#E05A54','#E88E3C','#DFC048','#78B856','#1F7A4D'],m=['M32 68 Q50 55 68 68','M33 65 Q50 58 67 65','M34 63 H66','M32 58 Q50 75 68 58','M30 56 Q50 82 70 56'];return '<svg viewBox="0 0 100 100" width="36" height="36"><circle cx="50" cy="50" r="45" fill="'+c[i]+'"/><circle cx="36" cy="40" r="5" fill="#111512"/><circle cx="64" cy="40" r="5" fill="#111512"/><path d="'+m[i]+'" stroke="#111512" stroke-width="6" stroke-linecap="round" fill="none"/></svg>'}
-function openVote(x){let sel=-1,sr=null,rec=false,loadingNear=false,kind=x.inc?'i':'v';const nm=x.name||x.title||x.t,la=x.la,lo=x.lo,it=x.k&&x.id?siteIt(x):null;
+function openVote(x){let sel=-1,sr=null,rec=false,loadingNear=false,kind=x.inc?'i':'v';let nm=x.name||x.title||x.t;const la=x.la,lo=x.lo,it=x.k&&x.id?siteIt(x):null;
  const eb=x.fromCheck?('Check hecho · +'+(x.xp||5)+' XP'):(x.alreadyStamped?'Ya sellado · Valora ahora':'Valorar');
  if(la!=null&&lo!=null){const same=ancMeta&&km(ancMeta.la,ancMeta.lo,la,lo)<0.015&&ancMeta.label===nm;anchorSite(la,lo,nm,same?null:17)}
- const m=modal(head(eb,nm)+'<div class="vk"><button type="button" data-k="v">Valorar</button><button type="button" data-k="i">Informar incidencia</button></div><div class="faces-grid">'+[0,1,2,3,4].map(i=>'<button type="button" data-f="'+i+'" aria-label="'+FEEL[i]+'">'+faceSvg(i)+'</button>').join('')+'</div><div class="vote-wrap"><textarea class="input-clean" id="vc" rows="3" maxlength="220"></textarea><button type="button" class="mic-in" id="vmic" aria-label="Dictar" title="Dictar con micrófono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button></div><div class="msg-e" id="vm"></div><button type="button" class="btn-u primary v-send" id="vs">Enviar</button>'+(la!=null&&lo!=null?'<details class="near-mini"><summary>Puntos cerca</summary><div id="vnear"></div></details>':''));
+ const m=modal(head(eb,nm)+((x.punto||x.addr)?'<p class="v-addr" id="vaddr">'+(x.addr?'<b>'+esc(x.addr)+'</b>':'Buscando calle y número…')+'</p>':'')+'<div class="vk"><button type="button" data-k="v">Valorar</button><button type="button" data-k="i">Informar incidencia</button></div><div class="faces-grid">'+[0,1,2,3,4].map(i=>'<button type="button" data-f="'+i+'" aria-label="'+FEEL[i]+'">'+faceSvg(i)+'</button>').join('')+'</div><div class="vote-wrap"><textarea class="input-clean" id="vc" rows="3" maxlength="220"></textarea><button type="button" class="mic-in" id="vmic" aria-label="Dictar" title="Dictar con micrófono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button></div><div class="msg-e" id="vm"></div><button type="button" class="btn-u primary v-send" id="vs">Enviar</button>'+(la!=null&&lo!=null?'<details class="near-mini"><summary>Puntos cerca</summary><div id="vnear"></div></details>':''));
  const setKind=k=>{kind=k;m.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===k));m.querySelector('#vc').placeholder=k==='i'?'¿Qué ha pasado aquí?':'¿Qué tal está esto?';m.querySelector('#vm').textContent=''};
  m.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>setKind(b.dataset.k));setKind(kind);
+ if(x.punto&&la!=null&&lo!=null)revAddr(la,lo).then(r=>{if(!m.isConnected)return;const va=m.querySelector('#vaddr'),h2=m.querySelector('.modal-head h2');
+  if(r){nm=r.label;if(h2)h2.textContent=r.label;if(va)va.innerHTML='<b>'+esc(r.full)+'</b>';anchorSite(la,lo,r.label,null)}
+  else{if(h2)h2.textContent='Este punto del mapa';nm='Este punto del mapa';if(va)va.textContent='Sin dirección conocida aquí · '+(S.city||'')}});
  if(it){const f=document.createElement('button');f.type='button';f.className='v-fav';const paint=()=>{const on=MIA.has(it.id);f.textContent=on?'♥':'♡';f.setAttribute('aria-label',on?'Guardado en Quiero ir':'Quiero ir');f.title=f.getAttribute('aria-label')};f.onclick=()=>{mia(it);paint();cnt()};paint();m.querySelector('.modal-head').insertBefore(f,m.querySelector('.modal-close'))}
  const stopMic=()=>{rec=false;const mb=m.querySelector('#vmic');if(mb)mb.classList.remove('rec');if(sr){try{sr.stop()}catch(_){}sr=null}};
  const closeClean=()=>{stopMic();if(voteCtx&&voteCtx.m===m)voteCtx=null;m.remove()};
@@ -3337,7 +3389,7 @@ function gp(ok,bad){if(!navigator.geolocation)return bad({});navigator.geolocati
 function setMe(la,lo){S.me=[la,lo];try{presencia();setTimeout(areaAqui,600)}catch(e){}if(map){if(meMk)meMk.setLatLng([la,lo]);else meMk=L.circleMarker([la,lo],{radius:7,color:'#fff',weight:3,fillColor:'#1F7A4D',fillOpacity:1}).addTo(map)}}
 function stamp(it,done){const ru=document.querySelector('.modal-backdrop');roiSay('Comprobando que estás aquí…','piensa');gp(p=>{setMe(p.coords.latitude,p.coords.longitude);const d=Math.round(km(p.coords.latitude,p.coords.longitude,it.la,it.lo)*1000);if(d>120){roiSay('Estás a '+fmtD(d)+' de «'+(it.t||it.name)+'». A más de 120 m no se puede hacer Check ni sumar puntos.','habla','Cómo llegar',()=>window.open(dirUrl(it.la,it.lo,it.t),'_blank','noopener'));return}
   const o=RT.g();o.sitios=o.sitios||{};const K='s:'+it.id,already=!!o.sitios[K];if(!already){o.sitios[K]=Date.now();RT.s(o);addPts(5);if(done)done()}if(ru)ru.remove();anchorSite(it.la,it.lo,it.t||it.name,17);render();roiSay(already?'Ya tenías el Check sellado. Te abro la valoración y busco sitios cerca.':'¡Check hecho! +'+(it.xp||5)+' XP. Valora este sitio mientras cargo lo que hay cerca.','feliz');openVote({id:it.id,name:it.t||it.name,la:it.la,lo:it.lo,fromCheck:!already,alreadyStamped:already,xp:it.xp||5})},()=>roiSay('No he podido ver tu ubicación. Activa el GPS y permite el acceso.','escucha'))}
-function openSite(x){openVote({name:x.name,la:x.la,lo:x.lo});const m=document.querySelector('.modal-backdrop');if(!m)return;m.classList.add('ficha-simple');
+function openSite(x){openVote({name:x.name,la:x.la,lo:x.lo,addr:x.addr||''});const m=document.querySelector('.modal-backdrop');if(!m)return;m.classList.add('ficha-simple');
  const it=siteIt(x),hb=document.createElement('button');hb.type='button';hb.className='ficha-heart';hb.setAttribute('aria-label','Quiero ir');hb.textContent=MIA.has(it.id)?'♥':'♡';hb.onclick=()=>{const on=mia(it);hb.textContent=on?'♥':'♡';hb.classList.toggle('on',on);cnt()};hb.classList.toggle('on',MIA.has(it.id));(m.querySelector('.modal-card')||m).appendChild(hb)}
 function openSiteFull(x){anchorSite(x.la,x.lo,x.name,17);openVote(x)}
 function openEv(e){const it=evIt(e),inP=MIA.has(it.id);const m=modal(head(evWhen(e),e.titulo)+'<p class="hero-sub" style="margin:0 0 12px">'+[e.lugar,e.d!=null?fmtD(e.d):'',e.gratis===true?'Gratis':''].filter(Boolean).join(' · ')+'</p>'+(descPlan(e)?'<p class="ficha-desc">'+esc(descPlan(e))+'</p>':'')+'<div class="btn-group g2"><button type="button" class="btn-u primary" id="ep"><span class="ac-dot"></span>'+(inP?'✓ Quiero ir':'Quiero ir')+'</button><button type="button" class="btn-u" id="el">Cómo llegar</button><button type="button" class="btn-u" id="esh">Compartir</button><button type="button" class="btn-u" id="evv">Valorar</button></div>'+(e.url?'<p class="src" style="margin-top:8px"><a href="'+esc(e.url)+'" target="_blank" rel="noopener">Info en web</a> · Quiero ir te avisa automáticamente.</p>':'<p class="src" style="margin-top:8px">Quiero ir te avisa automáticamente.</p>'));
@@ -3351,7 +3403,7 @@ function cvDynPinta(m,a,j,post,nl){
  const vida=Array.isArray(j.vida)?j.vida:[];
  const sch=(a.sch||[]).filter(x=>x&&x.txt);
  const steps=[];
- const infoTxt=descArea(a);if(infoTxt)steps.push({k:'info',kick:'Info',title:a.title,txt:infoTxt,btns:[['Vale','green',null]]});
+ const infoTxt=descArea(a)||((a.tag?a.tag+' · ':'')+'Área activa aquí. Desliza: primero haz Check y luego lo que puedas hacer en este sitio.');steps.push({k:'info',kick:'Información',title:a.title,txt:infoTxt,btns:[['Vale, seguir','green',null]]});
  const val=j.validacion;
  if(val&&val.estado==='open')steps.push({k:'validacion',kick:'Ves y valida esto'+(val.urgencia==='ahora'?' · ahora':val.urgencia==='hoy'?' · hoy':''),title:val.que,txt:(val.donde?val.donde+'. ':'')+'Estás cerca: compruébalo en el sitio y deja foto o nota. Un solo Check y ayudas de verdad.'+(val.recompensa?' Recompensa: '+val.recompensa+'.':''),validacion:val,btns:[],extra:'<input class="input-clean" id="cvValNota" maxlength="500" placeholder="Qué has visto (ej.: abierto, sin cola)"><label class="btn-u" style="display:block;text-align:center;margin:8px 0;cursor:pointer">Foto del sitio<input type="file" id="cvValFoto" accept="image/*" capture="environment" hidden></label><div class="cv-dyn-btns"><button type="button" class="primary" id="cvValGo">Validar con Check (+25)</button></div><p class="hero-sub" id="cvValMsg" style="margin:8px 0 0"></p>'});
  if(val&&val.estado==='done')steps.push({k:'validacion-done',kick:'Ya validado ✓',title:val.que,txt:(val.nota?val.nota:'Comprobado en el sitio con foto.')+(val.comprobado_en?' · '+new Date(val.comprobado_en).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''),btns:[['Entendido','green',null]]});
@@ -3371,37 +3423,45 @@ function cvDynPinta(m,a,j,post,nl){
  m._dynSteps=steps;
  if(m._dynIdx==null)m._dynIdx=0;
  const sig=steps.map(x=>x.k).join('|');if(m._dynSig!==sig){m._dynSig=sig;if(m._dynIdx>=steps.length)m._dynIdx=0}
- const i=m._dynIdx;
- if(i>=steps.length){box.innerHTML='<div class="cv-dyn"><div class="cv-dyn-k">Área al día</div><h3>Ya lo has hecho todo aquí ✓</h3><p>Check, avisos y respuestas guardados. Si el sitio publica algo nuevo, te saltará aquí.</p></div>';return}
- const st=steps[i];
  const verbosAqui=VERBOS.filter(v=>steps.some(x=>x.verb===v));
- box.innerHTML='<div class="cv-dyn"><div class="cv-verbs">'+verbosAqui.map(v=>'<i class="'+(v===st.verb?'on':steps.slice(0,i).some(x=>x.verb===v)?'done':'')+'">'+v[0].toUpperCase()+v.slice(1)+'</i>').join('')+'</div><div class="cv-dyn-dots">'+steps.map((x,n)=>'<i class="'+(n<i?'done':n===i?'on':'')+'"></i>').join('')+'</div><div class="cv-dyn-k">'+esc(st.verb[0].toUpperCase()+st.verb.slice(1))+' · '+esc(st.kick)+' · '+(i+1)+' de '+steps.length+'</div><h3>'+esc(st.title)+'</h3><p>'+esc(st.txt)+'</p>'+(st.extra||'')+'<div class="cv-dyn-btns">'+st.btns.map((b,n)=>'<button type="button" class="'+esc(b[1]||'')+'" data-dyn="'+n+'">'+esc(b[0])+'</button>').join('')+'</div><button type="button" class="cv-dyn-skip" data-dynskip>Saltar</button></div>';
- const next=()=>{m._dynIdx++;cvDynPinta(m,a,j,post,nl);if(nl&&st.k!=='check')nl()};
- if(m._cupon&&st.vida&&(st.vida.tipo==='descuento'||st.vida.tipo==='cofre')){const c=m._cupon;box.innerHTML='<div class="cv-dyn"><div class="cv-dyn-k">'+(st.vida.tipo==='cofre'?'Cofre abierto · tu premio':'Tu descuento')+'</div><h3>'+esc(c.titulo||st.title)+'</h3><p>'+esc(c.txt||'')+'</p><div class="cv-cupon"><div class="cv-cupon-qr" id="cvCuponQr"></div><div class="cv-cupon-code">'+esc(c.code)+'</div><p>'+(c.redeemed_at?'Ya canjeado ✓':'Enséñalo en el sitio para canjearlo')+(c.expires_at?' · caduca '+new Date(c.expires_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'')+'</p></div><div class="cv-dyn-btns"><button type="button" class="green" data-cupon-next>Siguiente</button></div></div>';
-  const q=box.querySelector('#cvCuponQr');try{if(typeof QRCodeStyling!=='undefined')new QRCodeStyling({width:170,height:170,type:'canvas',data:c.code,margin:2,qrOptions:{errorCorrectionLevel:'M'}}).append(q);else q.textContent=c.code}catch(e){q.textContent=c.code}
-  box.querySelector('[data-cupon-next]').onclick=()=>{m._cupon=null;next()};return}
- box.querySelectorAll('[data-dyn]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const fn=st.btns[+b.dataset.dyn][2];if(fn)await fn()}catch(e){}if(m._cupon){cvDynPinta(m,a,j,post,nl);return}next()});
- box.querySelector('[data-dynskip]').onclick=next;
- if(st.validacion){const go=box.querySelector('#cvValGo');if(go)go.onclick=async()=>{const msg=box.querySelector('#cvValMsg'),nota=(box.querySelector('#cvValNota')||{}).value||'',file=(box.querySelector('#cvValFoto')||{}).files&&box.querySelector('#cvValFoto').files[0];
+ const total=steps.length+1; /* + tarjeta final */
+ if(m._dynIdx>steps.length)m._dynIdx=steps.length;
+ const cab=i=>'<div class="cv-verbs">'+verbosAqui.map(v=>'<i class="'+(i<steps.length&&v===steps[i].verb?'on':steps.slice(0,Math.min(i,steps.length)).some(x=>x.verb===v)?'done':'')+'">'+v[0].toUpperCase()+v.slice(1)+'</i>').join('')+'</div><div class="cv-dyn-dots">'+Array.from({length:total},(_,n)=>'<i class="'+(n<i?'done':n===i?'on':'')+'"></i>').join('')+'</div>';
+ const cuponDe=st=>m._cupon&&st.vida&&(st.vida.tipo==='descuento'||st.vida.tipo==='cofre');
+ const cardHtml=(st,n)=>{
+  if(cuponDe(st)){const c=m._cupon;return '<div class="cv-dyn" data-step="'+n+'"><div class="cv-dyn-k">'+(st.vida.tipo==='cofre'?'Cofre abierto · tu premio':'Tu descuento')+'</div><h3>'+esc(c.titulo||st.title)+'</h3><p>'+esc(c.txt||'')+'</p><div class="cv-cupon"><div class="cv-cupon-qr" id="cvCuponQr"></div><div class="cv-cupon-code">'+esc(c.code)+'</div><p>'+(c.redeemed_at?'Ya canjeado ✓':'Enséñalo en el sitio para canjearlo')+(c.expires_at?' · caduca '+new Date(c.expires_at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'')+'</p></div><div class="cv-dyn-btns"><button type="button" class="green" data-cupon-next>Siguiente</button></div></div>'}
+  return '<div class="cv-dyn" data-step="'+n+'"><div class="cv-dyn-k">'+esc(st.verb[0].toUpperCase()+st.verb.slice(1))+' · '+esc(st.kick)+' · '+(n+1)+' de '+steps.length+'</div><h3>'+esc(st.title)+'</h3><p>'+esc(st.txt)+'</p>'+(st.extra||'')+'<div class="cv-dyn-btns">'+st.btns.map((b,k)=>'<button type="button" class="'+esc(b[1]||'')+'" data-dyn="'+n+':'+k+'">'+esc(b[0])+'</button>').join('')+'</div><button type="button" class="cv-dyn-skip" data-dynskip="'+n+'">Saltar</button></div>'};
+ box.innerHTML='<div class="cv-rail-wrap"><div id="cvDynCab">'+cab(m._dynIdx)+'</div><div class="cv-rail" id="cvRail" aria-label="Qué pasa en esta área, desliza">'+steps.map(cardHtml).join('')+'<div class="cv-dyn" data-step="'+steps.length+'"><div class="cv-dyn-k">Área al día</div><h3>Ya lo has hecho todo aquí ✓</h3><p>Check, avisos y respuestas guardados. Si el sitio publica algo nuevo, te saltará aquí. Desliza atrás si quieres repetir algo.</p></div></div>'+(steps.length>1?'<p class="cv-rail-hint">Desliza → Información · Check · acciones</p>':'')+'</div>';
+ const rail=box.querySelector('#cvRail'),cabEl=box.querySelector('#cvDynCab');
+ const irA=(n,suave)=>{n=Math.max(0,Math.min(steps.length,n));m._dynIdx=n;const card=rail.children[n];if(card)rail.scrollTo({left:card.offsetLeft-rail.offsetLeft-2,behavior:suave?'smooth':'auto'});cabEl.innerHTML=cab(n)};
+ irA(m._dynIdx,false);
+ let raf=0;rail.addEventListener('scroll',()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;let best=0,bd=1e18;[...rail.children].forEach((c,n)=>{const d=Math.abs(c.offsetLeft-rail.offsetLeft-2-rail.scrollLeft);if(d<bd){bd=d;best=n}});if(best!==m._dynIdx){m._dynIdx=best;cabEl.innerHTML=cab(best)}})},{passive:true});
+ const nextFrom=n=>{irA(n+1,true);if(nl&&steps[n]&&steps[n].k!=='check')nl()};
+ const q=box.querySelector('#cvCuponQr');if(q&&m._cupon){try{if(typeof QRCodeStyling!=='undefined')new QRCodeStyling({width:170,height:170,type:'canvas',data:m._cupon.code,margin:2,qrOptions:{errorCorrectionLevel:'M'}}).append(q);else q.textContent=m._cupon.code}catch(e){q.textContent=m._cupon.code}}
+ const cn=box.querySelector('[data-cupon-next]');if(cn)cn.onclick=()=>{const n=m._dynIdx;m._cupon=null;cvDynPinta(m,a,j,post,nl);const r2=m.querySelector('#cvRail');if(r2&&r2.children[n+1])r2.scrollTo({left:r2.children[n+1].offsetLeft-r2.offsetLeft-2,behavior:'smooth'});m._dynIdx=Math.min(steps.length,n+1);if(nl)nl()};
+ box.querySelectorAll('[data-dyn]').forEach(b=>b.onclick=async()=>{const[n,k]=b.dataset.dyn.split(':').map(Number),st=steps[n];b.disabled=true;try{const fn=st.btns[k][2];if(fn)await fn()}catch(e){}b.disabled=false;if(m._cupon){m._dynIdx=n;cvDynPinta(m,a,j,post,nl);return}nextFrom(n)});
+ box.querySelectorAll('[data-dynskip]').forEach(b=>b.onclick=()=>nextFrom(+b.dataset.dynskip));
+ const vi=steps.findIndex(x=>x.validacion),st=vi>=0?steps[vi]:null;
+ if(st){const go=box.querySelector('#cvValGo');if(go)go.onclick=async()=>{const msg=box.querySelector('#cvValMsg'),nota=(box.querySelector('#cvValNota')||{}).value||'',file=(box.querySelector('#cvValFoto')||{}).files&&box.querySelector('#cvValFoto').files[0];
   if(!nota.trim()&&!file){msg.textContent='Deja una nota o una foto de lo que has visto.';return}
   go.disabled=true;msg.textContent='Comprobando que estás aquí…';
   let foto='';if(file){try{foto=await new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const sc=Math.min(1,800/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',.72))};img.onerror=rej;img.src=u})}catch(e){foto=''}}
   gp(async pp=>{setMe(pp.coords.latitude,pp.coords.longitude);
    try{const r=await fetch('/api/public?plan=validacion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a:'validar',id:st.validacion.id,anon:anon(),lat:pp.coords.latitude,lng:pp.coords.longitude,nota:nota.trim(),foto})}),jj=await r.json().catch(()=>null);
-    if(jj&&jj.ok){addPts(jj.pts||25);roiSay('¡Validado! +'+(jj.pts||25)+' puntos.'+(jj.recompensa?' Recompensa: '+jj.recompensa:''),'feliz');next();if(nl)nl()}
+    if(jj&&jj.ok){addPts(jj.pts||25);roiSay('¡Validado! +'+(jj.pts||25)+' puntos.'+(jj.recompensa?' Recompensa: '+jj.recompensa:''),'feliz');nextFrom(vi)}
     else{msg.textContent=(jj&&jj.why)||'No se pudo validar.';go.disabled=false}}catch(e){msg.textContent='Sin conexión. Inténtalo otra vez.';go.disabled=false}},
    ()=>{msg.textContent='Activa tu ubicación para validar en el sitio.';go.disabled=false})}}
 }
-function openArea(a){const aid=String(a.id).replace(/^ap:(pl-)?/,''),real=a.src!=='cofre'&&UU(aid),tiene=(...k)=>k.some(x=>a.fk.includes(x)),conTurno=tiene('reserva','turno','cola'),conOpina=tiene('pregunta','opinar','voz','cons'),conMuro=tiene('muro','ani');flyTo(a.la,a.lo,17);const it={id:'a|'+a.id,t:a.title,sub:a.tag,la:a.la,lo:a.lo,g:a.g},inP=MIA.has(it.id);
+function openArea(a){const aid=String(a.id).replace(/^ap:(pl-)?/,''),real=a.src!=='cofre'&&UU(aid),tiene=(...k)=>k.some(x=>a.fk.includes(x)),conTurno=tiene('reserva','turno','cola'),conOpina=tiene('valorar','encuesta','pregunta','opinar','voz','cons'),conMuro=tiene('muro','ani');flyTo(a.la,a.lo,17);const it={id:'a|'+a.id,t:a.title,sub:a.tag,la:a.la,lo:a.lo,g:a.g},inP=MIA.has(it.id);
  const m=modal(head(a.tag,a.title)+(descArea(a)?'<p class="ficha-desc">'+esc(descArea(a))+'</p>':'')+nowBox(a)+avisoOptHtml('aAvisoOpt')+'<div class="btn-group g2"><button type="button" class="btn-u primary" id="ac"><span class="ac-dot"></span>Check (+15 XP)</button><button type="button" class="btn-u '+(inP?'saved':'')+'" id="ap">'+(inP?'✓ Quiero ir':'Quiero ir')+'</button><button type="button" class="btn-u" id="al">Cómo llegar</button><button type="button" class="btn-u" id="ash">Compartir</button></div><div id="cvDyn"></div>'+(real?'<div id="cvFx"></div>'+((conTurno?'<div class="btn-group g1"><button type="button" class="btn-u" id="tu">Coger turno</button></div><p class="hero-sub" id="tuInfo" style="margin:0 0 10px"></p>':'')+(conOpina?'<div class="sec-label"><h3>¿Qué tal ha ido?</h3><span id="opn"></span></div><div id="fc" style="display:flex;gap:8px;margin-bottom:12px">'+['😞','🙁','😐','🙂','😄'].map((f,i)=>'<button type="button" class="btn-u" data-v="'+(i+1)+'" style="flex:1;font-size:22px;padding:10px 0">'+f+'</button>').join('')+'</div>':'')):'')+(a.src==='cofre'||(real&&conMuro)?'<div class="sec-label"><h3>Muro del área</h3><span id="nn"></span></div><div id="notes"></div><textarea class="input-clean" id="nt" rows="1" maxlength="200" placeholder="Nota breve para vecinos"></textarea><div class="btn-group g1"><button type="button" class="btn-u" id="ns">Publicar nota</button></div>':''));
  m.classList.add('cv-area-sheet');
  m.querySelector('#ac').onclick=()=>{const o=RT.g();stamp({id:it.id,t:a.title,la:a.la,lo:a.lo,xp:15},()=>addPts(10))};m.querySelector('#al').onclick=()=>window.open(dirUrl(a.la,a.lo,a.title),'_blank','noopener');m.querySelector('#ash').onclick=()=>shareIt(a.title,descArea(a),a.la,a.lo,'vivas',{k:'area',id:a.id,dsc:descArea(a),type:a.tag||'Área activa',place:a.title});m.querySelector('#ap').onclick=e=>{const on=mia(it);e.target.textContent=on?'✓ Quiero ir':'Quiero ir';cnt()};
  if(real){const post=o=>fetch('/api/public?plan=areact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:aid,anon:anon(),...o})}).then(x=>x.json()).catch(()=>null);
-  const nl=async()=>{const j=await jf('/api/public?plan=areact&id='+aid+'&anon='+anon(),10000),b=m.querySelector('#notes');if(!b)return;if(!j||!j.ok){b.innerHTML='<div class="note" style="color:var(--mut)">Muro no disponible ahora.</div>';return}
-   const nn=m.querySelector('#nn');if(nn)nn.textContent=j.muro.length?'últimas '+Math.min(3,j.muro.length)+' de '+j.muro.length:'';b.innerHTML=j.muro.length?j.muro.slice(0,3).map(x=>'<div class="note"><b>'+esc(x.n)+'</b> '+esc(x.t)+'</div>').join(''):'<div class="note" style="color:var(--mut)">Sé la primera persona en escribir.</div>';const c=m.querySelector('#ac');if(c)c.innerHTML='<span class="ac-dot"></span>Check (+15) · hoy '+j.hoy;
+  const nl=async()=>{const j=await jf('/api/public?plan=areact&id='+aid+'&anon='+anon(),10000),b=m.querySelector('#notes');if(!j||!j.ok){if(b)b.innerHTML='<div class="note" style="color:var(--mut)">Muro no disponible ahora.</div>';cvDynPinta(m,a,{},post,nl);return}
+   const nn=m.querySelector('#nn'),MU=j.muro||[];if(nn)nn.textContent=MU.length?'últimas '+Math.min(3,MU.length)+' de '+MU.length:'';if(b)b.innerHTML=MU.length?MU.slice(0,3).map(x=>'<div class="note"><b>'+esc(x.n)+'</b> '+esc(x.t)+'</div>').join(''):'<div class="note" style="color:var(--mut)">Sé la primera persona en escribir.</div>';const c=m.querySelector('#ac');if(c)c.innerHTML='<span class="ac-dot"></span>Check (+15) · hoy '+j.hoy;
    const ti=m.querySelector('#tuInfo'),tb=m.querySelector('#tu');if(ti&&tb&&j.cola){const q=j.cola;ti.textContent=(q.mi?'Tu número: '+q.mi+' · Ahora: '+(q.actual||'—')+(q.mi>q.actual?' · faltan '+(q.mi-q.actual):' · ¡es tu turno!'):'Ahora: '+(q.actual||'—')+' · Último número: '+(q.ultimo||0))+(q.nota?' · '+q.nota:'');tb.textContent=q.mi?'Tu turno: '+q.mi:'Coger turno';tb.disabled=!!q.mi}
    const on=m.querySelector('#opn');if(on&&j.opin)on.textContent=j.opin.n?j.opin.avg+' · '+j.opin.n+' hoy':'Sin opiniones hoy';cvDynPinta(m,a,j,post,nl);
-   const fx=m.querySelector('#cvFx');if(fx){let h='';const F=j.funciones||{};
+   const fx=m.querySelector('#cvFx');if(fx){let h='';const F=Array.isArray(j.funciones)?Object.fromEntries(j.funciones.map(k=>[k,1])):(j.funciones||{});
     if(F.waze||j.waze){const w=j.waze||{};h+='<div class="sec-label"><h3>Cómo está ahora</h3><span>'+(w.total?w.total+' avisos · 2 h':'Sin avisos recientes')+'</span></div><div class="btn-group g3">'+[['cola','Hay cola'],['abierto','Abierto'],['tranquilo','Tranquilo'],['cerrado','Cerrado'],['incidencia','Incidencia']].map(x=>'<button type="button" class="btn-u" data-waze="'+x[0]+'">'+x[1]+(w[x[0]]?' · '+w[x[0]]:'')+'</button>').join('')+'</div>'}
     if(j.encuesta)h+='<div class="sec-label"><h3>'+esc(j.encuesta.preg)+'</h3><span>'+j.encuesta.total+' votos</span></div><div class="btn-group g2">'+j.encuesta.ops.map((o,i)=>'<button type="button" class="btn-u" data-enc="'+i+'" '+(j.encuesta.mi!=null?'disabled':'')+'>'+esc(o)+' · '+(j.encuesta.votos[i]||0)+'</button>').join('')+'</div>';
     const sig=JSON.stringify([j.waze,j.encuesta,j.reserva,j.pago]);
@@ -3450,11 +3510,12 @@ function openReto(R){S.focus=R;try{drawMap();if(map)map.fitBounds(R.stops.map(x=
 /* ---------- crear área (3 pasos) ---------- */
 const F9=[['info','Información'],['agenda','Agenda'],['avisos','Avisos'],['muro','Muro'],['pregunta','Pregunta'],['check','Check'],['gana','Gana'],['reserva','Reserva'],['ruta','Ruta']];
 const FB=[['Información',[['info','Información'],['waze','Cómo está ahora']]],['Acción',[['check','Check'],['pasaporte','Pasaporte'],['reserva','Reservar plaza / cola'],['pago','Pago con link']]],['Interacción',[['valorar','Valorar'],['encuesta','Encuesta']]]];
-function openCreateArea(pre){pre=pre||{};const st={step:1,tipo:'',sitio:pre.sitio||'',la:pre.la!=null?pre.la:null,lo:pre.lo!=null?pre.lo:null,fn:new Set(),txt:'',em:''};
+function openCreateArea(pre){pre=pre||{};const st={step:1,tipo:'',sitio:pre.sitio||'',la:pre.la!=null?pre.la:null,lo:pre.lo!=null?pre.lo:null,fn:new Set(),txt:'',em:'',addr:pre.addr||''};
+ const fijaAddr=()=>{if(st.la==null)return;revAddr(st.la,st.lo).then(r=>{if(!r)return;st.addr=r.full;if(!st.sitio)st.sitio=r.label.replace(/ aprox\.$/,'');if(st.step===1&&W.isConnected)draw()})};
  const m=modal('<div id="cw"></div>');const W=m.querySelector('#cw');const $w=q=>W.querySelector(q);
  const keep=()=>{if($w('#cn'))st.sitio=$w('#cn').value.trim();if($w('#ct'))st.txt=$w('#ct').value.trim();if($w('#ce'))st.em=$w('#ce').value.trim()};
  const draw=()=>{const T3=['Lugar','Qué pasa aquí','Dar vida'];let h=head('Paso '+st.step+' de 3',T3[st.step-1])+'<div class="st3">'+T3.map((x,i)=>'<i class="'+(i<st.step?'on':'')+'"></i>').join('')+'</div>';
-  if(st.step===1)h+='<label class="field-lbl" for="cn">Nombre</label><input class="input-clean" id="cn" maxlength="60" value="'+esc(st.sitio)+'" placeholder="Ej. Plaza del Mercado"><label class="field-lbl">Dónde</label><div class="btn-group g2"><button type="button" class="btn-u '+(st.la!=null?'saved':'')+'" id="cg">'+(st.la!=null?'✓ Punto fijado':'Mi ubicación')+'</button><button type="button" class="btn-u" id="cp">Elegir en el mapa</button></div><label class="field-lbl">Tipo</label><div class="tg3">'+GR.map(g=>'<button type="button" data-a="'+g[1]+'" class="'+(st.tipo===g[1]?'on':'')+'">'+IC[g[0]]+'<span>'+g[1]+'</span></button>').join('')+'</div>';
+  if(st.step===1)h+='<label class="field-lbl" for="cn">Nombre</label><input class="input-clean" id="cn" maxlength="60" value="'+esc(st.sitio)+'" placeholder="Ej. Plaza del Mercado"><label class="field-lbl">Dónde</label><div class="btn-group g2"><button type="button" class="btn-u '+(st.la!=null?'saved':'')+'" id="cg">'+(st.la!=null?'✓ Punto fijado':'Mi ubicación')+'</button><button type="button" class="btn-u" id="cp">Elegir en el mapa</button></div>'+(st.la!=null?'<p class="v-addr" id="caddr">'+(st.addr?'<b>'+esc(st.addr)+'</b>':'Buscando calle y número…')+'</p>':'')+'<label class="field-lbl">Tipo</label><div class="tg3">'+GR.map(g=>'<button type="button" data-a="'+g[1]+'" class="'+(st.tipo===g[1]?'on':'')+'">'+IC[g[0]]+'<span>'+g[1]+'</span></button>').join('')+'</div>';
   else if(st.step===2)h+=FB.map(([t,L])=>'<label class="field-lbl">'+t+'</label><div class="tg3">'+L.map(f=>'<button type="button" data-fn="'+f[0]+'" class="'+(st.fn.has(f[0])?'on':'')+'"><span>'+f[1]+'</span></button>').join('')+'</div>').join('');
   else h+='<label class="field-lbl" for="ct">Titular o explicación</label><textarea class="input-clean" id="ct" rows="3" maxlength="300" placeholder="Qué verá y hará la gente aquí">'+esc(st.txt)+'</textarea><label class="field-lbl" for="ce">Tu email (opcional)</label><input class="input-clean" id="ce" type="email" value="'+esc(st.em)+'" autocomplete="email">';
   h+='<div class="msg-e" id="cm"></div><div class="btn-group '+(st.step>1?'g2':'g1')+'">'+(st.step>1?'<button type="button" class="btn-u" id="cb">Atrás</button>':'')+'<button type="button" class="btn-u primary" id="cx">'+(st.step<3?'Siguiente':'Enviar')+'</button></div>';
@@ -3462,17 +3523,17 @@ function openCreateArea(pre){pre=pre||{};const st={step:1,tipo:'',sitio:pre.siti
   W.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{keep();st.tipo=b.dataset.a;draw()});
   W.querySelectorAll('[data-fn]').forEach(b=>b.onclick=()=>{const k=b.dataset.fn;st.fn.has(k)?st.fn.delete(k):st.fn.add(k);b.classList.toggle('on')});
   if($w('#cb'))$w('#cb').onclick=()=>{keep();st.step--;draw()};
-  if($w('#cg'))$w('#cg').onclick=()=>{keep();gp(p=>{st.la=p.coords.latitude;st.lo=p.coords.longitude;draw()},()=>msg('No tengo tu GPS. Permite la ubicación o elige en el mapa.'))};
-  if($w('#cp'))$w('#cp').onclick=()=>{keep();pickOnMap('Toca el mapa donde está el área',ll=>{if(ll){st.la=ll.lat;st.lo=ll.lng}draw()})};
+  if($w('#cg'))$w('#cg').onclick=()=>{keep();gp(p=>{st.la=p.coords.latitude;st.lo=p.coords.longitude;st.addr='';draw();fijaAddr()},()=>msg('No tengo tu GPS. Permite la ubicación o elige en el mapa.'))};
+  if($w('#cp'))$w('#cp').onclick=()=>{keep();pickOnMap('Toca el mapa donde está el área',ll=>{if(ll){st.la=ll.lat;st.lo=ll.lng;st.addr=''}draw();if(ll)fijaAddr()})};
   $w('#cx').onclick=async()=>{keep();if(st.step===1){if(st.sitio.length<3)return msg('Escribe el nombre.');if(st.la==null)return msg('Fija dónde está.');if(!st.tipo)return msg('Elige el tipo.')}
    if(st.step===2&&!st.fn.size)return msg('Activa al menos una cosa.');
    if(st.step<3){st.step++;draw();return}
    const b=$w('#cx');b.disabled=true;b.textContent='Enviando…';const all=FB.flatMap(x=>x[1]),SRV={turno:'reserva',opinar:'pregunta'},keys=[...new Set([...st.fn].map(k=>SRV[k]||k).filter(k=>k!=='pago'))];
-   const texto='['+st.tipo+'] Activar: '+[...st.fn].map(k=>(all.find(f=>f[0]===k)||[k,k])[1]).join(', ')+'. '+st.txt;
+   const texto='['+st.tipo+'] Activar: '+[...st.fn].map(k=>(all.find(f=>f[0]===k)||[k,k])[1]).join(', ')+'. '+(st.addr?'Dirección aprox.: '+st.addr+'. ':'')+st.txt;
    const fail=t=>{b.disabled=false;b.textContent='Enviar';msg(t)};
-   try{const r=await fetch('/api/public?plan=propose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:texto.slice(0,780),lat:st.la,lng:st.lo,city:S.city||'',nombre:st.sitio,sitio:st.sitio,tipo:st.tipo,funciones:keys,radio:25,email:st.em})}),j=await r.json();if(!j.ok)return fail(j.why||'No se ha podido enviar.');
+   try{const r=await fetch('/api/public?plan=propose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:texto.slice(0,780),lat:st.la,lng:st.lo,city:S.city||'',nombre:st.sitio,sitio:st.sitio,lugar:st.addr||'',tipo:st.tipo,funciones:keys,radio:25,email:st.em})}),j=await r.json();if(!j.ok)return fail(j.why||'No se ha podido enviar.');
     W.innerHTML=head('Enviada',st.sitio)+'<p class="hero-sub" style="margin:0 0 14px">La revisamos antes de publicarla.</p><div class="btn-group g1"><button type="button" class="btn-u primary" id="cd">Entendido</button></div>';$w('.modal-close').onclick=()=>m.remove();$w('#cd').onclick=()=>m.remove()}catch(e){fail('Sin conexión. Inténtalo de nuevo.')}}};
- draw()}
+ draw();if(st.la!=null&&!st.addr)fijaAddr()}
 function openCreate(pre){if(pre&&pre.sitio)return openCreateArea(pre);const m=modal(head('Crear en el mapa','¿Qué quieres crear?')+'<div class="btn-group g1 create3"><button type="button" class="btn-u primary" id="kA">Un área activa</button><button type="button" class="btn-u" id="kR">Una ruta / reto</button></div><p class="src">Área: un sitio con check, pasaporte, reserva, avisos y valoraciones. Ruta/reto: paradas en orden, cada una con su check. Lo revisamos antes de publicar.</p><button type="button" class="btn-u contact-big" id="kC">Contacto · te respondemos rápido</button>');m.querySelector('#kA').onclick=()=>openCreateArea(pre);m.querySelector('#kR').onclick=()=>openRuta();m.querySelector('#kC').onclick=()=>{m.remove();$('btnContact').click()}}
 function pickOnMap(msg,cb){const o=document.querySelector('.modal-backdrop');if(o)o.style.display='none';setSheet('hide');let b=document.getElementById('pickBar');if(b)b.remove();b=document.createElement('div');b.id='pickBar';b.style.cssText='position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:2500;background:var(--ink);color:#fff;border-radius:24px;padding:10px 12px 10px 18px;display:flex;gap:10px;align-items:center;font-size:13px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25)';b.innerHTML='<span>'+esc(msg)+'</span><button type="button" style="all:unset;cursor:pointer;background:#fff;color:var(--ink);border-radius:16px;padding:6px 12px;font-weight:800">Cancelar</button>';document.body.append(b);const done=ll=>{b.remove();S.pick=null;if(o)o.style.display='';if(ll)cb(ll)};S.pick=done;b.querySelector('button').onclick=()=>done(null)}
 function openRuta(){const st={n:'',premio:'',em:'',stops:[{n:'',la:null,lo:null},{n:'',la:null,lo:null}]};const m=modal('<div id="rw"></div>');const W=m.querySelector('#rw');
