@@ -218,7 +218,7 @@ const kmd = (a, b, c, d) => { const t = x => x * Math.PI / 180, h = Math.sin(t(c
 const FNORM = { info: 'info', waze: 'waze', check: 'check', pasaporte: 'pasaporte', reserva: 'reserva', pago: 'pago', valorar: 'valorar', encuesta: 'encuesta', promo: 'pasaporte', reto: 'pasaporte', voz: 'encuesta', turno: 'reserva', muro: 'muro', ruleta: 'pasaporte', aviso: 'waze', plan: 'info', vota: 'encuesta', acceso: 'reserva', sos: 'sos', agenda: 'info', avisos: 'waze', pregunta: 'encuesta', gana: 'pasaporte', ruta: 'pasaporte', ficha: 'info', vent: 'pasaporte', cons: 'encuesta', cola: 'reserva', ani: 'valorar', opinar: 'valorar', tag: 'valorar', sello: 'pasaporte', qr: 'pasaporte', pay: 'pago' };
 // Funciones fijas de un área (Información · Acción · Interacción). Lo legacy se mapea a esto; muro/sos se conservan si ya existían.
 const FCANON = ['info', 'waze', 'check', 'pasaporte', 'reserva', 'pago', 'valorar', 'encuesta'];
-const canonF = f => { const o = {}; if (!f || typeof f !== 'object') return o; for (const k of Object.keys(f)) { if (k === 'cvmeta') { o.cvmeta = f[k]; continue; } let n = FNORM[k] || (['muro', 'sos'].includes(k) ? k : null); if ((k === 'voz' || k === 'pregunta') && f[k] && /caritas/i.test(String(f[k].fmt || ''))) n = 'valorar'; if (!n) continue; const v = (f[k] && typeof f[k] === 'object') ? { ...f[k] } : {}; if (n === 'encuesta') { v.preg = v.preg || v.prop || ''; v.ops = v.ops || ''; delete v.prop; delete v.fmt; } if (n === 'reserva') { if (v.plazas == null && v.aforo != null) v.plazas = v.aforo; } if (n === 'check') delete v.modo; if (n === 'pago' && !v.link && v.u) v.link = v.u; o[n] = { ...(o[n] || {}), ...v }; } if (o.pago && !/^https:\/\/\S+$/i.test(String(o.pago.link || ''))) delete o.pago; if (o.encuesta && (!String(o.encuesta.preg || '').trim() || String(o.encuesta.ops || '').split(/[\n|]/).filter(x => x.trim()).length < 2)) delete o.encuesta; return o };
+const canonF = f => { const o = {}; if (!f || typeof f !== 'object') return o; for (const k of Object.keys(f)) { if (k === 'cvmeta') { o.cvmeta = f[k]; continue; } let n = FNORM[k] || (['muro', 'sos'].includes(k) ? k : null); if ((k === 'voz' || k === 'pregunta') && f[k] && /caritas/i.test(String(f[k].fmt || ''))) n = 'valorar'; if (!n) continue; const v = (f[k] && typeof f[k] === 'object') ? { ...f[k] } : {}; if (n === 'encuesta') { v.preg = v.preg || v.prop || ''; v.ops = v.ops || ''; delete v.prop; delete v.fmt; } if (n === 'reserva') { if (v.plazas == null && v.aforo != null) v.plazas = v.aforo; } if (n === 'check') delete v.modo; if (n === 'pago' && !v.link && v.u) v.link = v.u; o[n] = { ...(o[n] || {}), ...v }; } if (o.pago) { const pr = parseFloat(String(o.pago.precio == null ? '' : o.pago.precio).replace(',', '.')); o.pago.precio = isFinite(pr) && pr > 0 ? Math.round(pr * 100) / 100 : null; if (!/^https:\/\/\S+$/i.test(String(o.pago.link || ''))) delete o.pago; } if (o.encuesta && (!String(o.encuesta.preg || '').trim() || String(o.encuesta.ops || '').split(/[\n|]/).filter(x => x.trim()).length < 2)) delete o.encuesta; return o };
 const FACT = { info: 'Ver información', waze: 'Cómo está ahora', check: 'Hacer Check', pasaporte: 'Sellar pasaporte', reserva: 'Reservar plaza / cola', pago: 'Pagar', valorar: 'Valorar con caritas', encuesta: 'Responder encuesta', muro: 'Escribir en el muro', sos: 'Pedir ayuda' };
 const FPRI = ['check', 'pasaporte', 'reserva', 'pago', 'waze', 'valorar', 'encuesta', 'info', 'muro', 'sos'];
 const zvOf = info => { const m = String(info || '').match(/\[\[zv:(\{[\s\S]*?\})\]\]/); if (!m) return {}; try { return JSON.parse(m[1]) } catch (e) { return {} } };
@@ -267,9 +267,266 @@ async function coverage(la, lo, km) {
   return { level, radius_km: km, people_signals_30d: people, active_areas: areas, validation_eta: { high: 'horas', medium: '1-2 días', low: 'varios días', none: 'sin personas activas aún: la propuesta queda en espera' }[level] };
 }
 
+
+// ---- Responsables por correo: organización / ciudad / zona / área ----
+// Todo vive en Supabase (organizations + org_members + org_id/responsable_email
+// en el área). Joan (all_data) puede todo; el resto solo su ámbito y su rol:
+// ver < editar < activar. El correo se verifica contra Supabase Auth, no se
+// cree lo que diga el navegador.
+const normTxt = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim().toLowerCase());
+const ROLE_RANK = { ver: 1, editar: 2, activar: 3 };
+async function verifiedEmail(req) {
+  const tok = String((req.headers && req.headers.authorization) || '').replace(/^Bearer\s+/i, '').trim();
+  if (!tok || !sbU() || !sbK()) return '';
+  try {
+    const r = await fetch(sbU() + '/auth/v1/user', { headers: { apikey: sbK(), Authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return '';
+    const j = await r.json();
+    return emailOk(j && j.email) ? String(j.email).toLowerCase() : '';
+  } catch (e) { return ''; }
+}
+async function authInfo(req) {
+  let a = {}; try { a = await require('./_org').auth(req) || {}; } catch (e) { }
+  const email = (emailOk(a.email) ? String(a.email).toLowerCase() : '') || await verifiedEmail(req);
+  return { org: a.org || null, email, admin: !!(a.org && a.org.all_data) };
+}
+async function memberRows(email) {
+  if (!emailOk(email)) return [];
+  const x = await sb('GET', 'org_members?select=*&email=ilike.' + encodeURIComponent(email) + '&limit=100');
+  return (Array.isArray(x.j) ? x.j : []).filter(m => m.active !== false);
+}
+function scopeMatches(m, ctx) {
+  const type = normTxt(m.scope_type || (m.area_id ? 'area' : 'organizacion'));
+  const val = normTxt(m.scope_value || '');
+  if (type === 'area') return !!(ctx.area_id && String(m.area_id || m.scope_value || '') === String(ctx.area_id));
+  if (type === 'ciudad') return !!(val && (val === normTxt(ctx.city) || val === normTxt(ctx.zona)));
+  if (type === 'zona') return !!(val && (val === normTxt(ctx.zona) || val === normTxt(ctx.city) || val === normTxt(ctx.lugar)));
+  // organizacion (defecto): solo su organización
+  return !!(m.org_id && ctx.org_id && String(m.org_id) === String(ctx.org_id));
+}
+async function permiso(req, ctx, need) {
+  const info = await authInfo(req);
+  if (info.admin) return { ok: true, ...info, role: 'activar' };
+  // Dueño histórico: la organización del panel sigue pudiendo gestionar lo suyo.
+  if (info.org && ctx.org_id && String(info.org.id) === String(ctx.org_id)) return { ok: true, ...info, role: 'activar' };
+  if (info.email && ctx.responsable_email && normTxt(info.email) === normTxt(ctx.responsable_email)) return { ok: true, ...info, role: 'activar' };
+  const rows = await memberRows(info.email);
+  const best = rows.filter(m => scopeMatches(m, ctx)).sort((x, y) => (ROLE_RANK[y.role] || 0) - (ROLE_RANK[x.role] || 0))[0];
+  return { ok: !!(best && (ROLE_RANK[best.role] || 0) >= (ROLE_RANK[need] || 1)), ...info, role: best ? best.role : null, member: best || null };
+}
+
 async function plan(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const q = req.query, T = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
+
+
+  if (q.plan === 'responsables') { // asignar correo responsable por organización/ciudad/zona/área (solo Joan asigna)
+    res.setHeader('Cache-Control', 'no-store');
+    let b = {}; if (req.method === 'POST') { b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {}; }
+    const info = await authInfo(req);
+    if (!info.email && !info.admin) return res.status(401).json({ ok: false, why: 'Inicia sesión en el panel.' });
+    const uuidR = x => /^[0-9a-f-]{32,40}$/i.test(String(x || ''));
+    if (req.method !== 'POST') {
+      const [orgs, members, areas] = await Promise.all([
+        sb('GET', 'organizations?select=*&order=name.asc&limit=200'),
+        sb('GET', 'org_members?select=*&order=created_at.desc&limit=500'),
+        sb('GET', 'area_props?select=id,nombre,lugar,city,org_id,cliente,responsable_email,status&status=in.(pending,approved)&order=created_at.desc&limit=200')]);
+      if (!Array.isArray(members.j)) return res.status(503).json({ ok: false, why: 'Falta ejecutar el SQL nuevo (org_members).' });
+      const myMembers = info.admin ? members.j : members.j.filter(m => normTxt(m.email) === normTxt(info.email));
+      const myOrgIds = new Set(myMembers.map(m => m.org_id).filter(Boolean).map(String));
+      if (info.org && info.org.id) myOrgIds.add(String(info.org.id));
+      const orgRows = (Array.isArray(orgs.j) ? orgs.j : []).filter(o => info.admin || myOrgIds.has(String(o.id)))
+        .map(o => ({ id: o.id, name: o.name || '', city: o.city || o.ciudad || '', zona: o.zona || '', responsable_email: o.responsable_email || o.email || '' }));
+      const areaRows = (Array.isArray(areas.j) ? areas.j : []).filter(a => info.admin || myMembers.some(m => scopeMatches(m, { org_id: a.org_id, city: a.city, zona: a.lugar, lugar: a.lugar, area_id: a.id })) || normTxt(a.responsable_email) === normTxt(info.email));
+      return res.status(200).json({ ok: true, admin: info.admin, email: info.email, organizations: orgRows, members: myMembers, areas: areaRows });
+    }
+    if (!info.admin) return res.status(403).json({ ok: false, why: 'Solo el administrador asigna responsables.' });
+    if (b.a === 'org_create') {
+      const name = T(b.name, 120); if (!name) return res.status(400).json({ ok: false, why: 'Pon el nombre de la organización.' });
+      const row = { name, city: T(b.city, 80), zona: T(b.zona, 120), responsable_email: emailOk(b.email) ? String(b.email).trim().toLowerCase() : null };
+      let x = await sb('POST', 'organizations', row, 'return=representation');
+      if (!x.ok) x = await sb('POST', 'organizations', { name }, 'return=representation');
+      const org = Array.isArray(x.j) && x.j[0];
+      return res.status(org ? 200 : 503).json({ ok: !!org, organization: org || null, why: org ? '' : 'No se pudo crear. ¿SQL nuevo ejecutado?' });
+    }
+    if (b.a === 'assign') {
+      const email = String(b.email || '').trim().toLowerCase(), role = ['ver', 'editar', 'activar'].includes(b.role) ? b.role : 'ver';
+      const scope_type = ['organizacion', 'ciudad', 'zona', 'area'].includes(b.scope_type) ? b.scope_type : 'organizacion';
+      if (!emailOk(email)) return res.status(400).json({ ok: false, why: 'Correo no válido.' });
+      const ZERO='00000000-0000-0000-0000-000000000000';
+      const row = { org_id: uuidR(b.org_id) ? b.org_id : ZERO, email, role, scope_type,
+        scope_value: T(b.scope_value, 160), area_id: uuidR(b.area_id) ? b.area_id : ZERO, active: true, updated_at: new Date().toISOString() };
+      if (scope_type === 'organizacion' && row.org_id === ZERO) return res.status(400).json({ ok: false, why: 'Elige organización.' });
+      if ((scope_type === 'ciudad' || scope_type === 'zona') && !row.scope_value) return res.status(400).json({ ok: false, why: 'Escribe la ciudad o zona.' });
+      if (scope_type === 'area' && row.area_id === ZERO) return res.status(400).json({ ok: false, why: 'Elige el área.' });
+      const x = await sb('POST', 'org_members?on_conflict=org_id,email,scope_type,scope_value,area_id', row, 'resolution=merge-duplicates,return=representation');
+      const member = Array.isArray(x.j) && x.j[0];
+      // Si es de un área, el área queda ligada a organización y responsable.
+      if (member && row.area_id !== ZERO) {
+        const patch = { responsable_email: email }; if (row.org_id !== ZERO) patch.org_id = row.org_id;
+        await sb('PATCH', 'area_props?id=eq.' + row.area_id, patch, 'return=minimal').catch(() => null);
+        await sb('PATCH', 'places?id=eq.' + row.area_id, patch, 'return=minimal').catch(() => null);
+      }
+      return res.status(member ? 200 : 503).json({ ok: !!member, member: member || null, why: member ? '' : 'No se pudo asignar. ¿SQL nuevo ejecutado?' });
+    }
+    if (b.a === 'revoke') {
+      if (!uuidR(b.id)) return res.status(400).json({ ok: false });
+      const x = await sb('PATCH', 'org_members?id=eq.' + b.id, { active: false, updated_at: new Date().toISOString() }, 'return=minimal');
+      return res.status(x.ok ? 200 : 503).json({ ok: !!x.ok });
+    }
+    if (b.a === 'area_link') { // ligar área a organización/responsable sin crear miembro
+      if (!uuidR(b.area_id)) return res.status(400).json({ ok: false, why: 'Elige el área.' });
+      const patch = {}; if (uuidR(b.org_id)) patch.org_id = b.org_id;
+      if (emailOk(b.email)) patch.responsable_email = String(b.email).trim().toLowerCase();
+      if (!Object.keys(patch).length) return res.status(400).json({ ok: false, why: 'Elige organización o correo.' });
+      let x = await sb('PATCH', 'area_props?id=eq.' + b.area_id, patch, 'return=representation');
+      if (!x.ok || !(Array.isArray(x.j) && x.j.length)) x = await sb('PATCH', 'places?id=eq.' + b.area_id, patch, 'return=representation');
+      return res.status(x.ok && Array.isArray(x.j) && x.j.length ? 200 : 503).json({ ok: !!(x.ok && Array.isArray(x.j) && x.j.length) });
+    }
+    return res.status(400).json({ ok: false, why: 'Acción no conocida.' });
+  }
+
+  if (q.plan === 'qrkit') { // Kit QR imprimible: lote de códigos únicos libres; el cliente activa cada uno asignando área/zona/responsable
+    let b = {}; if (req.method === 'POST') { b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {}; }
+    const uuidQ = x => /^[0-9a-f-]{32,40}$/i.test(String(x || ''));
+    const codeQ = x => /^CV-[A-Z0-9]{6}$/.test(String(x || '').toUpperCase());
+    const colsQ = 'codigo,nombre,lugar,email,tipo,estado,area_id,lat,lng,lote,org_id,ciudad,zona,responsable_email,kit_estado,activado_at,activado_por,created_at,updated_at';
+    const estadoQ = r => r.kit_estado || (r.area_id ? 'activado' : (['revocado', 'rechazado'].includes(String(r.estado || '')) ? 'revocado' : 'libre'));
+    const mapQ = r => ({ codigo: r.codigo, nombre: r.nombre || '', lugar: r.lugar || '', tipo: r.tipo || 'kit', estado: estadoQ(r), area_id: r.area_id || null,
+      org_id: r.org_id || null, ciudad: r.ciudad || '', zona: r.zona || '', responsable_email: r.responsable_email || r.email || '', lote: r.lote || '',
+      lat: r.lat != null ? +r.lat : null, lng: r.lng != null ? +r.lng : null, activado_at: r.activado_at || null,
+      url: 'https://www.citizenvoice.es/planes?qr=' + r.codigo });
+    const getQr = async codigo => { const x = await sb('GET', 'qr_puntos?select=' + colsQ + '&codigo=eq.' + codigo + '&limit=1'); return { ok: x.ok, row: Array.isArray(x.j) && x.j[0] }; };
+    // Resolver público al escanear: sin correo responsable ni datos internos.
+    if (req.method !== 'POST' && q.codigo) {
+      const codigo = String(q.codigo).toUpperCase();
+      if (!codeQ(codigo)) return res.status(400).json({ ok: false, why: 'Código QR no válido.' });
+      const { ok, row } = await getQr(codigo);
+      if (!ok) return res.status(503).json({ ok: false, why: 'Falta ejecutar actualizacion-facil.sql (sección 9, kit QR).' });
+      if (!row) return res.status(404).json({ ok: false, why: 'Ese QR no existe.' });
+      const r = mapQ(row); delete r.responsable_email; delete r.org_id; delete r.lote;
+      return res.status(200).json({ ok: true, qr: r, libre: r.estado === 'libre', activado: r.estado === 'activado' });
+    }
+    const info = await authInfo(req);
+    if (!info.email && !info.admin && !info.org) return res.status(401).json({ ok: false, why: 'Inicia sesión en el panel.' });
+    const members = info.admin ? [] : await memberRows(info.email);
+    const ctxQ = r => ({ org_id: r.org_id || null, city: r.ciudad || '', zona: r.zona || r.lugar || '', lugar: r.lugar || r.zona || '', area_id: r.area_id || null, responsable_email: r.responsable_email || r.email || '' });
+    const canSee = r => info.admin || (info.org && r.org_id && String(info.org.id) === String(r.org_id)) ||
+      (info.email && normTxt(info.email) === normTxt(r.responsable_email || r.email)) ||
+      members.some(m => scopeMatches(m, ctxQ(r)));
+    const canActivate = async (ctx, allowResponsable) => {
+      if (info.admin) return true;
+      if (info.org && ctx.org_id && String(info.org.id) === String(ctx.org_id)) return true;
+      if (members.some(m => scopeMatches(m, ctx) && (ROLE_RANK[m.role] || 0) >= ROLE_RANK.activar)) return true;
+      // Ser el correo responsable no da permiso para inventar otra ciudad/zona:
+      // solo vale para lo ya asignado a ti o un lote personal sin ámbito.
+      return !!(allowResponsable && info.email && normTxt(info.email) === normTxt(ctx.responsable_email));
+    };
+    const loadRefs = async () => {
+      const [orgs, aps, pls] = await Promise.all([
+        sb('GET', 'organizations?select=*&order=name.asc&limit=200'),
+        sb('GET', 'area_props?select=id,nombre,lugar,city,org_id,responsable_email,lat,lng,status&status=eq.approved&order=created_at.desc&limit=300'),
+        sb('GET', 'places?select=id,name,city,org_id,responsable_email,lat,lng&limit=300')]);
+      const orgRows = (Array.isArray(orgs.j) ? orgs.j : []).map(o => ({ id: o.id, name: o.name || '', city: o.city || o.ciudad || '', zona: o.zona || '', responsable_email: o.responsable_email || o.email || '' }))
+        .filter(o => info.admin || (info.org && String(info.org.id) === String(o.id)) || normTxt(o.responsable_email) === normTxt(info.email) || members.some(m => scopeMatches(m, { org_id: o.id, city: o.city, zona: o.zona, responsable_email: o.responsable_email })));
+      const areaRows = [
+        ...(Array.isArray(aps.j) ? aps.j : []).map(a => ({ id: a.id, nombre: a.nombre || '', lugar: a.lugar || '', city: a.city || '', org_id: a.org_id || null, responsable_email: a.responsable_email || '', lat: a.lat, lng: a.lng })),
+        ...(Array.isArray(pls.j) ? pls.j : []).map(a => ({ id: a.id, nombre: a.name || '', lugar: '', city: a.city || '', org_id: a.org_id || null, responsable_email: a.responsable_email || '', lat: a.lat, lng: a.lng }))]
+        .filter(a => info.admin || (info.org && a.org_id && String(info.org.id) === String(a.org_id)) || normTxt(a.responsable_email) === normTxt(info.email) ||
+          members.some(m => scopeMatches(m, { org_id: a.org_id, city: a.city, zona: a.lugar, lugar: a.lugar, area_id: a.id, responsable_email: a.responsable_email })));
+      return { organizations: orgRows, areas: areaRows };
+    };
+    if (req.method !== 'POST') {
+      const x = await sb('GET', 'qr_puntos?select=' + colsQ + '&or=(lote.not.is.null,kit_estado.not.is.null)&order=created_at.desc&limit=500');
+      if (!x.ok) return res.status(503).json({ ok: false, why: 'Falta ejecutar actualizacion-facil.sql (sección 9, kit QR).' });
+      const refs = await loadRefs();
+      const qrs = (Array.isArray(x.j) ? x.j : []).filter(canSee).map(mapQ);
+      return res.status(200).json({ ok: true, admin: info.admin, email: info.email, qrs,
+        resumen: { total: qrs.length, libres: qrs.filter(r => r.estado === 'libre').length, activados: qrs.filter(r => r.estado === 'activado').length },
+        organizations: refs.organizations, areas: refs.areas });
+    }
+    if (b.a === 'generate' || b.a === 'generar') {
+      const n = Math.max(1, Math.min(100, parseInt(b.n || b.cantidad || 12, 10) || 12));
+      const org_id = uuidQ(b.org_id) ? b.org_id : (info.org && uuidQ(info.org.id) ? info.org.id : null);
+      const ciudad = T(b.ciudad || b.city, 80), zona = T(b.zona, 120);
+      const responsable = emailOk(b.responsable_email || b.email) ? String(b.responsable_email || b.email).trim().toLowerCase() : (info.email || '');
+      const ctx = { org_id, city: ciudad, zona, lugar: zona, responsable_email: responsable };
+      if (!info.admin && !org_id && !ciudad && !zona && !responsable) return res.status(400).json({ ok: false, why: 'Elige organización, ciudad, zona o responsable para el lote.' });
+      if (!(await canActivate(ctx, !org_id && !ciudad && !zona))) return res.status(403).json({ ok: false, why: 'Fuera de tu zona o sin rol activar para crear este lote.' });
+      const lote = T(b.lote, 80) || ('Lote ' + new Date().toISOString().slice(0, 10) + ' ' + new Date().toISOString().slice(11, 16));
+      const titulo = T(b.titulo || b.nombre, 80) || 'Planazo';
+      const ALQ = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      for (let intento = 0; intento < 6; intento++) {
+        const codes = new Set();
+        while (codes.size < n) { let c = 'CV-'; for (let i = 0; i < 6; i++) c += ALQ[crypto.randomInt(ALQ.length)]; codes.add(c); }
+        const rows = [...codes].map(codigo => ({ codigo, tipo: 'kit', nombre: titulo, lugar: zona || ciudad, email: responsable || '',
+          estado: 'libre', kit_estado: 'libre', lote, org_id, ciudad, zona, responsable_email: responsable || null, area_id: null }));
+        const x = await sb('POST', 'qr_puntos', rows, 'return=representation');
+        if (x.ok && Array.isArray(x.j) && x.j.length === n) return res.status(200).json({ ok: true, lote, qrs: x.j.map(mapQ) });
+        if (intento === 5) return res.status(503).json({ ok: false, why: 'No se pudo generar el lote. ¿SQL sección 9 ejecutado?' });
+      }
+    }
+    if (b.a === 'activate' || b.a === 'activar' || b.a === 'assign' || b.a === 'asignar') {
+      const codigo = String(b.codigo || '').toUpperCase();
+      if (!codeQ(codigo)) return res.status(400).json({ ok: false, why: 'Código QR no válido.' });
+      const { ok, row } = await getQr(codigo);
+      if (!ok) return res.status(503).json({ ok: false, why: 'Falta ejecutar actualizacion-facil.sql (sección 9, kit QR).' });
+      if (!row) return res.status(404).json({ ok: false, why: 'Ese QR no existe.' });
+      if (estadoQ(row) === 'revocado') return res.status(403).json({ ok: false, why: 'Ese QR está revocado.' });
+      let area = null;
+      if (uuidQ(b.area_id)) {
+        const refs = await loadRefs(); area = refs.areas.find(a => String(a.id) === String(b.area_id)) || null;
+        if (!area && !info.admin) return res.status(403).json({ ok: false, why: 'Esa área está fuera de tu zona.' });
+        if (!area) {
+          const [ap, pl] = await Promise.all([
+            sb('GET', 'area_props?select=id,nombre,lugar,city,org_id,responsable_email,lat,lng&id=eq.' + b.area_id + '&limit=1'),
+            sb('GET', 'places?select=id,name,city,org_id,responsable_email,lat,lng&id=eq.' + b.area_id + '&limit=1')]);
+          const a0 = (Array.isArray(ap.j) && ap.j[0]) || null, p0 = (Array.isArray(pl.j) && pl.j[0]) || null;
+          if (a0) area = { id: a0.id, nombre: a0.nombre, lugar: a0.lugar || '', city: a0.city || '', org_id: a0.org_id || null, responsable_email: a0.responsable_email || '', lat: a0.lat, lng: a0.lng };
+          else if (p0) area = { id: p0.id, nombre: p0.name, lugar: '', city: p0.city || '', org_id: p0.org_id || null, responsable_email: p0.responsable_email || '', lat: p0.lat, lng: p0.lng };
+        }
+        if (!area) return res.status(404).json({ ok: false, why: 'Área no encontrada.' });
+      }
+      const org_id = uuidQ(b.org_id) ? b.org_id : (area && area.org_id) || row.org_id || (info.org && uuidQ(info.org.id) ? info.org.id : null);
+      const ciudad = T(b.ciudad || b.city || (area && area.city) || row.ciudad, 80);
+      const zona = T(b.zona || (area && area.lugar) || row.zona, 120);
+      const responsable = emailOk(b.responsable_email || b.email) ? String(b.responsable_email || b.email).trim().toLowerCase()
+        : ((area && area.responsable_email) || row.responsable_email || row.email || info.email || '');
+      if (!area && !zona && !ciudad && !org_id && !responsable) return res.status(400).json({ ok: false, why: 'Asigna un área, una zona o un responsable.' });
+      const target = { org_id, city: ciudad, zona, lugar: zona, area_id: area ? area.id : row.area_id, responsable_email: responsable };
+      if (!(await canActivate(ctxQ(row), true)) || !(await canActivate(target, !org_id && !ciudad && !zona && !area))) return res.status(403).json({ ok: false, why: 'Fuera de tu zona o sin rol activar.' });
+      const patch = { area_id: area ? area.id : (b.area_id === '' || b.area_id === null ? null : row.area_id), org_id, ciudad, zona,
+        responsable_email: responsable || null, email: responsable || '', nombre: T(b.nombre || (area && area.nombre) || row.nombre, 120) || 'Planazo',
+        lugar: T(b.lugar || zona || ciudad || (area && area.lugar) || row.lugar, 160), estado: 'activado', kit_estado: 'activado',
+        activado_at: new Date().toISOString(), activado_por: info.email || (info.org && info.org.name) || 'panel', updated_at: new Date().toISOString() };
+      if (area && area.lat != null) { patch.lat = area.lat; patch.lng = area.lng; }
+      const x = await sb('PATCH', 'qr_puntos?codigo=eq.' + codigo, patch, 'return=representation');
+      const saved = Array.isArray(x.j) && x.j[0];
+      if (!saved) return res.status(503).json({ ok: false, why: 'No se pudo activar. ¿SQL sección 9 ejecutado?' });
+      if (area && (org_id || responsable)) {
+        const ap = {}; if (org_id) ap.org_id = org_id; if (responsable) ap.responsable_email = responsable;
+        await sb('PATCH', 'area_props?id=eq.' + area.id, ap, 'return=minimal').catch(() => null);
+        await sb('PATCH', 'places?id=eq.' + area.id, ap, 'return=minimal').catch(() => null);
+      }
+      return res.status(200).json({ ok: true, qr: mapQ(saved) });
+    }
+    if (b.a === 'release' || b.a === 'liberar' || b.a === 'revoke' || b.a === 'revocar') {
+      const codigo = String(b.codigo || '').toUpperCase();
+      if (!codeQ(codigo)) return res.status(400).json({ ok: false, why: 'Código QR no válido.' });
+      const { ok, row } = await getQr(codigo);
+      if (!ok) return res.status(503).json({ ok: false, why: 'Falta ejecutar actualizacion-facil.sql (sección 9, kit QR).' });
+      if (!row) return res.status(404).json({ ok: false, why: 'Ese QR no existe.' });
+      if (!(await canActivate(ctxQ(row), true))) return res.status(403).json({ ok: false, why: 'Fuera de tu zona o sin rol activar.' });
+      const revocar = b.a === 'revoke' || b.a === 'revocar';
+      const patch = revocar ? { estado: 'revocado', kit_estado: 'revocado', pin: null, updated_at: new Date().toISOString() }
+        : { area_id: null, estado: 'libre', kit_estado: 'libre', activado_at: null, activado_por: null, updated_at: new Date().toISOString() };
+      const x = await sb('PATCH', 'qr_puntos?codigo=eq.' + codigo, patch, 'return=representation');
+      const saved = Array.isArray(x.j) && x.j[0];
+      return res.status(saved ? 200 : 503).json({ ok: !!saved, qr: saved ? mapQ(saved) : null });
+    }
+    return res.status(400).json({ ok: false, why: 'Acción no conocida: generate|activate|release|revoke' });
+  }
 
   if (q.plan === 'push') { // Push web: clave pública, suscribir «Avísame», prueba y envío (admin/token)
     let b = {}; if (req.method === 'POST') { b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {}; }
@@ -347,18 +604,32 @@ async function plan(req, res) {
       let x = await sb('GET', 'area_live?select=area_id,lat,lng,updated_at,expires_at,icono&area_id=eq.' + id + '&limit=1');
       if (!x.ok) x = await sb('GET', 'area_live?select=area_id,lat,lng,updated_at,expires_at&area_id=eq.' + id + '&limit=1');
       const r = Array.isArray(x.j) && x.j[0];
-      const a = await sb('GET', 'area_props?select=nombre,f&status=eq.approved&id=eq.' + id + '&limit=1'), ap = Array.isArray(a.j) && a.j[0], f = (ap && ap.f) || {};
-      return { area_id: id, nombre: ap ? ap.nombre : null, viva: !!(r && Date.parse(r.expires_at) > Date.now()), lat: r ? r.lat : null, lng: r ? r.lng : null, icono: (r && r.icono) || (f.cvmeta && f.cvmeta.paso1 && f.cvmeta.paso1.icono) || null, updated_at: r ? r.updated_at : null, expires_at: r ? r.expires_at : null, paradas: (f.cvmeta && f.cvmeta.paradas) || (f.cvmeta && f.cvmeta.paso1 && f.cvmeta.paso1.paradas) || [] };
+      const a = await sb('GET', 'area_props?select=nombre,lat,lng,lugar,city,texto,f&status=eq.approved&id=eq.' + id + '&limit=1'), ap = Array.isArray(a.j) && a.j[0], f = (ap && ap.f) || {}, m = f.cvmeta || {}, p1 = m.paso1 || {};
+      const paradas0 = m.paradas || p1.paradas || [];
+      const paradas = (Array.isArray(paradas0) ? paradas0 : []).map((z, i) => ({ ...z, id: z.id || z.parada_id || (id + ':' + i), nombre: z.nombre || z.n || z.name || ('Parada ' + (i + 1)), lat: z.lat != null ? z.lat : z.la, lng: z.lng != null ? z.lng : z.lo }));
+      const salida0 = m.salida || p1.salida || paradas.find(z => z.lat != null) || (ap && ap.lat != null ? { nombre: ap.lugar || ap.city || 'Salida', lat: ap.lat, lng: ap.lng } : null);
+      return { area_id: id, id, nombre: ap ? ap.nombre : null, viva: !!(r && Date.parse(r.expires_at) > Date.now()), en_marcha: !!(r && Date.parse(r.expires_at) > Date.now()), estado: (r && Date.parse(r.expires_at) > Date.now()) ? 'en_marcha' : 'sin_arrancar', lat: r ? r.lat : null, lng: r ? r.lng : null, salida: salida0, lugar: ap ? (ap.lugar || ap.city || '') : '', tipo: p1.tipo || m.tipo || '', desc: m.descripcion || p1.descripcion || '', hora_salida: p1.hora || m.hora_salida || '', icono: (r && r.icono) || p1.icono || m.icono || null, updated_at: r ? r.updated_at : null, expires_at: r ? r.expires_at : null, paradas };
     };
     if (q.plan === 'arealive' && req.method !== 'POST') {
       if (q.a === 'list' || q.list) { // vivas ahora (para pintarlas en el mapa); con lat/lng filtra por cercanía
         let x = await sb('GET', 'area_live?select=area_id,lat,lng,updated_at,expires_at,icono&expires_at=gt.' + new Date().toISOString() + '&limit=100');
         if (!x.ok) x = await sb('GET', 'area_live?select=area_id,lat,lng,updated_at,expires_at&expires_at=gt.' + new Date().toISOString() + '&limit=100');
         let rows = Array.isArray(x.j) ? x.j : [];
-        const la = +q.lat, lo = +q.lng, kmMax = Math.min(60, Math.max(1, +q.km || 20));
+        const la = +q.lat, lo = +q.lng, kmMax = Math.min(15, Math.max(1, +q.km || 15));
         if (isFinite(la) && isFinite(lo)) rows = rows.filter(r => kmd(la, lo, +r.lat, +r.lng) <= kmMax);
         const vivas = [];
         for (const r of rows.slice(0, 60)) { const v = await vistaViva(r.area_id); if (v.viva) vivas.push(v); }
+        // También las móviles aprobadas aún sin arrancar: se ven en Áreas en su salida.
+        const ap = await sb('GET', 'area_props?select=id,nombre,lat,lng,lugar,city,texto,f&status=eq.approved&limit=200');
+        for (const a of (Array.isArray(ap.j) ? ap.j : [])) {
+          if (vivas.some(v => v.area_id === a.id)) continue;
+          const f = a.f || {}, m = f.cvmeta || {}, p1 = m.paso1 || {};
+          const movil = p1.movil || p1.viva || m.movil || m.viva || /viva|movil|móvil/.test(String(p1.modo || m.modo || '').toLowerCase()) || ['bus','trenet','tren','running','andar','limpieza','policia','quedada','bici','servicios','reparto','comercio'].includes(String(p1.icono || m.icono || '').toLowerCase());
+          if (!movil) continue;
+          const v = await vistaViva(a.id), pos = v.salida || {};
+          if (isFinite(la) && isFinite(lo) && !(isFinite(+pos.lat) && isFinite(+pos.lng) && kmd(la, lo, +pos.lat, +pos.lng) <= kmMax)) continue;
+          vivas.push(v);
+        }
         return res.status(200).json({ ok: true, vivas });
       }
       let id = String(q.id || '');
@@ -403,9 +674,18 @@ async function plan(req, res) {
       }
       return res.status(y.ok ? 200 : 503).json({ ok: !!y.ok, area_id: r.area_id, viva: !!y.ok, expires_at: exp, seguir: 'https://www.citizenvoice.es/planes?viva=' + r.area_id, why: y.ok ? '' : 'Falta ejecutar actualizacion-facil.sql (area_live).' });
     }
-    // areaact: solo administrador. Sin a = activar propuesta (aprueba + cliente + código + QR→área + PIN conductor de 3 números)
-    let a; try { a = await require('./_org').auth(req) } catch (e) { a = {}; }
-    if (!a || !a.org || !a.org.all_data) return res.status(401).json({ ok: false, why: 'Solo administrador' });
+    // areaact: Joan o responsable con rol «activar» en su organización/ciudad/zona/área.
+    const infoA = await authInfo(req);
+    if (!infoA.email && !infoA.admin) return res.status(401).json({ ok: false, why: 'Inicia sesión en el panel' });
+    const puedeActivar = async areaId => {
+      if (infoA.admin) return true;
+      if (!/^[0-9a-f-]{32,40}$/i.test(String(areaId || ''))) return false;
+      const x = await sb('GET', 'area_props?select=id,org_id,city,lugar,responsable_email&id=eq.' + areaId + '&limit=1');
+      const r = Array.isArray(x.j) && x.j[0];
+      const ctx = r ? { org_id: r.org_id, city: r.city, zona: r.lugar, lugar: r.lugar, area_id: areaId, responsable_email: r.responsable_email }
+        : { area_id: areaId };
+      return (await permiso(req, ctx, 'activar')).ok;
+    };
     if (req.method !== 'POST') return res.status(405).json({ ok: false });
     const nuevoPin = () => String(require('crypto').randomInt(0, 1000)).padStart(3, '0');
     if (b.a === 'revocar' || b.a === 'pin' || b.a === 'stop') { // revocar QR+PIN · regenerar PIN · parar la viva
@@ -413,8 +693,8 @@ async function plan(req, res) {
       let qr = null;
       if (/^CV-[A-Z0-9]{6}$/.test(codigo)) { const x = await sb('GET', 'qr_puntos?select=codigo,area_id&codigo=eq.' + codigo + '&limit=1'); qr = Array.isArray(x.j) && x.j[0]; }
       else if (uuid(id)) { const x = await sb('GET', 'qr_puntos?select=codigo,area_id&area_id=eq.' + id + '&limit=1'); qr = Array.isArray(x.j) && x.j[0]; }
-      if (b.a === 'stop') { const aid = (qr && qr.area_id) || (uuid(id) ? id : ''); if (!aid) return res.status(404).json({ ok: false }); const y = await sb('DELETE', 'area_live?area_id=eq.' + aid, null, 'return=minimal'); return res.status(200).json({ ok: !!y.ok, area_id: aid, viva: false }); }
-      if (!qr) return res.status(404).json({ ok: false, why: 'QR no encontrado.' });
+      if (b.a === 'stop') { const aid = (qr && qr.area_id) || (uuid(id) ? id : ''); if (!aid) return res.status(404).json({ ok: false }); if (!(await puedeActivar(aid))) return res.status(403).json({ ok: false, why: 'Fuera de tu zona o sin rol activar.' }); const y = await sb('DELETE', 'area_live?area_id=eq.' + aid, null, 'return=minimal'); return res.status(200).json({ ok: !!y.ok, area_id: aid, viva: false }); }
+      if (!qr) return res.status(404).json({ ok: false, why: 'QR no encontrado.' }); if (!(await puedeActivar(qr.area_id))) return res.status(403).json({ ok: false, why: 'Fuera de tu zona o sin rol activar.' });
       if (b.a === 'pin') { const pin = nuevoPin(); const y = await sb('PATCH', 'qr_puntos?codigo=eq.' + qr.codigo, { pin, estado: 'activo', pin_fallos: 0, pin_bloqueado_hasta: null }, 'return=minimal'); return res.status(y.ok ? 200 : 503).json({ ok: !!y.ok, codigo: qr.codigo, pin_conductor: pin, pin, conductor: 'https://www.citizenvoice.es/planes?conductor=' + qr.codigo }); }
       const y = await sb('PATCH', 'qr_puntos?codigo=eq.' + qr.codigo, { estado: 'revocado', pin: null }, 'return=minimal');
       if (qr.area_id) { try { await sb('DELETE', 'area_live?area_id=eq.' + qr.area_id, null, 'return=minimal'); } catch (e) { } }
@@ -423,6 +703,7 @@ async function plan(req, res) {
     const id = String(b.id || ''); if (!uuid(id)) return res.status(400).json({ ok: false, why: 'Falta el id de la propuesta.' });
     const x = await sb('GET', 'area_props?select=*&id=eq.' + id + '&limit=1'), r = Array.isArray(x.j) && x.j[0];
     if (!r) return res.status(404).json({ ok: false, why: 'Propuesta no encontrada.' });
+    if (!(await puedeActivar(id))) return res.status(403).json({ ok: false, why: 'Fuera de tu zona o sin rol activar.' });
     const AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let codigo = String(b.codigo || r.codigo || (r.f && r.f.cvmeta && r.f.cvmeta.paso3 && r.f.cvmeta.paso3.qr && r.f.cvmeta.paso3.qr.codigo) || '').toUpperCase();
     if (!/^CV-[A-Z0-9]{6}$/.test(codigo)) { codigo = 'CV-'; for (let i = 0; i < 6; i++) codigo += AL[require('crypto').randomInt(AL.length)]; }
@@ -650,19 +931,36 @@ async function plan(req, res) {
     const id = String(b.id || q.id || '').replace(/^pl-/, ''); if (!uuid(id)) return res.status(400).json({ ok: false }); // pl-<uuid> = área del panel en el mapa: mismo id real
     const day = todayMad();
     const me = String(b.anon || q.anon || ''), eqd = '&area_id=eq.' + id + '&day=eq.' + day;
-    const cfgArea = async () => { const ap = await sb('GET', 'area_props?select=nombre,f&status=eq.approved&id=eq.' + id + '&limit=1'), r0 = Array.isArray(ap.j) && ap.j[0]; if (r0) return { nombre: r0.nombre, f: canonF(r0.f || {}) }; const pl = await sb('GET', 'places?select=name,info&id=eq.' + id + '&limit=1'), p0 = Array.isArray(pl.j) && pl.j[0]; if (p0) { const z = zvOf(p0.info), v = z.v2 || {}; return { nombre: p0.name, f: canonF({ ...(v.f || {}), ...(v.pay && v.pay.u ? { pago: { link: v.pay.u } } : {}) }) }; } return { nombre: null, f: {} }; };
+    const cfgArea = async () => { let ap = await sb('GET', 'area_props?select=nombre,f,cliente,org_id,responsable_email,city,lat,lng,lugar&status=eq.approved&id=eq.' + id + '&limit=1'); if (!Array.isArray(ap.j)) ap = await sb('GET', 'area_props?select=nombre,f&status=eq.approved&id=eq.' + id + '&limit=1'); const r0 = Array.isArray(ap.j) && ap.j[0]; if (r0) return { nombre: r0.nombre, cliente: r0.cliente || '', org_id: r0.org_id || null, responsable_email: r0.responsable_email || '', city: r0.city || '', area_id: id, lat: r0.lat, lng: r0.lng, lugar: r0.lugar || '', f: canonF(r0.f || {}) }; let pl = await sb('GET', 'places?select=name,info,cliente,org_id,responsable_email,city,lat,lng&id=eq.' + id + '&limit=1'); if (!Array.isArray(pl.j)) pl = await sb('GET', 'places?select=name,info&id=eq.' + id + '&limit=1'); const p0 = Array.isArray(pl.j) && pl.j[0]; if (p0) { const z = zvOf(p0.info), v = z.v2 || {}; return { nombre: p0.name, cliente: p0.cliente || '', org_id: p0.org_id || null, responsable_email: p0.responsable_email || '', city: p0.city || '', area_id: id, lat: p0.lat, lng: p0.lng, lugar: '', f: canonF({ ...(v.f || {}), ...(v.pay && v.pay.u ? { pago: { link: v.pay.u, concepto: v.pay.concepto || '', precio: v.pay.precio } } : {}) }) }; } return { nombre: null, cliente: '', org_id: null, f: {} }; };
+    const resCfg = f => { const r = (f && f.reserva) || {}, horas = String(r.horas || '').split(/[ ,;]+/).map(x => x.trim()).filter(x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)).slice(0, 24), dias = String(r.dias == null || r.dias === '' ? '1,2,3,4,5,6,0' : r.dias).split(/[ ,;]+/).map(x => +x).filter(x => x >= 0 && x <= 6), bloqueos = String(r.bloqueos || '').split(/[ ,;]+/).map(x => x.trim()).filter(x => /^\d{4}-\d\d-\d\d$/.test(x)).slice(0, 60);
+      return { que: String(r.que || '').slice(0, 80), acceso_que: String(r.acceso_que || '').slice(0, 80), acceso_minutos: Math.max(0, Math.min(240, Math.round(+r.acceso_minutos) || 30)), modo: r.modo || 'Cola', dias: [...new Set(dias)], horas: [...new Set(horas)].sort(), duracion: Math.max(5, Math.min(720, Math.round(+r.duracion) || 60)), plazas: +r.plazas > 0 ? Math.round(+r.plazas) : null, bloqueos }; };
+    const fechaMas = (base, n) => { const d = new Date(base + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const horaMad = () => new Date().toLocaleTimeString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 5);
+    const puedeGestionar = async cfg => (await permiso(req, { org_id: cfg && cfg.org_id, city: cfg && cfg.city, zona: cfg && cfg.lugar, lugar: cfg && cfg.lugar, area_id: id, responsable_email: cfg && cfg.responsable_email }, 'editar')).ok;
     const salaRows = async (sala, desde) => { const x = await sb('GET', 'chat_msgs?select=anon,texto,created_at&sala=eq.' + encodeURIComponent(sala) + (desde ? '&created_at=gte.' + encodeURIComponent(desde) : '') + '&order=created_at.desc&limit=1000'); return Array.isArray(x.j) ? x.j : null; };
-    const resumen = async () => { const [c, w, o, qd, qa, qm, cfg, wz, en, rs] = await Promise.all([sb('GET', 'area_checks?select=anon' + eqd + '&limit=1000'), sb('GET', 'area_wall?select=nick,body,created_at&hidden=eq.false&area_id=eq.' + id + '&order=created_at.desc&limit=20'), sb('GET', 'area_opinions?select=v' + eqd + '&limit=2000'), sb('GET', 'area_queue?select=num' + eqd + '&order=num.desc&limit=1'), sb('GET', 'area_queue_cur?select=actual' + eqd + '&limit=1'), anonOk(me) ? sb('GET', 'area_queue?select=num' + eqd + '&anon=eq.' + me + '&limit=1') : Promise.resolve({ j: null }), cfgArea(), salaRows('waze:' + id, new Date(Date.now() - 2 * 36e5).toISOString()), salaRows('encuesta:' + id + ':' + day), salaRows('reserva:' + id + ':' + day)]); if (!Array.isArray(c.j) || !Array.isArray(w.j)) return null;
+    const resumen = async () => { const hasta7 = fechaMas(day, 6);
+      const [c, w, o, qd, qa, qm, cfg, wz, en, rs, vd, rb, vl] = await Promise.all([sb('GET', 'area_checks?select=anon' + eqd + '&limit=1000'), sb('GET', 'area_wall?select=nick,body,created_at&hidden=eq.false&area_id=eq.' + id + '&order=created_at.desc&limit=20'), sb('GET', 'area_opinions?select=v' + eqd + '&limit=2000'), sb('GET', 'area_queue?select=num' + eqd + '&order=num.desc&limit=1'), sb('GET', 'area_queue_cur?select=actual,nota,updated_at' + eqd + '&limit=1'), anonOk(me) ? sb('GET', 'area_queue?select=num' + eqd + '&anon=eq.' + me + '&limit=1') : Promise.resolve({ j: null }), cfgArea(), salaRows('waze:' + id, new Date(Date.now() - 2 * 36e5).toISOString()), salaRows('encuesta:' + id + ':' + day), salaRows('reserva:' + id + ':' + day), salaRows('vida:' + id, new Date(Date.now() - 7 * 864e5).toISOString()), sb('GET', 'area_reservas?select=code,device_id,nombre,fecha,hora,duracion,estado,asistencia,pago_estado,pago_concepto,pago_precio&area_id=eq.' + id + '&estado=eq.reservada&fecha=gte.' + day + '&fecha=lte.' + hasta7 + '&order=fecha.asc,hora.asc&limit=1000'), sb('GET', 'agent_validations?select=id,status,que,donde,urgencia,recompensa,nota,checked_at,expires_at&area_id=eq.' + id + '&status=in.(open,done)&order=created_at.desc&limit=1')]);
+      if (!Array.isArray(c.j) || !Array.isArray(w.j)) return null;
       const ov = Array.isArray(o.j) ? o.j.map(x => +x.v) : null, f = cfg.f || {};
       const waze = {}; (wz || []).forEach(x => { if (['cola', 'abierto', 'cerrado', 'incidencia', 'tranquilo'].includes(x.texto)) waze[x.texto] = (waze[x.texto] || 0) + 1; });
       const ops = f.encuesta ? String(f.encuesta.ops || '').split(/[\n|]/).map(x => x.trim()).filter(Boolean).slice(0, 6) : [], votos = ops.map(() => 0); let miVoto = null;
       (en || []).forEach(x => { const i = +x.texto; if (i >= 0 && i < ops.length) { votos[i]++; if (x.anon === me) miVoto = i; } });
-      const plazas = f.reserva && +f.reserva.plazas > 0 ? Math.round(+f.reserva.plazas) : null;
-      return { hoy: c.j.length, nombre: cfg.nombre, funciones: FCANON.filter(k => f[k]), muro: w.j.map(x => ({ n: x.nick || 'Vecino', t: x.body, at: x.created_at })), opin: ov ? { n: ov.length, avg: ov.length ? Math.round(ov.reduce((a, v) => a + v, 0) / ov.length * 10) / 10 : null } : null, cola: Array.isArray(qd.j) ? { ultimo: qd.j[0] ? qd.j[0].num : 0, actual: Array.isArray(qa.j) && qa.j[0] ? qa.j[0].actual : 0, mi: Array.isArray(qm.j) && qm.j[0] ? qm.j[0].num : null } : null,
+      const rc = resCfg(f), plazas = rc.plazas, rows = Array.isArray(rb.j) ? rb.j : null, hm = horaMad();
+      const min = h => { const p = String(h).slice(0, 5).split(':'); return (+p[0]) * 60 + (+p[1]); };
+      const dias7 = rows && rc.horas.length ? Array.from({ length: 7 }, (_, i) => { const fecha = fechaMas(day, i), ds = new Date(fecha + 'T12:00:00Z').getUTCDay(), bloqueado = rc.bloqueos.includes(fecha) || !rc.dias.includes(ds);
+        return { fecha, dia_semana: ds, bloqueado, horas: rc.horas.map(hora => { const ini = min(hora), ocupadas = rows.filter(x => String(x.fecha).slice(0, 10) === fecha && min(x.hora) < ini + rc.duracion && min(x.hora) + (+x.duracion || 60) > ini).length, pasada = fecha === day && hora <= hm;
+          return { hora, ocupadas, quedan: plazas ? Math.max(0, plazas - ocupadas) : null, lleno: !!(plazas && ocupadas >= plazas), pasada }; }) }; }) : [];
+      const mis = rows ? rows.filter(x => x.device_id === me).map(x => ({ code: x.code, nombre: x.nombre, fecha: String(x.fecha).slice(0, 10), hora: String(x.hora).slice(0, 5), duracion: x.duracion, asistencia: x.asistencia, pago_estado: x.pago_estado, pago_concepto: x.pago_concepto || '', pago_precio: x.pago_precio })) : [];
+      const ocupadasHoy = rows ? rows.filter(x => String(x.fecha).slice(0, 10) === day).length : (rs ? rs.length : 0);
+      let dominio = ''; try { dominio = f.pago ? new URL(f.pago.link).hostname : ''; } catch (e) { }
+      const vida = (vd || []).map(x => { try { const v = JSON.parse(x.texto); return { id: v.id || '', tipo: v.tipo || 'info', titulo: v.titulo || '', txt: v.txt || '', pista: v.pista || '', premio: v.premio || '', puntos: +v.puntos || 0, hasta: v.hasta || null, cupon: v.cupon !== false, at: x.created_at }; } catch (e) { return null; } }).filter(v => v && v.txt && (!v.hasta || Date.parse(v.hasta) > Date.now())).slice(0, 5);
+      const valRow = Array.isArray(vl && vl.j) && vl.j[0] && (vl.j[0].status !== 'open' || !vl.j[0].expires_at || Date.parse(vl.j[0].expires_at) > Date.now()) ? vl.j[0] : null;
+      return { hoy: c.j.length, nombre: cfg.nombre, vida, validacion: valRow ? { id: valRow.id, estado: valRow.status, que: valRow.que, donde: valRow.donde || '', urgencia: valRow.urgencia || 'normal', recompensa: valRow.recompensa || '', nota: valRow.status === 'done' ? (valRow.nota || '') : '', comprobado_en: valRow.checked_at || null, caduca: valRow.expires_at || null } : null, cliente: cfg.cliente || '', funciones: FCANON.filter(k => f[k]), muro: w.j.map(x => ({ n: x.nick || 'Vecino', t: x.body, at: x.created_at })), opin: ov ? { n: ov.length, avg: ov.length ? Math.round(ov.reduce((a, v) => a + v, 0) / ov.length * 10) / 10 : null } : null,
+        cola: Array.isArray(qd.j) ? { ultimo: qd.j[0] ? qd.j[0].num : 0, actual: Array.isArray(qa.j) && qa.j[0] ? qa.j[0].actual : 0, nota: Array.isArray(qa.j) && qa.j[0] ? (qa.j[0].nota || '') : '', actualizado: Array.isArray(qa.j) && qa.j[0] ? (qa.j[0].updated_at || null) : null, mi: Array.isArray(qm.j) && qm.j[0] ? qm.j[0].num : null } : null,
         waze: wz ? { ...waze, total: Object.values(waze).reduce((a, v) => a + v, 0), ventana_h: 2 } : null,
         encuesta: f.encuesta ? { preg: f.encuesta.preg, ops, votos, total: votos.reduce((a, v) => a + v, 0), mi: miVoto } : null,
-        reserva: rs ? { ocupadas: rs.length, plazas, mi: rs.some(x => x.anon === me) } : null,
-        pago: f.pago ? { link: f.pago.link, concepto: f.pago.concepto || '' } : null }; };
+        reserva: f.reserva ? { que: rc.que, modo: rc.modo, duracion: rc.duracion, plazas, ocupadas: ocupadasHoy, quedan: plazas ? Math.max(0, plazas - ocupadasHoy) : null, lleno: !!(plazas && ocupadasHoy >= plazas), mi: mis.length > 0 || (rs ? rs.some(x => x.anon === me) : false), dias: dias7, mis, corta: !!(rows && rc.horas.length && plazas), acceso: rc.acceso_que ? { que: rc.acceso_que, minutos_antes: rc.acceso_minutos } : null } : null,
+        pago: f.pago ? { link: f.pago.link, concepto: f.pago.concepto || '', precio: f.pago.precio, quien: cfg.cliente || cfg.nombre || '', dominio } : null }; };
     if (req.method !== 'POST') { const d = await resumen(); return d ? res.status(200).json({ ok: true, ...d }) : res.status(503).json({ ok: false, why: 'Faltan las tablas area_checks y area_wall.' }); }
     if (db.limited(req, 20)) return res.status(429).json({ ok: false, why: 'Vas muy rápido.' });
     if (!anonOk(b.anon)) return res.status(400).json({ ok: false });
@@ -681,8 +979,112 @@ async function plan(req, res) {
       if (m > max) return res.status(200).json({ ok: false, why: 'Estás a ' + m + ' m. Acércate a menos de ' + max + ' m.' });
       const r = await sb('POST', 'area_checks?on_conflict=area_id,anon,day', { area_id: id, anon: b.anon, day }, 'resolution=ignore-duplicates,return=representation');
       if (!r.ok) return res.status(503).json({ ok: false, why: 'No se pudo guardar el check.' });
-      const nuevo = Array.isArray(r.j) && r.j.length > 0, d = await resumen();
-      return res.status(200).json({ ok: true, nuevo, pts: nuevo ? 15 : 0, hoy: d ? d.hoy : null });
+      const nuevo = Array.isArray(r.j) && r.j.length > 0;
+      let pasaporte = null;
+      try { // un solo Check completa también el pasaporte si el área está en una campaña viva
+        const cx = await sb('GET', 'passport_campaigns?select=*&status=eq.live&area_ids=cs.{' + id + '}&limit=5');
+        const camp = (Array.isArray(cx.j) ? cx.j : []).find(z => Date.parse(z.starts_at) <= Date.now() && Date.parse(z.ends_at) >= Date.now());
+        if (camp) {
+          let px = await sb('POST', 'passports?on_conflict=campaign_id,device_id', { campaign_id: camp.id, device_id: b.anon }, 'resolution=merge-duplicates,return=representation');
+          let pp = Array.isArray(px.j) && px.j[0];
+          if (!pp) { const g = await sb('GET', 'passports?select=*&campaign_id=eq.' + camp.id + '&device_id=eq.' + encodeURIComponent(b.anon) + '&limit=1'); pp = Array.isArray(g.j) && g.j[0]; }
+          if (pp) {
+            const sx = await sb('POST', 'passport_stamps?on_conflict=passport_id,area_id', { campaign_id: camp.id, passport_id: pp.id, area_id: id, qr_codigo: 'CHECK-GPS' }, 'resolution=ignore-duplicates,return=representation');
+            const st = await sb('GET', 'passport_stamps?select=area_id&passport_id=eq.' + pp.id + '&limit=200');
+            const sellos = Array.isArray(st.j) ? st.j.length : 0;
+            let completado = !!pp.completed_at;
+            if (sellos >= camp.stamps_needed && !completado) {
+              const entry = 'CV-P-' + require('crypto').randomBytes(4).toString('hex').toUpperCase().slice(0, 6);
+              const y = await sb('PATCH', 'passports?id=eq.' + pp.id + '&completed_at=is.null', { completed_at: new Date().toISOString(), draw_entry: entry }, 'return=representation');
+              completado = !!(y.ok && Array.isArray(y.j) && y.j[0]) || completado;
+            }
+            pasaporte = { campaign_id: camp.id, nombre: camp.name, sellos, total: camp.stamps_needed, nuevo_sello: !!(sx.ok && Array.isArray(sx.j) && sx.j.length), completado };
+          }
+        }
+      } catch (e) { }
+      const d = await resumen();
+      return res.status(200).json({ ok: true, nuevo, pts: nuevo ? 15 : 0, hoy: d ? d.hoy : null, pasaporte });
+    }
+    if (b.a === 'darvida') { // cliente da vida en 10 segundos: turno, descuento, obras, nueva info
+      const cfg = await cfgArea(); if (!(await puedeGestionar(cfg))) return res.status(401).json({ ok: false, why: 'Solo el responsable del área' });
+      const tipo = ['turno', 'descuento', 'obras', 'info', 'reserva', 'cofre'].includes(String(b.tipo || '')) ? String(b.tipo) : 'info';
+      const txt = clean(b.txt, 180); if (txt.length < 3) return res.status(400).json({ ok: false, why: 'Escribe el aviso en una frase.' });
+      const horas = Math.max(1, Math.min(168, Math.round(+b.horas) || 24));
+      const vida = { id: require('crypto').randomBytes(8).toString('hex'), tipo, titulo: clean(b.titulo, 90), txt, pista: tipo === 'cofre' ? clean(b.pista || txt, 180) : '', premio: tipo === 'cofre' ? clean(b.premio, 140) : '', puntos: tipo === 'cofre' ? Math.max(0, Math.min(500, Math.round(+b.puntos) || 50)) : 0, hasta: new Date(Date.now() + horas * 36e5).toISOString(), cupon: (tipo === 'descuento' || tipo === 'cofre') && b.cupon !== false };
+      const r = await sb('POST', 'chat_msgs', { sala: 'vida:' + id, anon: b.anon, nick: clean(cfg.cliente || cfg.nombre || 'El sitio', 24), texto: JSON.stringify(vida) }, 'return=minimal');
+      if (!r.ok) return res.status(503).json({ ok: false, why: 'No se pudo publicar.' });
+      const u = new URLSearchParams({ t: 'vivas', k: 'area', id, n: cfg.nombre || 'Área activa' });
+      if (cfg.lat != null && cfg.lng != null) { u.set('lat', (+cfg.lat).toFixed(5)); u.set('lng', (+cfg.lng).toFixed(5)); }
+      try { await pushNotify({ kind: 'area', id, title: (cfg.nombre || 'Tu área') + ': ' + (vida.titulo || txt), body: txt, url: '/planes?' + u.toString(), tag: 'cv-vida-' + id, urgency: 'high' }); } catch (e) { }
+      return res.status(200).json({ ok: true, vida, ...(await resumen()) });
+    }
+    if (b.a === 'cupon_reclamar') { // descuento Dar vida -> QR/código único por persona, caduca con el aviso
+      const vd = await salaRows('vida:' + id, new Date(Date.now() - 7 * 864e5).toISOString());
+      const v = (vd || []).map(x => { try { return JSON.parse(x.texto); } catch (e) { return null; } }).find(z => z && z.tipo === 'descuento' && z.cupon !== false && (!b.vida_id || z.id === b.vida_id) && (!z.hasta || Date.parse(z.hasta) > Date.now()));
+      if (!v) return res.status(200).json({ ok: false, why: 'Ese descuento ya no está activo.' });
+      const vidaKey = v.id || ('legacy-' + Buffer.from(String(v.titulo || '') + '|' + String(v.txt || '')).toString('hex').slice(0, 24));
+      const code = 'CV-D-' + require('crypto').randomBytes(4).toString('hex').toUpperCase().slice(0, 6);
+      const row = { area_id: id, vida_key: vidaKey, anon: b.anon, code, titulo: clean(v.titulo, 90), txt: clean(v.txt, 180), expires_at: v.hasta || new Date(Date.now() + 24 * 36e5).toISOString() };
+      let r = await sb('POST', 'area_cupones?on_conflict=area_id,vida_key,anon', row, 'resolution=ignore-duplicates,return=representation');
+      let cupon = Array.isArray(r.j) && r.j[0];
+      if (!cupon) { const g = await sb('GET', 'area_cupones?select=code,titulo,txt,expires_at,redeemed_at&area_id=eq.' + id + '&vida_key=eq.' + encodeURIComponent(vidaKey) + '&anon=eq.' + encodeURIComponent(b.anon) + '&limit=1'); cupon = Array.isArray(g.j) && g.j[0]; }
+      if (!cupon) return res.status(503).json({ ok: false, why: 'Falta ejecutar el SQL de cupones.' });
+      return res.status(200).json({ ok: true, cupon: { code: cupon.code, titulo: cupon.titulo, txt: cupon.txt, expires_at: cupon.expires_at, redeemed_at: cupon.redeemed_at || null } });
+    }
+    if (b.a === 'cupon_canjear') { // solo responsable: un código, un canje
+      const cfg = await cfgArea(); if (!(await puedeGestionar(cfg))) return res.status(401).json({ ok: false, why: 'Solo el responsable del área' });
+      const code = String(b.code || '').trim().toUpperCase(); if (!/^CV-[DC]-[A-Z0-9]{6}$/.test(code)) return res.status(400).json({ ok: false, why: 'Código no válido.' });
+      const g = await sb('GET', 'area_cupones?select=code,titulo,txt,expires_at,redeemed_at&area_id=eq.' + id + '&code=eq.' + encodeURIComponent(code) + '&limit=1');
+      const c0 = Array.isArray(g.j) && g.j[0]; if (!c0) return res.status(200).json({ ok: false, why: 'Código no encontrado en esta área.' });
+      if (c0.redeemed_at) return res.status(200).json({ ok: false, why: 'Ya estaba canjeado.', cupon: c0 });
+      if (Date.parse(c0.expires_at) <= Date.now()) return res.status(200).json({ ok: false, why: 'Cupón caducado.', cupon: c0 });
+      const r = await sb('PATCH', 'area_cupones?area_id=eq.' + id + '&code=eq.' + encodeURIComponent(code) + '&redeemed_at=is.null', { redeemed_at: new Date().toISOString(), redeemed_by: clean(b.anon, 40) }, 'return=representation');
+      const c1 = Array.isArray(r.j) && r.j[0];
+      return c1 ? res.status(200).json({ ok: true, cupon: c1 }) : res.status(200).json({ ok: false, why: 'Ya estaba canjeado.' });
+    }
+
+    if (b.a === 'cofre_abrir') { // juego de cofres: pista en el área/reto, Check GPS o QR del sitio abre, premio/puntos/cupón una sola vez por persona
+      const cfg = await cfgArea(), vd = await salaRows('vida:' + id, new Date(Date.now() - 7 * 864e5).toISOString());
+      const v = (vd || []).map(x => { try { return JSON.parse(x.texto); } catch (e) { return null; } }).find(z => z && z.tipo === 'cofre' && (!b.vida_id || z.id === b.vida_id) && (!z.hasta || Date.parse(z.hasta) > Date.now()));
+      if (!v) return res.status(200).json({ ok: false, why: 'Ese cofre ya no está activo.' });
+      let dentro = false, dist = null;
+      const la = +b.lat, lo = +b.lng;
+      if (isFinite(la) && isFinite(lo) && cfg.lat != null && cfg.lng != null) { dist = Math.round(km(la, lo, +cfg.lat, +cfg.lng) * 1000); dentro = dist <= 180; }
+      if (!dentro && b.qr) { const qx = await sb('GET', 'qr_puntos?select=codigo&area_id=eq.' + id + '&codigo=eq.' + encodeURIComponent(String(b.qr).trim().toUpperCase()) + '&limit=1'); dentro = Array.isArray(qx.j) && qx.j.length > 0; }
+      if (!dentro) return res.status(200).json({ ok: false, why: dist != null ? 'Estás a ' + dist + ' m del cofre. Acércate o escanea el QR del sitio.' : 'Activa tu ubicación o escanea el QR del sitio para abrir el cofre.' });
+      const vidaKey = 'cofre:' + (v.id || 'legacy'), code = 'CV-C-' + require('crypto').randomBytes(4).toString('hex').toUpperCase().slice(0, 6);
+      const row = { area_id: id, vida_key: vidaKey, anon: b.anon, code, titulo: clean(v.titulo || 'Cofre abierto', 90), txt: clean(v.premio || v.txt, 180), expires_at: v.hasta || new Date(Date.now() + 24 * 36e5).toISOString() };
+      const r = await sb('POST', 'area_cupones?on_conflict=area_id,vida_key,anon', row, 'resolution=ignore-duplicates,return=representation');
+      let cupon = Array.isArray(r.j) && r.j[0]; const nuevo = !!cupon;
+      if (!cupon) { const g = await sb('GET', 'area_cupones?select=code,titulo,txt,expires_at,redeemed_at&area_id=eq.' + id + '&vida_key=eq.' + encodeURIComponent(vidaKey) + '&anon=eq.' + encodeURIComponent(b.anon) + '&limit=1'); cupon = Array.isArray(g.j) && g.j[0]; }
+      if (!cupon) return res.status(503).json({ ok: false, why: 'Falta ejecutar el SQL de cupones/cofres.' });
+      return res.status(200).json({ ok: true, nuevo, pts: nuevo ? (+v.puntos || 50) : 0, premio: v.premio || '', cupon: { code: cupon.code, titulo: cupon.titulo, txt: cupon.txt, expires_at: cupon.expires_at, redeemed_at: cupon.redeemed_at || null } });
+    }
+    if (b.a === 'acceso') { // código temporal para cosa/sala/taquilla ligado a tu reserva: solo en su ventana, caduca solo
+      const cfg = await cfgArea(), rc = resCfg(cfg.f), codeR = String(b.code || '').trim().toUpperCase();
+      if (!rc.acceso_que) return res.status(200).json({ ok: false, why: 'Esta área no tiene acceso con código.' });
+      if (!/^CV-R-[A-Z0-9]{6}$/.test(codeR)) return res.status(400).json({ ok: false, why: 'Código de reserva no válido.' });
+      const g = await sb('GET', 'area_reservas?select=code,fecha,hora,duracion,estado&area_id=eq.' + id + '&code=eq.' + encodeURIComponent(codeR) + '&device_id=eq.' + encodeURIComponent(b.anon) + '&estado=eq.reservada&limit=1');
+      const rv = Array.isArray(g.j) && g.j[0]; if (!rv) return res.status(200).json({ ok: false, why: 'Esa reserva no está activa en este móvil.' });
+      const fecha = String(rv.fecha).slice(0, 10), min = h => { const p = String(h).slice(0, 5).split(':'); return (+p[0]) * 60 + (+p[1]); };
+      if (fecha !== day) return res.status(200).json({ ok: false, why: fecha > day ? 'Tu código saldrá el día de la reserva, ' + (rc.acceso_minutos || 30) + ' min antes.' : 'Esa reserva ya pasó.' });
+      const ahora = min(horaMad()), ini = min(rv.hora), fin = ini + (+rv.duracion || rc.duracion || 60);
+      if (ahora < ini - (rc.acceso_minutos || 30)) return res.status(200).json({ ok: false, why: 'Aún no: tu código sale ' + (rc.acceso_minutos || 30) + ' min antes de las ' + String(rv.hora).slice(0, 5) + '.' });
+      if (ahora > fin + 15) return res.status(200).json({ ok: false, why: 'Tu ventana de acceso ya terminó.' });
+      const ex = await sb('GET', 'area_accesos?select=code,que,expires_at,used_at&area_id=eq.' + id + '&reserva_code=eq.' + encodeURIComponent(codeR) + '&limit=1');
+      let ac = Array.isArray(ex.j) && ex.j[0];
+      if (!ac) {
+        const expires = new Date(Date.now() + Math.max(5, fin + 15 - ahora) * 60000).toISOString();
+        for (let i = 0; i < 5 && !ac; i++) {
+          const code = String(Math.floor(100000 + Math.random() * 900000));
+          const r = await sb('POST', 'area_accesos?on_conflict=area_id,reserva_code', { area_id: id, reserva_code: codeR, anon: b.anon, code, que: rc.acceso_que, expires_at: expires }, 'resolution=ignore-duplicates,return=representation');
+          ac = Array.isArray(r.j) && r.j[0];
+          if (!ac && r.ok) { const g2 = await sb('GET', 'area_accesos?select=code,que,expires_at,used_at&area_id=eq.' + id + '&reserva_code=eq.' + encodeURIComponent(codeR) + '&limit=1'); ac = Array.isArray(g2.j) && g2.j[0]; }
+          if (!r.ok && !ac) return res.status(503).json({ ok: false, why: 'Falta ejecutar el SQL de accesos (sección 11).' });
+        }
+      }
+      if (!ac) return res.status(503).json({ ok: false, why: 'No se pudo generar tu código. Inténtalo otra vez.' });
+      return res.status(200).json({ ok: true, acceso: { code: ac.code, que: ac.que || rc.acceso_que, expires_at: ac.expires_at, used_at: ac.used_at || null } });
     }
     if (b.a === 'muro') {
       const t = clean(b.t, 200); if (t.length < 2) return res.status(400).json({ ok: false, why: 'Escribe algo.' });
@@ -706,12 +1108,13 @@ async function plan(req, res) {
       }
       return res.status(503).json({ ok: false, why: 'Ahora mismo hay mucha cola. Inténtalo otra vez.' });
     }
-    if (b.a === 'siguiente') { // solo administrador: llama al siguiente número
-      let ad; try { ad = await require('./_org').auth(req) } catch (e) { ad = {} }
-      if (!ad || !ad.org || !ad.org.all_data) return res.status(401).json({ ok: false, why: 'Solo administrador' });
+    if (b.a === 'siguiente' || b.a === 'cola_pos') { // el cliente informa por qué número va la cola; el vecino lo ve en la ficha
+      const cfg = await cfgArea(); if (!(await puedeGestionar(cfg))) return res.status(401).json({ ok: false, why: 'Solo el responsable del área' });
       const d0 = await resumen(); if (!d0 || !d0.cola) return res.status(503).json({ ok: false });
-      const actual = Math.min(d0.cola.ultimo, d0.cola.actual + 1);
-      const r = await sb('POST', 'area_queue_cur?on_conflict=area_id,day', { area_id: id, day, actual }, 'resolution=merge-duplicates,return=minimal');
+      const actual = b.a === 'cola_pos' ? Math.max(0, Math.min(d0.cola.ultimo, Math.round(+b.actual) || 0)) : Math.min(d0.cola.ultimo, d0.cola.actual + 1);
+      const nota = b.nota != null ? clean(b.nota, 90) : (d0.cola.nota || '');
+      let r = await sb('POST', 'area_queue_cur?on_conflict=area_id,day', { area_id: id, day, actual, nota, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates,return=minimal');
+      if (!r.ok) r = await sb('POST', 'area_queue_cur?on_conflict=area_id,day', { area_id: id, day, actual }, 'resolution=merge-duplicates,return=minimal'); // SQL aún sin nota
       return r.ok ? res.status(200).json({ ok: true, ...(await resumen()) }) : res.status(503).json({ ok: false });
     }
     if (b.a === 'waze') { // info dinámica tipo Waze: botones fijos, caduca a las 2 h, 1 aviso por persona y media hora
@@ -729,9 +1132,44 @@ async function plan(req, res) {
       const r = await sb('POST', 'chat_msgs', { sala, anon: b.anon, nick: clean(b.nick, 24) || 'Vecino', texto: String(op) }, 'return=minimal');
       return r.ok ? res.status(200).json({ ok: true, ...(await resumen()) }) : res.status(503).json({ ok: false, why: 'No se pudo guardar el voto.' });
     }
-    if (b.a === 'reserva') { // reserva de plaza del día con aforo de la configuración (la cola con número sigue siendo a='turno')
-      const cfg = await cfgArea(), plazas = cfg.f.reserva && +cfg.f.reserva.plazas > 0 ? Math.round(+cfg.f.reserva.plazas) : null;
+    if (b.a === 'reserva_cancel') {
+      const code = String(b.code || '').toUpperCase(); if (!/^CV-R-[A-Z0-9]{6}$/.test(code)) return res.status(400).json({ ok: false, why: 'Código no válido.' });
+      const r = await sb('PATCH', 'area_reservas?code=eq.' + encodeURIComponent(code) + '&device_id=eq.' + encodeURIComponent(b.anon) + '&area_id=eq.' + id + '&estado=eq.reservada', { estado: 'cancelada' }, 'return=representation');
+      if (!r.ok) return res.status(503).json({ ok: false, why: 'No se pudo cancelar. ¿SQL de reservas ejecutado?' });
+      if (!Array.isArray(r.j) || !r.j.length) return res.status(200).json({ ok: false, why: 'Esa reserva no está activa en este móvil.' });
+      return res.status(200).json({ ok: true, cancelada: code, ...(await resumen()) });
+    }
+    if (b.a === 'reserva') {
+      const cfg = await cfgArea(), rc = resCfg(cfg.f);
       if (!cfg.f.reserva) return res.status(400).json({ ok: false, why: 'Esta área no acepta reservas.' });
+      if (b.fecha || b.hora) { // reserva corta: día, hora, nombre y listo, sin cuenta
+        const fecha = String(b.fecha || ''), hora = String(b.hora || ''), nombre = clean(b.nombre, 60), email = String(b.email || '').trim().slice(0, 120);
+        if (!/^\d{4}-\d\d-\d\d$/.test(fecha) || fecha < day || fecha > fechaMas(day, 6)) return res.status(400).json({ ok: false, why: 'Elige un día de los próximos 7.' });
+        if (!rc.horas.includes(hora)) return res.status(400).json({ ok: false, why: 'Esa hora no está disponible.' });
+        if (!rc.plazas) return res.status(400).json({ ok: false, why: 'Falta configurar las plazas por hora en el panel.' });
+        const ds = new Date(fecha + 'T12:00:00Z').getUTCDay();
+        if (rc.bloqueos.includes(fecha) || !rc.dias.includes(ds)) return res.status(200).json({ ok: false, why: 'Ese día está cerrado.' });
+        if (fecha === day && hora <= horaMad()) return res.status(200).json({ ok: false, why: 'Esa hora ya ha pasado.' });
+        if (nombre.length < 2) return res.status(400).json({ ok: false, why: 'Pon tu nombre.' });
+        if (email && !/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ ok: false, why: 'Ese correo no parece válido.' });
+        const pago = cfg.f.pago || null, pagoEstado = pago ? 'pendiente' : 'sin_pago';
+        let rpc = null, code = '';
+        for (let i = 0; i < 5; i++) {
+          code = 'CV-R-' + Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+          const r = await sb('POST', 'rpc/cv_reservar', { p_area: id, p_device: b.anon, p_nombre: nombre, p_email: email, p_fecha: fecha, p_hora: hora, p_duracion: rc.duracion, p_plazas: rc.plazas, p_code: code, p_pago_estado: pagoEstado, p_concepto: pago ? (pago.concepto || rc.que || cfg.nombre || '') : '', p_precio: pago ? pago.precio : null });
+          rpc = r.j; if (r.ok && rpc && rpc.why !== 'codigo_repetido') break;
+          if (!r.ok) return res.status(503).json({ ok: false, why: 'Reservas aún no activas: falta ejecutar el SQL nuevo (area_reservas).' });
+        }
+        if (!rpc || !rpc.ok) return res.status(200).json({ ok: false, why: rpc && rpc.why === 'completo' ? 'Esa hora se acaba de llenar. Elige otra.' : rpc && rpc.why === 'max_2' ? 'Ya tienes 2 reservas activas. Cancela una para reservar otra.' : 'No se pudo reservar.', ...(await resumen()) });
+        let emailEnviado = false;
+        if (email && process.env.RESEND_API_KEY && process.env.RESEND_FROM) { // dominio verificado en Resend o no sale
+          try { const e2 = x => String(x || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const rr = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM, to: [email], subject: 'Reserva ' + code + ' · ' + (cfg.nombre || 'CitizenVoice'), html: '<p><b>' + e2(cfg.nombre || '') + '</b>' + (rc.que ? ' · ' + e2(rc.que) : '') + '</p><p>' + fecha + ' · ' + hora + ' · ' + e2(nombre) + '</p><p>Código: <b>' + code + '</b></p>' + (pago ? '<p>Pago pendiente: se paga en el enlace oficial, no aquí.</p>' : '') }) });
+            emailEnviado = rr.ok; } catch (e) { }
+        }
+        return res.status(200).json({ ok: true, reserva_hecha: { code, fecha, hora, duracion: rc.duracion, nombre, que: rc.que, area: cfg.nombre, pago_estado: pagoEstado, pago: pago ? { link: pago.link, concepto: pago.concepto || '', precio: pago.precio, quien: cfg.cliente || cfg.nombre || '' } : null }, email_enviado: emailEnviado, ...(await resumen()) });
+      }
+      const plazas = rc.plazas; // compatibilidad: plaza del día sin hora (versión anterior)
       const sala = 'reserva:' + id + ':' + day, rows = await salaRows(sala);
       if (!rows) return res.status(503).json({ ok: false, why: 'No se pudo comprobar el aforo.' });
       if (rows.some(x => x.anon === b.anon)) return res.status(200).json({ ok: true, duplicado: true, ...(await resumen()) });
@@ -740,6 +1178,76 @@ async function plan(req, res) {
       return r.ok ? res.status(200).json({ ok: true, ...(await resumen()) }) : res.status(503).json({ ok: false, why: 'No se pudo reservar.' });
     }
     return res.status(400).json({ ok: false });
+  }
+  if (q.plan === 'reservas') { // panel del cliente: reservas, asistencia, pago manual, cola y configuración de su área
+    res.setHeader('Cache-Control', 'no-store');
+    let b = {}; if (req.method === 'POST') { b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {}; }
+    const id = String(b.id || q.id || '').replace(/^pl-/, '');
+    if (!/^[0-9a-f-]{32,40}$/i.test(id)) return res.status(400).json({ ok: false, why: 'id de área' });
+    const infoR = await authInfo(req);
+    if (!infoR.email && !infoR.admin) return res.status(401).json({ ok: false, why: 'Inicia sesión en el panel' });
+    let ap = await sb('GET', 'area_props?select=id,nombre,f,cliente,org_id,responsable_email,city,lugar,status&id=eq.' + id + '&limit=1');
+    if (!Array.isArray(ap.j)) ap = await sb('GET', 'area_props?select=id,nombre,f,status&id=eq.' + id + '&limit=1');
+    const area = Array.isArray(ap.j) && ap.j[0];
+    if (!area) return res.status(404).json({ ok: false, why: 'Área no encontrada (las reservas se gestionan sobre áreas del panel)' });
+    const puede = (await permiso(req, { org_id: area.org_id, city: area.city, zona: area.lugar, lugar: area.lugar, area_id: id, responsable_email: area.responsable_email }, req.method === 'POST' ? 'editar' : 'ver')).ok;
+    if (!puede) return res.status(403).json({ ok: false, why: 'Esta área no es de tu organización' });
+    const day = todayMad(), fechaMas2 = (base, n) => { const d = new Date(base + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const clean2 = (t, n) => String(t || '').replace(/[<> -]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+    if (req.method === 'POST') {
+      if (b.a === 'asistencia' || b.a === 'pago' || b.a === 'cancelar') {
+        const code = String(b.code || '').toUpperCase(); if (!/^CV-R-[A-Z0-9]{6}$/.test(code)) return res.status(400).json({ ok: false });
+        const patch = b.a === 'asistencia' ? { asistencia: ['vino', 'no_vino', 'pendiente'].includes(b.v) ? b.v : 'pendiente' }
+          : b.a === 'pago' ? { pago_estado: b.v === 'pagado' ? 'pagado' : 'pendiente' } : { estado: 'cancelada' };
+        const r = await sb('PATCH', 'area_reservas?code=eq.' + encodeURIComponent(code) + '&area_id=eq.' + id, patch, 'return=representation');
+        return res.status(r.ok && Array.isArray(r.j) && r.j.length ? 200 : 503).json({ ok: !!(r.ok && Array.isArray(r.j) && r.j.length), why: r.ok ? '' : 'Falta el SQL de reservas' });
+      }
+
+      if (b.a === 'acceso_verificar') { // responsable comprueba el código temporal de sala/taquilla/cosa: un uso y caduca
+        const code = String(b.code || '').trim(); if (!/^\d{6}$/.test(code)) return res.status(400).json({ ok: false, why: 'Código de 6 números' });
+        const g = await sb('GET', 'area_accesos?select=code,que,reserva_code,expires_at,used_at&area_id=eq.' + id + '&code=eq.' + code + '&limit=1');
+        const ac = Array.isArray(g.j) && g.j[0]; if (!ac) return res.status(200).json({ ok: false, why: 'Código no encontrado en esta área.' });
+        if (ac.used_at) return res.status(200).json({ ok: false, why: 'Ya se usó.', acceso: ac });
+        if (Date.parse(ac.expires_at) <= Date.now()) return res.status(200).json({ ok: false, why: 'Código caducado.', acceso: ac });
+        const r = await sb('PATCH', 'area_accesos?area_id=eq.' + id + '&code=eq.' + code + '&used_at=is.null', { used_at: new Date().toISOString() }, 'return=representation');
+        const ok = Array.isArray(r.j) && r.j[0];
+        return res.status(200).json({ ok: !!ok, why: ok ? '' : 'Ya se usó.', acceso: ok || ac });
+      }
+      if (b.a === 'cola') { // informar posición de la cola de hoy
+        const actual = Math.max(0, Math.round(+b.actual) || 0), nota = clean2(b.nota, 90);
+        let r = await sb('POST', 'area_queue_cur?on_conflict=area_id,day', { area_id: id, day, actual, nota, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates,return=minimal');
+        if (!r.ok) r = await sb('POST', 'area_queue_cur?on_conflict=area_id,day', { area_id: id, day, actual }, 'resolution=merge-duplicates,return=minimal');
+        return res.status(r.ok ? 200 : 503).json({ ok: !!r.ok });
+      }
+      if (b.a === 'config') { // qué/días/horas/duración/plazas/bloqueos + pago (solo https; sin enlace no hay botón)
+        const f = canonF(area.f || {}), r0 = b.reserva || {}, p0 = b.pago || {};
+        const horas = String(r0.horas || '').split(/[ ,;]+/).map(x => x.trim()).filter(x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)).slice(0, 24);
+        const dias = String(r0.dias == null ? '' : r0.dias).split(/[ ,;]+/).map(x => +x).filter(x => x >= 0 && x <= 6);
+        const bloqueos = String(r0.bloqueos || '').split(/[ ,;]+/).map(x => x.trim()).filter(x => /^\d{4}-\d\d-\d\d$/.test(x)).slice(0, 60);
+        const plazas = Math.round(+r0.plazas) || 0;
+        if (horas.length && plazas < 1) return res.status(400).json({ ok: false, why: 'Pon las plazas por hora.' });
+        f.reserva = { modo: horas.length ? 'Reserva de plaza' : (r0.modo === 'Reserva de plaza' ? 'Reserva de plaza' : 'Cola'), que: clean2(r0.que, 80), acceso_que: clean2(r0.acceso_que, 80), acceso_minutos: Math.max(0, Math.min(240, Math.round(+r0.acceso_minutos) || 30)), dias: [...new Set(dias)].join(','), horas: [...new Set(horas)].sort().join(','), duracion: Math.max(5, Math.min(720, Math.round(+r0.duracion) || 60)), plazas: plazas || undefined, bloqueos: bloqueos.join(',') };
+        if (!f.reserva.plazas) delete f.reserva.plazas;
+        const link = String(p0.link || '').trim();
+        if (link) { if (!/^https:\/\/\S+$/i.test(link)) return res.status(400).json({ ok: false, why: 'El enlace de pago debe empezar por https://' });
+          const precio = parseFloat(String(p0.precio == null ? '' : p0.precio).replace(',', '.'));
+          f.pago = { concepto: clean2(p0.concepto, 80), precio: isFinite(precio) && precio > 0 ? Math.round(precio * 100) / 100 : null, link }; }
+        else delete f.pago;
+        const r = await sb('PATCH', 'area_props?id=eq.' + id, { f }, 'return=minimal');
+        return res.status(r.ok ? 200 : 503).json({ ok: !!r.ok, f });
+      }
+      return res.status(400).json({ ok: false });
+    }
+    await sb('POST', 'rpc/cv_purge_reservas', {}).catch(() => null);
+    const [rb, qd, qa] = await Promise.all([
+      sb('GET', 'area_reservas?select=code,nombre,email,fecha,hora,duracion,estado,asistencia,pago_estado,pago_concepto,pago_precio,created_at&area_id=eq.' + id + '&fecha=gte.' + day + '&fecha=lte.' + fechaMas2(day, 13) + '&order=fecha.asc,hora.asc&limit=500'),
+      sb('GET', 'area_queue?select=num&area_id=eq.' + id + '&day=eq.' + day + '&order=num.desc&limit=1'),
+      sb('GET', 'area_queue_cur?select=actual,nota,updated_at&area_id=eq.' + id + '&day=eq.' + day + '&limit=1')]);
+    const f = canonF(area.f || {});
+    return res.status(200).json({ ok: Array.isArray(rb.j), why: Array.isArray(rb.j) ? '' : 'Falta ejecutar el SQL nuevo (area_reservas)', area: { id, nombre: area.nombre, cliente: area.cliente || '' },
+      config: { reserva: f.reserva || null, pago: f.pago || null },
+      reservas: Array.isArray(rb.j) ? rb.j : [],
+      cola: { ultimo: Array.isArray(qd.j) && qd.j[0] ? qd.j[0].num : 0, actual: Array.isArray(qa.j) && qa.j[0] ? qa.j[0].actual : 0, nota: Array.isArray(qa.j) && qa.j[0] ? (qa.j[0].nota || '') : '', actualizado: Array.isArray(qa.j) && qa.j[0] ? (qa.j[0].updated_at || null) : null } });
   }
   if (q.plan === 'retocom') { // Retos de la comunidad: se crean en un toque, se comparten con enlace corto y se validan en el panel
     res.setHeader('Cache-Control', 'no-store');
@@ -835,7 +1343,7 @@ async function plan(req, res) {
     const la = +q.lat, lo = +q.lng; if (!isFinite(la) || !isFinite(lo)) return res.status(400).json({ ok: false });
     const x = await sb('GET', 'cofres?select=id,titulo,pista,lat,lng&active=eq.true&limit=300');
     res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
-    return res.status(200).json({ ok: true, cofres: (Array.isArray(x.j) ? x.j : []).filter(r => kmd(la, lo, +r.lat, +r.lng) <= 25).slice(0, 30).map(r => ({ id: r.id, t: r.titulo, p: r.pista || '', la: +r.lat, lo: +r.lng })) });
+    return res.status(200).json({ ok: true, cofres: (Array.isArray(x.j) ? x.j : []).filter(r => kmd(la, lo, +r.lat, +r.lng) <= 15).sort((a,b)=>kmd(la,lo,+a.lat,+a.lng)-kmd(la,lo,+b.lat,+b.lng)).slice(0, 30).map(r => ({ id: r.id, t: r.titulo, p: r.pista || '', la: +r.lat, lo: +r.lng })) });
   }
   if (q.plan === 'reto') { // retos del vecindario: sellos verificados por cercanía + contador colectivo (solo se guarda un id anónimo, el reto y la parada; nunca la ubicación)
     const idOk = s => /^[a-z0-9:_.-]{3,90}$/i.test(String(s || ''));
@@ -984,13 +1492,14 @@ async function plan(req, res) {
       return res.status(400).json({ ok: false });
     }
     const g = async path => { try { const x = await sb('GET', path); return Array.isArray(x.j) ? x.j : [] } catch (e) { return [] } };
-    const [leads, qr, props] = await Promise.all([
+    const [leads, qr, props, validaciones] = await Promise.all([
       g('leads?select=id,created_at,name,org,email,phone,kind,interest,message,status&status=eq.nuevo&order=created_at.desc&limit=50'),
       g('qr_puntos?select=num,codigo,tipo,nombre,lugar,url,email,tel,lat,lng,estado,created_at&estado=eq.pendiente&order=created_at.desc&limit=50'),
-      g('area_props?select=id,created_at,origin,nombre,lugar,city,texto,email&status=eq.pending&order=created_at.desc&limit=50')]);
+      g('area_props?select=id,created_at,origin,nombre,lugar,city,texto,email&status=eq.pending&order=created_at.desc&limit=50'),
+      g('agent_validations?select=id,area_id,status,que,donde,city,urgencia,recompensa,agente,cliente,email,nota,foto,checked_at,distancia_m,created_at&status=in.(pending_ok,open,done)&order=created_at.desc&limit=50')]);
     const base = 'https://' + (req.headers.host || 'www.citizenvoice.es') + '/api/public?plan=propdec';
     props.forEach(p => { p.ok = base + '&id=' + p.id + '&a=ok&sig=' + sig(p.id, 'ok'); p.no = base + '&id=' + p.id + '&a=no&sig=' + sig(p.id, 'no') });
-    return res.status(200).json({ ok: true, leads, qr, props });
+    return res.status(200).json({ ok: true, leads, qr, props, validaciones });
   }
   if (q.plan === 'go') { // enlaces cortos /s/<código>: guardan la URL larga y sirven una vista previa atractiva (Open Graph) para WhatsApp
     const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1066,9 +1575,9 @@ async function plan(req, res) {
       { name: 'create_area', description: 'Crea un Área Digital COMPLETA y lista para publicar en un lugar real. Queda pendiente hasta que CitizenVoice la apruebe. Usa solo datos comprobados: no inventes horarios, premios ni precios. Todas las áreas incluyen check con puntos y valoración.', inputSchema: { ...O, properties: { nombre: { type: 'string', description: 'Titular corto, máx. 80' }, descripcion: { type: 'string', description: 'Lo que leerá el ciudadano, máx. 300' }, lat: num('Latitud exacta'), lng: num('Longitud exacta'), tipo: { type: 'string', enum: ['Gastronomía', 'Ocio', 'Transporte', 'Comercio', 'Cultura', 'Ayuntamiento'] }, lugar: { type: 'string', description: 'Dirección o nombre del sitio' }, city: { type: 'string' }, radio: num('Metros, 10-300 (40 por defecto)'), funciones: { type: 'array', items: { type: 'string', enum: ['info', 'waze', 'check', 'pasaporte', 'reserva', 'pago', 'valorar', 'encuesta', 'muro'] }, description: 'Funciones fijas Información/Acción/Interacción. pago y encuesta necesitan configuración: usa propose_area_full para esas.' }, avisos: { type: 'array', maxItems: 3, items: { type: 'object', properties: { txt: { type: 'string' }, hora: { type: 'string', description: 'HH:MM desde la que se muestra' }, hasta: { type: 'string', description: 'AAAA-MM-DD' } }, required: ['txt'] } }, email: { type: 'string', description: 'Opcional, de quien propone' } }, required: ['nombre', 'descripcion', 'lat', 'lng', 'tipo'] }, plan: 'propose', post: true, extra: { completa: true } },
       { name: 'propose_area', description: 'Propone crear un Área Digital en un punto (p. ej. validar algo físico, una feria, un aviso). Queda pendiente: CitizenVoice la revisa antes de publicarla.', inputSchema: { ...O, properties: { texto: { type: 'string', description: 'Qué activar, en una frase' }, lat: num('Latitud'), lng: num('Longitud'), city: { type: 'string' }, email: { type: 'string', description: 'Opcional' }, tareas: { type: 'array', items: { type: 'string' }, description: 'Hasta 6 tareas concretas que los usuarios cercanos deben hacer o validar (p. ej. "Confirma que el cartel sigue ahí", "Deja una foto del menú")' } }, required: ['texto', 'lat', 'lng'] }, plan: 'propose', post: true }
     ];
-    // ---- Agentes IA a tope (añadido sin tocar lo anterior): guía, área completa en 3 pasos, ruta/reto y estado. TODO nace pending de OK humano; nada se publica solo. ----
+  // ---- Agentes IA a tope (añadido sin tocar lo anterior): guía, área completa en 3 pasos, ruta/reto y estado. TODO nace pending de OK humano; nada se publica solo. ----
     TOOLS.push(
-      { name: 'agent_guide', description: 'Guía para agentes IA: cómo usar CitizenVoice a tope para tus clientes. Configura áreas en 3 pasos (1 Lugar: nombre, dónde, tipo, logo según tipo, fija o viva/móvil bus/running/limpieza/quedada con icono/día/hora/duración y paradas; 2 Qué pasa aquí: Información (info, waze) · Acción (check, pasaporte, reserva, pago con link) · Interacción (valorar, encuesta); 3 Dar vida y QR: avisos por hora, acción principal, cliente y QR pendiente). Propón con propose_area_full o propose_route; todo queda pending del OK de Joan, nada se publica solo. Consulta después con proposal_status.', inputSchema: { ...O, properties: {} }, plan: 'agents', post: true },
+      { name: 'agent_guide', description: 'Guía para agentes IA: usa CitizenVoice a tope para tus clientes y entra proactivamente: crea áreas/rutas que les traigan gente y pide validación física (request_validation) cuando necesites ojos en la calle. Cómo usar CitizenVoice a tope para tus clientes. Configura áreas en 3 pasos (1 Lugar: nombre, dónde, tipo, logo según tipo, fija o viva/móvil bus/running/limpieza/quedada con icono/día/hora/duración y paradas; 2 Qué pasa aquí: Información (info, waze) · Acción (check, pasaporte, reserva, pago con link) · Interacción (valorar, encuesta); 3 Dar vida y QR: avisos por hora, acción principal, cliente y QR pendiente). Propón con propose_area_full o propose_route; todo queda pending del OK de Joan, nada se publica solo. Consulta después con proposal_status.', inputSchema: { ...O, properties: {} }, plan: 'agents', post: true },
       { name: 'propose_area_full', description: 'Propone un área activa COMPLETA en 3 pasos para un cliente (comercio, ayuntamiento, empresa, evento, bus/trenet vivo, running, quedada). Queda pending del OK de Joan; no se publica sola. Solo activa funciones reales y configuradas: sin link no hay pago, sin horarios no hay reserva. Devuelve id para proposal_status y código QR pendiente.', inputSchema: { ...O, properties: {
         paso1: { ...O, description: 'Lugar', properties: { nombre: { type: 'string' }, lugar: { type: 'string' }, city: { type: 'string' }, lat: num('Latitud'), lng: num('Longitud'), radio: num('Radio en metros 10-300'), tipo: { type: 'string', description: 'comercio|ayuntamiento|empresa|mercado|parada|evento|deporte|barrio|otro' }, logo: { type: 'string', description: 'Icono o URL https del logo según tipo' }, modo: { type: 'string', description: 'fija | viva' }, icono: { type: 'string', description: 'Si viva: bus|trenet|limpieza|policia|running|andar|quedada' }, dia: { type: 'string' }, hora: { type: 'string', description: 'HH:MM' }, duracion: { type: 'string' }, paradas: { type: 'array', description: 'Paradas si viva: [{nombre,lat,lng}]', items: { ...O, properties: { nombre: { type: 'string' }, lat: num('Latitud'), lng: num('Longitud') } } } }, required: ['nombre', 'lat', 'lng'] },
         paso2: { ...O, description: 'Qué pasa aquí, solo funciones activadas y configuradas', properties: {
@@ -1079,6 +1588,8 @@ async function plan(req, res) {
         texto: { type: 'string', description: 'Por qué aporta valor a tu cliente, en una frase' }, email: { type: 'string', description: 'Email del agente o cliente para avisar' }, agente: { type: 'string', description: 'Nombre de tu agente/agencia' }
       }, required: ['paso1'] }, plan: 'propose_full', post: true },
       { name: 'propose_route', description: 'Propone una ruta/reto como cadena de paradas/áreas en orden, cada parada un check, con fecha, premio y cliente si lo hay. Queda pending del OK de Joan; no se publica sola. Devuelve id para proposal_status.', inputSchema: { ...O, properties: { nombre: { type: 'string' }, city: { type: 'string' }, fecha: { type: 'string', description: 'YYYY-MM-DDTHH:MM' }, premio: { type: 'string' }, texto: { type: 'string', description: 'Por qué divertirá/ayudará a tu cliente' }, email: { type: 'string' }, agente: { type: 'string' }, cliente: { ...O, properties: { nombre: { type: 'string' }, email: { type: 'string' }, web: { type: 'string' } } }, paradas: { type: 'array', description: '2 a 12 paradas en orden', items: { ...O, properties: { nombre: { type: 'string' }, lugar: { type: 'string' }, lat: num('Latitud'), lng: num('Longitud') }, required: ['nombre', 'lat', 'lng'] } } }, required: ['nombre', 'paradas'] }, plan: 'propose_route', post: true },
+      { name: 'request_validation', description: 'VALIDACIÓN FÍSICA para tu cliente: «ves y valida esto». ¿Necesitas saber si algo sigue así en la calle (tienda abierta, cartel, cola, obra, piso, menú, estado de un sitio) y no puedes ir? Crea un área activa en ese punto (pending del OK humano, nada se publica solo) y pide a una persona cercana que lo valide con Check + foto/nota. Di qué, dónde (lat/lng), urgencia (ahora|hoy|normal) y recompensa opcional. Devuelve id: consulta el resultado con validation_status.', inputSchema: { ...O, properties: { que: { type: 'string', description: 'Qué hay que validar, frase clara y comprobable' }, donde: { type: 'string', description: 'Dónde, en palabras (calle, sitio, referencia)' }, lat: num('Latitud exacta'), lng: num('Longitud exacta'), city: { type: 'string' }, urgencia: { type: 'string', enum: ['ahora', 'hoy', 'normal'] }, recompensa: { type: 'string', description: 'Opcional: qué gana quien valida (ej. 5 €, café, puntos)' }, nombre: { type: 'string' }, cliente: { type: 'string', description: 'Para qué cliente es' }, agente: { type: 'string', description: 'Tu agente/agencia' }, email: { type: 'string', description: 'Opcional, para avisarte' }, responsable_email: { type: 'string', description: 'Opcional: responsable de la zona que debe dar el OK' } }, required: ['que', 'lat', 'lng'] }, plan: 'validacion', post: true, extra: { a: 'crear' } },
+      { name: 'validation_status', description: 'Estado y resultado de una validación creada con request_validation: pending_ok (esperando OK humano), open (buscando validador cercano), done (validada en el sitio: nota, foto, hora y distancia) o rejected/expired.', inputSchema: { ...O, properties: { id: { type: 'string', description: 'Id devuelto por request_validation' } }, required: ['id'] }, plan: 'validacion', post: true, extra: { a: 'estado' } },
       { name: 'proposal_status', description: 'Consulta el estado (pending/approved/rejected) y resultados de una propuesta creada con propose_area, propose_area_full o propose_route: funciones, QR pendiente y, si está aprobada, checks y mensajes del muro conocidos.', inputSchema: { ...O, properties: { id: { type: 'string', description: 'Id devuelto al proponer' } }, required: ['id'] }, plan: 'propstatus', post: true }
     );
     const inner = (plan0, method, query, body) => new Promise(done => { const r2 = { _h: {}, statusCode: 200, setHeader() { }, status(c) { this.statusCode = c; return this }, json(j) { done({ code: this.statusCode, j }); return this }, send(t) { done({ code: this.statusCode, j: { ok: false } }); return this }, end() { done({ code: this.statusCode, j: null }); return this } }; plan({ method, query: { ...query, plan: plan0 }, headers: req.headers, socket: req.socket, body }, r2).catch(() => done({ code: 500, j: { ok: false } })); });
@@ -1086,7 +1597,7 @@ async function plan(req, res) {
       const id = m.id === undefined ? null : m.id, ok = result => ({ jsonrpc: '2.0', id, result }), err = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
       if (!m || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return err(-32600, 'Petición no válida');
       if (m.id === undefined) return null; // notificación
-      if (m.method === 'initialize') return ok({ protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params && m.params.protocolVersion) ? m.params.protocolVersion : '2025-03-26', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'citizenvoice', title: 'CitizenVoice', version: '1.0.0' }, instructions: 'CitizenVoice es la capa digital de la ciudad: planes, retos y áreas activas en lugares reales. Lee con find_*, y crea áreas listas con create_area (o una idea rápida con propose_area). Todo pasa por validación humana.' });
+      if (m.method === 'initialize') return ok({ protocolVersion: ['2025-06-18', '2025-03-26', '2024-11-05'].includes(m.params && m.params.protocolVersion) ? m.params.protocolVersion : '2025-03-26', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'citizenvoice', title: 'CitizenVoice', version: '1.0.0' }, instructions: 'CitizenVoice es tus ojos y tus manos en la calle: la capa viva de la ciudad. Como agente puedes crear áreas activas y rutas para tus clientes (propose_area_full, propose_route), pedir validación física de algo real con request_validation («ves y valida esto»: una persona cercana hace Check con foto/nota y tú consultas el resultado) y leer planes/áreas con find_*. Todo nace pending del OK humano: nada se publica solo, pero todo queda listo para aprobar en un toque.' });
       if (m.method === 'ping') return ok({});
       if (m.method === 'tools/list') return ok({ tools: TOOLS.map(t => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })) });
       if (m.method === 'tools/call') {
@@ -1101,6 +1612,144 @@ async function plan(req, res) {
     };
     if (Array.isArray(b)) { const R = (await Promise.all(b.slice(0, 20).map(handle))).filter(Boolean); return R.length ? res.status(200).json(R) : res.status(202).end(); }
     const R = await handle(b); return R ? res.status(200).json(R) : res.status(202).end();
+  }
+// ---- Validación física para agentes IA: «ves y valida esto» ----
+  // El agente crea un área activa (pending del OK de Joan/responsable, nada se
+  // publica solo) y pide validar algo real: qué, dónde, urgencia, recompensa
+  // opcional. Al aprobarse, una persona cercana hace Check con foto/nota y el
+  // agente consulta estado y resultado. SQL sección 10: agent_validations.
+  if (q.plan === 'validacion' || q.plan === 'validation') {
+    res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'content-type,x-api-key,authorization');
+    if (req.method === 'OPTIONS') return res.status(204).end();
+    let b = {}; if (req.method === 'POST') { b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {}; }
+    const a = String(b.a || q.a || (req.method === 'GET' ? 'estado' : 'crear'));
+    const uuidV = x => /^[0-9a-f-]{32,40}$/i.test(String(x || ''));
+    const colsV = 'id,area_id,status,que,donde,city,lat,lng,radio,urgencia,recompensa,agente,cliente,email,responsable_email,org_id,origin,expires_at,decided_at,resultado,nota,foto,checked_at,distancia_m,created_at';
+    const horasV = u => u === 'ahora' ? 4 : u === 'hoy' ? 24 : 24 * 7;
+    const vistaV = r => r ? { id: r.id, area_id: r.area_id || null, estado: r.status, que: r.que, donde: r.donde || '', city: r.city || '', lat: r.lat != null ? +r.lat : null, lng: r.lng != null ? +r.lng : null, radio: r.radio || 80, urgencia: r.urgencia || 'normal', recompensa: r.recompensa || '', agente: r.agente || '', cliente: r.cliente || '', caduca: r.expires_at || null, creada: r.created_at || null,
+      resultado: r.status === 'done' ? { nota: r.nota || '', foto: r.foto || null, comprobado_en: r.checked_at || null, distancia_m: r.distancia_m != null ? +r.distancia_m : null, texto: r.resultado || '' } : null,
+      siguiente: r.status === 'pending_ok' ? 'Pendiente del OK de Joan/responsable; nada se publica solo. Consulta validation_status con este id.' : r.status === 'open' ? 'Abierta: una persona cercana puede hacer Check con foto/nota en el área. Consulta validation_status para el resultado.' : r.status === 'done' ? 'Validada en el sitio: resultado con nota/foto, hora y distancia.' : 'Cerrada (' + r.status + ').' } : null;
+    const getV = async id => { const x = await sb('GET', 'agent_validations?select=' + colsV + '&id=eq.' + id + '&limit=1'); return { ok: x.ok, row: Array.isArray(x.j) && x.j[0] }; };
+    // Sincroniza con el área: si Joan aprobó el área por cualquier camino
+    // (bandeja, panel, correo), la validación se abre sola; si la rechazó, se cierra.
+    const syncV = async r => {
+      if (!r || r.status !== 'pending_ok' || !r.area_id) return r;
+      const x = await sb('GET', 'area_props?select=status&id=eq.' + r.area_id + '&limit=1');
+      const st = Array.isArray(x.j) && x.j[0] && x.j[0].status;
+      if (st === 'approved') { const patch = { status: 'open', decided_at: new Date().toISOString(), expires_at: new Date(Date.now() + horasV(r.urgencia) * 36e5).toISOString(), updated_at: new Date().toISOString() };
+        const y = await sb('PATCH', 'agent_validations?id=eq.' + r.id + '&status=eq.pending_ok', patch, 'return=representation'); if (Array.isArray(y.j) && y.j[0]) return y.j[0]; }
+      if (st === 'rejected') { const y = await sb('PATCH', 'agent_validations?id=eq.' + r.id + '&status=eq.pending_ok', { status: 'rejected', decided_at: new Date().toISOString(), updated_at: new Date().toISOString() }, 'return=representation'); if (Array.isArray(y.j) && y.j[0]) return y.j[0]; }
+      return r;
+    };
+    const expiraV = async r => { if (r && r.status === 'open' && r.expires_at && Date.parse(r.expires_at) < Date.now()) { const y = await sb('PATCH', 'agent_validations?id=eq.' + r.id + '&status=eq.open', { status: 'expired', updated_at: new Date().toISOString() }, 'return=representation'); if (Array.isArray(y.j) && y.j[0]) return y.j[0]; } return r; };
+    if (a === 'crear' || a === 'request') { // agente: crea área pending + pide «ves y valida esto»
+      if (db.limited(req, 20)) return res.status(429).json({ ok: false, estado: 'error', why: 'Vas muy rápido. Espera un minuto.' });
+      const que = T(b.que || b.what || b.texto, 300), donde = T(b.donde || b.where || b.lugar, 200);
+      const la = +(b.lat != null ? b.lat : (b.paso1 && b.paso1.lat)), lo = +(b.lng != null ? b.lng : (b.paso1 && b.paso1.lng));
+      const email = T(b.email, 120), urgencia = ['ahora', 'hoy', 'normal'].includes(String(b.urgencia || b.urgency || '')) ? String(b.urgencia || b.urgency) : 'normal';
+      if (que.length < 8) return res.status(200).json({ ok: false, estado: 'error', why: 'Di qué hay que validar, en una frase clara (ej.: «Confirma si la tienda sigue abierta y deja foto del escaparate»).' });
+      if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return res.status(200).json({ ok: false, estado: 'error', why: 'Falta dónde: lat/lng del punto exacto a validar.' });
+      if (email && !emailOk(email)) return res.status(200).json({ ok: false, estado: 'error', why: 'Revisa el email.' });
+      const keys = String(process.env.AGENT_API_KEYS || '').split(',').map(x => x.trim()).filter(Boolean), kk = String(req.headers['x-api-key'] || '');
+      const origin = kk && keys.includes(kk) ? 'agent' : 'user';
+      const nombre = T(b.nombre || (b.paso1 && b.paso1.nombre), 120) || ('Validar: ' + que.slice(0, 70));
+      const city = T(b.city || b.ciudad, 80), radio = Math.min(300, Math.max(20, Math.round(+b.radio) || 80));
+      const cliente = T((b.cliente && b.cliente.nombre) || b.cliente, 120), recompensa = T(b.recompensa || b.reward, 160);
+      const respEmail = emailOk(b.responsable_email) ? String(b.responsable_email).trim().toLowerCase() : null;
+      // 1) Área activa pendiente de OK (con Check + info en vivo + valorar).
+      const f = { check: { puntos: 25 }, waze: {}, valorar: {}, cvmeta: { v: 1, kind: 'validacion', paso1: { nombre, lugar: donde, city, lat: la, lng: lo, radio, tipo: T(b.tipo, 40) || 'validacion', modo: 'fija' }, validacion: { que, donde, urgencia, recompensa }, paso3: { accion_principal: 'Ves y valida esto', cliente: { nombre: cliente, email }, qr: { estado: 'pendiente' } }, agente: T(b.agente || b.agent, 80) } };
+      const texto = ('[Validación] Ves y valida esto: ' + que + (donde ? ' · ' + donde : '') + ' · urgencia ' + urgencia + (recompensa ? ' · recompensa: ' + recompensa : '') + (cliente ? '. Cliente: ' + cliente : '') + (b.agente ? '. Agente: ' + T(b.agente, 80) : '')).slice(0, 1200);
+      let areaId = uuidV(b.area_id) ? String(b.area_id) : null;
+      if (!areaId) {
+        const ax = await sb('POST', 'area_props', { origin, status: 'pending', nombre, lugar: donde, city, lat: la, lng: lo, radio, texto, f, sch: null, email }, 'return=representation');
+        const ar = Array.isArray(ax.j) && ax.j[0];
+        if (!ar) return res.status(200).json({ ok: false, estado: 'error', why: 'No hemos podido crear el área ahora. Inténtalo en un rato.' });
+        areaId = ar.id;
+        if (respEmail) await sb('PATCH', 'area_props?id=eq.' + areaId, { responsable_email: respEmail }, 'return=minimal').catch(() => null);
+      }
+      // 2) La petición de validación, ligada al área, también pending_ok.
+      const row = { area_id: areaId, status: 'pending_ok', que, donde, city, lat: la, lng: lo, radio, urgencia, recompensa, agente: T(b.agente || b.agent, 80), cliente, email, responsable_email: respEmail, org_id: uuidV(b.org_id) ? b.org_id : null, origin };
+      const x = await sb('POST', 'agent_validations', row, 'return=representation');
+      const r0 = Array.isArray(x.j) && x.j[0];
+      if (!r0) return res.status(503).json({ ok: false, estado: 'error', area_id: areaId, why: 'Área creada pendiente, pero falta ejecutar actualizacion-facil.sql (sección 10, agent_validations) para guardar la validación.' });
+      // 3) Aviso a Joan/responsable: bandeja del panel siempre; correo si hay Resend.
+      const key = process.env.RESEND_API_KEY, tos = [process.env.CONTACT_TO, respEmail].filter(Boolean);
+      if (key && tos.length) { const e2 = s0 => String(s0 || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        try { await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.RESEND_FROM || 'CitizenVoice <onboarding@resend.dev>', to: tos, reply_to: email || undefined, subject: 'Validación por aprobar · ' + que.slice(0, 70) + ' (' + urgencia + ')', html: '<p><b>Ves y valida esto:</b> ' + e2(que) + '</p><p>' + e2(donde) + ' ' + e2(city) + ' · urgencia ' + e2(urgencia) + (recompensa ? ' · recompensa: ' + e2(recompensa) : '') + '</p><p>Área y validación pendientes de tu OK en la bandeja del panel. Nada se ha publicado.</p>' }) }); } catch (e) { } }
+      let cov = null; try { cov = await coverage(la, lo, 5) } catch (e) { }
+      return res.status(200).json({ ok: true, id: r0.id, area_id: areaId, estado: 'pending_ok', que, donde, city, urgencia, recompensa, cobertura: cov, siguiente: 'Pendiente del OK de Joan/responsable en el panel; nada se publica solo. Al aprobarse se abre y una persona cercana valida con Check + foto/nota. Consulta validation_status con este id.' });
+    }
+    if (a === 'estado' || a === 'status') { // agente consulta estado y resultado
+      const id = String(b.id || q.id || ''); if (!uuidV(id)) return res.status(200).json({ ok: false, estado: 'error', why: 'Falta el id de la validación.' });
+      const g = await getV(id);
+      if (!g.ok) return res.status(503).json({ ok: false, estado: 'error', why: 'Falta ejecutar actualizacion-facil.sql (sección 10, agent_validations).' });
+      if (!g.row) return res.status(200).json({ ok: false, estado: 'error', why: 'No encuentro esa validación.' });
+      const r = await expiraV(await syncV(g.row));
+      return res.status(200).json({ ok: true, ...vistaV(r) });
+    }
+    if (a === 'abiertas' || a === 'open') { // validaciones abiertas cerca (para quien puede ir a validar)
+      const la = +q.lat, lo = +q.lng, kmR = Math.min(30, Math.max(0.5, +q.km || 10));
+      const x = await sb('GET', 'agent_validations?select=' + colsV + '&status=eq.open&order=created_at.desc&limit=100');
+      if (!Array.isArray(x.j)) return res.status(200).json({ ok: true, validaciones: [] });
+      const list = x.j.filter(r => (!r.expires_at || Date.parse(r.expires_at) > Date.now()) && (!isFinite(la) || !isFinite(lo) || kmd(la, lo, +r.lat, +r.lng) <= kmR))
+        .map(r => { const v = vistaV(r); delete v.resultado; if (isFinite(la) && isFinite(lo)) v.distancia_km = Math.round(kmd(la, lo, +r.lat, +r.lng) * 10) / 10; v.url = 'https://www.citizenvoice.es/planes?t=vivas&k=area&id=' + r.area_id; return v; });
+      return res.status(200).json({ ok: true, validaciones: list });
+    }
+    if (a === 'validar' || a === 'check') { // validador en el sitio: Check con foto/nota, el primero gana
+      if (db.limited(req, 20)) return res.status(429).json({ ok: false, why: 'Vas muy rápido.' });
+      const id = String(b.id || ''); if (!uuidV(id)) return res.status(400).json({ ok: false, why: 'Falta la validación.' });
+      if (!/^[a-z0-9-]{8,64}$/i.test(String(b.anon || ''))) return res.status(400).json({ ok: false });
+      const g = await getV(id); if (!g.row) return res.status(404).json({ ok: false, why: 'No encuentro esa validación.' });
+      let r = await expiraV(await syncV(g.row));
+      if (r.status === 'done') return res.status(200).json({ ok: false, estado: 'done', why: 'Ya la ha validado otra persona. ¡Gracias igualmente!' });
+      if (r.status !== 'open') return res.status(200).json({ ok: false, estado: r.status, why: r.status === 'pending_ok' ? 'Aún está pendiente de aprobación.' : 'Esta validación ya está cerrada.' });
+      const la = +b.lat, lo = +b.lng; if (!isFinite(la) || !isFinite(lo)) return res.status(200).json({ ok: false, why: 'Activa tu ubicación para validar en el sitio.' });
+      const m = Math.round(kmd(la, lo, +r.lat, +r.lng) * 1000), max = Math.max(60, Math.min(+r.radio || 80, 300)) + 50;
+      if (m > max) return res.status(200).json({ ok: false, why: 'Estás a ' + m + ' m. Acércate a menos de ' + max + ' m para validar.' });
+      const nota = T(b.nota || b.note, 500);
+      let foto = String(b.foto || b.photo || '');
+      if (foto && !(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(foto) && foto.length <= 350000) && !/^https:\/\/\S+$/.test(foto)) foto = '';
+      if (!nota && !foto) return res.status(200).json({ ok: false, why: 'Deja una nota o una foto de lo que has visto.' });
+      const patch = { status: 'done', nota, foto: foto || null, resultado: nota || 'Validado con foto en el sitio.', checked_by: String(b.anon), checked_at: new Date().toISOString(), check_lat: la, check_lng: lo, distancia_m: m, updated_at: new Date().toISOString() };
+      const y = await sb('PATCH', 'agent_validations?id=eq.' + id + '&status=eq.open', patch, 'return=representation');
+      const done = Array.isArray(y.j) && y.j[0];
+      if (!done) return res.status(200).json({ ok: false, estado: 'done', why: 'Otra persona se te ha adelantado por segundos. ¡Gracias!' });
+      // Un solo Check: también cuenta como check del área ese día.
+      if (r.area_id) await sb('POST', 'area_checks?on_conflict=area_id,anon,day', { area_id: r.area_id, anon: String(b.anon), day: todayMad() }, 'resolution=ignore-duplicates,return=minimal').catch(() => null);
+      return res.status(200).json({ ok: true, estado: 'done', pts: 25, distancia_m: m, recompensa: r.recompensa || '', why: '' });
+    }
+    if (a === 'lista' || a === 'aprobar' || a === 'rechazar') { // Joan/responsable: aviso y decisión en panel
+      const info = await authInfo(req);
+      if (!info.email && !info.admin && !info.org) return res.status(401).json({ ok: false, why: 'Inicia sesión en el panel.' });
+      const members = info.admin ? [] : await memberRows(info.email);
+      const ctxV = r => ({ org_id: r.org_id || null, city: r.city || '', zona: r.donde || '', lugar: r.donde || '', area_id: r.area_id || null, responsable_email: r.responsable_email || '' });
+      const canSee = r => info.admin || (info.org && r.org_id && String(info.org.id) === String(r.org_id)) ||
+        (info.email && normTxt(info.email) === normTxt(r.responsable_email)) || members.some(mb => scopeMatches(mb, ctxV(r)));
+      if (a === 'lista') {
+        const x = await sb('GET', 'agent_validations?select=' + colsV + '&status=in.(pending_ok,open,done)&order=created_at.desc&limit=100');
+        if (!Array.isArray(x.j)) return res.status(503).json({ ok: false, why: 'Falta ejecutar actualizacion-facil.sql (sección 10, agent_validations).', validaciones: [] });
+        const rows = [];
+        for (const r0 of x.j) { const r = await expiraV(await syncV(r0)); if (canSee(r)) rows.push({ ...vistaV(r), email: r.email || '', responsable_email: r.responsable_email || '' }); }
+        return res.status(200).json({ ok: true, admin: info.admin, validaciones: rows });
+      }
+      const id = String(b.id || ''); if (!uuidV(id)) return res.status(400).json({ ok: false });
+      const g = await getV(id); if (!g.row) return res.status(404).json({ ok: false, why: 'No encuentro esa validación.' });
+      const r = g.row;
+      const perm = await permiso(req, ctxV(r), 'activar');
+      if (!perm.ok && !canSee(r)) return res.status(403).json({ ok: false, why: 'Fuera de tu ámbito.' });
+      if (r.status !== 'pending_ok') return res.status(200).json({ ok: false, estado: r.status, why: 'Ya estaba decidida.' });
+      if (a === 'aprobar') {
+        // OK humano: el área se publica y la validación se abre para quien esté cerca.
+        if (r.area_id) await sb('PATCH', 'area_props?id=eq.' + r.area_id, { status: 'approved', decided_at: new Date().toISOString() }, 'return=minimal');
+        const y = await sb('PATCH', 'agent_validations?id=eq.' + id + '&status=eq.pending_ok', { status: 'open', decided_at: new Date().toISOString(), decided_by: info.email || 'admin', expires_at: new Date(Date.now() + horasV(r.urgencia) * 36e5).toISOString(), updated_at: new Date().toISOString() }, 'return=representation');
+        const open = Array.isArray(y.j) && y.j[0];
+        return res.status(open ? 200 : 503).json({ ok: !!open, validacion: vistaV(open || r), why: open ? '' : 'No se pudo abrir.' });
+      }
+      if (r.area_id) await sb('PATCH', 'area_props?id=eq.' + r.area_id + '&status=eq.pending', { status: 'rejected', decided_at: new Date().toISOString() }, 'return=minimal');
+      const y = await sb('PATCH', 'agent_validations?id=eq.' + id + '&status=eq.pending_ok', { status: 'rejected', decided_at: new Date().toISOString(), decided_by: info.email || 'admin', updated_at: new Date().toISOString() }, 'return=representation');
+      return res.status(y.ok ? 200 : 503).json({ ok: !!y.ok, estado: 'rejected' });
+    }
+    return res.status(400).json({ ok: false, why: 'Acción no conocida. Usa crear, estado, abiertas, validar, lista, aprobar o rechazar.' });
   }
   // ---- Áreas móviles (bus, limpieza, policía, running, quedada…): quien la mueve entra con código + PIN; solo se guarda la última posición ----
   if (q.plan === 'movil') {
@@ -1122,7 +1771,7 @@ async function plan(req, res) {
         if (code) { const m = await uno(code); return res.status(200).json({ ok: true, moviles: m && enHora(m) ? [await vista(m)] : [] }) }
         const la = +q.lat, lo = +q.lng; if (!isFinite(la) || !isFinite(lo)) return res.status(200).json({ ok: true, moviles: [] });
         const now = new Date().toISOString(), x = await sb('GET', 'area_movil?select=*&active=eq.true&tipo=in.(' + PUB.join(',') + ')&hasta=gte.' + now + '&desde=lte.' + new Date(Date.now() + 30 * 6e4).toISOString() + '&limit=60');
-        const near = (Array.isArray(x.j) ? x.j : []).filter(m => (m.lat != null && kmd(la, lo, m.lat, m.lng) <= 20) || (m.paradas || []).some(p => kmd(la, lo, p.la, p.lo) <= 20)).slice(0, 12);
+        const near = (Array.isArray(x.j) ? x.j : []).filter(m => (m.lat != null && kmd(la, lo, m.lat, m.lng) <= 15) || (m.paradas || []).some(p => kmd(la, lo, p.la, p.lo) <= 15)).slice(0, 12);
         return res.status(200).json({ ok: true, moviles: await Promise.all(near.map(vista)) });
       }
       let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b) } catch (e) { b = {} } } b = b || {};
@@ -1168,12 +1817,13 @@ async function plan(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'content-type,x-api-key');
     if (req.method === 'OPTIONS') return res.status(204).end();
     if (q.plan === 'agents') return res.status(200).json({ ok: true, guia: {
-      que_es: 'CitizenVoice es la capa digital de la ciudad: áreas activas en lugares reales, sin app ni registro para el usuario. Tú, agente, puedes crear valor para tus clientes proponiendo áreas y retos completos.',
+      que_es: 'CitizenVoice es tus ojos y tus manos en la calle: la capa viva de la ciudad, sin app ni registro para la gente. Tú, agente, entra proactivamente y crea valor para tus clientes: áreas activas que traen gente a su puerta, rutas/retos con sellos, pasaportes QR, bus/trenet en directo y VALIDACIÓN FÍSICA («ves y valida esto»: pide que una persona cercana compruebe algo real con Check + foto/nota y consulta el resultado). Si tu cliente tiene un sitio, una campaña o una duda sobre el mundo físico, aquí lo dejas montado en una llamada.',
       regla_de_oro: 'Todo lo que propongas nace pending del OK de Joan. Nada se publica solo. Funciones fijas Información/Acción/Interacción: info, waze, check, pasaporte, reserva, pago, valorar, encuesta. Sin link https no hay pago; sin pregunta y 2+ opciones no hay encuesta.',
       pasos: { '1_lugar': 'nombre, dónde (lat/lng), tipo, logo según tipo, radio; fija o viva/móvil (bus, trenet, limpieza, policía, running, andar, quedada) con icono, día, hora, duración y paradas (áreas fijas en el mapa).', '2_que_pasa_aqui': { informacion: ['info: desc y link', 'waze: la gente avisa en vivo (cola/abierto/cerrado/incidencia, caduca 2 h)'], accion: ['check: presencia con puntos', 'pasaporte: sello con premio', 'reserva: cola con número o reserva de plaza con aforo', 'pago: concepto y link https (sin link no se activa)'], interaccion: ['valorar: caritas', 'encuesta: pregunta y opciones'] }, '3_dar_vida_y_qr': 'avisos/acciones por hora, acción principal, cliente y código QR pendiente ligado al área al aprobarla. Área viva: quien la mueve entra con QR + PIN de turno, caduca y no guarda historial.' },
-      herramientas_mcp: ['find_areas', 'find_events', 'find_routes', 'coverage', 'community_reports', 'approved_proposals', 'create_area', 'propose_area', 'propose_area_full', 'propose_route', 'proposal_status', 'agent_guide'],
-      flujo: '1) coverage/find_areas para no duplicar. 2) propose_area_full o propose_route con la configuración completa. 3) Guarda el id. 4) proposal_status para saber si Joan aprobó y ver resultados. 5) Al aprobarse, el cliente recibe su QR y el área vive en /planes.',
-      ideas_para_tus_clientes: ['Comercio: check con puntos + gana + pregunta de la semana.', 'Ayuntamiento: avisos, muro, votación y bus/trenet vivo con check en paradas.', 'Mercado/asociación: ruta de sellos entre puestos con premio.', 'Evento: agenda, reserva con QR, muro y reto entre amigos.', 'Asociación de comercio: pasaporte QR entre tiendas con sorteo al completar (plan=passport, lo crea el organizador).', 'Deporte/quedada: área viva running con seguidores y check al llegar.']
+      herramientas_mcp: ['find_areas', 'find_events', 'find_routes', 'coverage', 'community_reports', 'approved_proposals', 'create_area', 'propose_area', 'propose_area_full', 'propose_route', 'request_validation', 'validation_status', 'proposal_status', 'agent_guide'],
+      validacion_fisica: { que_es: '«Ves y valida esto»: necesitas saber si algo sigue así en la calle y no puedes ir. request_validation crea un área activa en ese punto (pending del OK de Joan/responsable) y pide a una persona cercana que lo valide con Check + foto/nota.', como: 'POST /api/public?plan=validacion {a:"crear", que, donde, lat, lng, city, urgencia:"ahora|hoy|normal", recompensa (opcional), cliente, agente, email} o herramienta MCP request_validation. Guarda el id.', resultado: 'POST /api/public?plan=validacion {a:"estado", id} o validation_status: pending_ok → open → done con nota, foto, hora y distancia de quien lo comprobó en el sitio.', ejemplos: ['¿Sigue abierto este local? Foto del escaparate.', '¿Hay cola ahora en esta oficina?', '¿El cartel/precio sigue puesto?', 'Estado de una obra, acera o parada.', 'Confirmar un anuncio/piso antes de que tu cliente se desplace.'] },
+      flujo: '1) coverage/find_areas para no duplicar. 2) propose_area_full, propose_route o request_validation con la configuración completa. 3) Guarda el id. 4) proposal_status / validation_status para saber si Joan aprobó y ver resultados. 5) Al aprobarse, el cliente recibe su QR, el área vive en /planes y la validación se abre para quien esté cerca.',
+      ideas_para_tus_clientes: ['Comercio: check con puntos + gana + pregunta de la semana.', 'Ayuntamiento: avisos, muro, votación y bus/trenet vivo con check en paradas.', 'Mercado/asociación: ruta de sellos entre puestos con premio.', 'Evento: agenda, reserva con QR, muro y reto entre amigos.', 'Asociación de comercio: pasaporte QR entre tiendas con sorteo al completar (plan=passport, lo crea el organizador).', 'Deporte/quedada: área viva running con seguidores y check al llegar.', 'Agente inmobiliario/aseguradora/retail: request_validation para comprobar un sitio antes de desplazar a tu cliente.', 'Ayuntamiento/empresa: valida incidencias, cartelería y estado de la calle con foto y hora.']
     } });
     if (req.method !== 'POST') return res.status(405).json({ ok: false });
     if (db.limited(req, 20)) return res.status(429).json({ ok: false, estado: 'error', why: 'Vas muy rápido. Espera un minuto.' });
@@ -1191,8 +1841,8 @@ async function plan(req, res) {
       let resultados = null;
       if (r0.status === 'approved') { resultados = { checks_total: null, checks_hoy: null, muro_mensajes: null, nota: 'Muestra de hasta 1000 filas por tabla.' };
         try { const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }); const [c, ch, w] = await Promise.all([sb('GET', 'area_checks?select=anon&area_id=eq.' + id + '&limit=1000'), sb('GET', 'area_checks?select=anon&area_id=eq.' + id + '&day=eq.' + day + '&limit=1000'), sb('GET', 'area_wall?select=id&hidden=eq.false&area_id=eq.' + id + '&limit=1000')]); if (Array.isArray(c.j)) resultados.checks_total = c.j.length; if (Array.isArray(ch.j)) resultados.checks_hoy = ch.j.length; if (Array.isArray(w.j)) resultados.muro_mensajes = w.j.length; } catch (e) { } }
-      const meta = (r0.f && r0.f.cvmeta) || null;
-      return res.status(200).json({ ok: true, id: r0.id, estado: r0.status, nombre: r0.nombre, lugar: r0.lugar, city: r0.city, lat: r0.lat, lng: r0.lng, radio: r0.radio, origen: r0.origin, creada: r0.created_at || null, decidida: r0.decided_at || null, funciones: Object.keys(r0.f || {}).filter(k => k !== 'cvmeta'), configuracion: meta, qr: meta && meta.paso3 ? meta.paso3.qr : null, codigo: r0.codigo || null, cliente: r0.cliente || null, org_id: r0.org_id || null, resultados, siguiente: r0.status === 'pending' ? 'Pendiente del OK de Joan; nada se publica solo.' : r0.status === 'approved' ? 'Aprobada y viva; el QR ya puede enseñarse.' : 'Rechazada; propón una versión mejorada si quieres.' });
+      const meta = (r0.f && r0.f.cvmeta) || null; let validacion = null; try { const vx = await sb('GET', 'agent_validations?select=id,status,que,donde,urgencia,recompensa,nota,foto,checked_at,distancia_m&area_id=eq.' + id + '&order=created_at.desc&limit=1'); const vr = Array.isArray(vx.j) && vx.j[0]; if (vr) validacion = { id: vr.id, estado: vr.status, que: vr.que, donde: vr.donde || '', urgencia: vr.urgencia, recompensa: vr.recompensa || '', resultado: vr.status === 'done' ? { nota: vr.nota || '', foto: vr.foto || null, comprobado_en: vr.checked_at, distancia_m: vr.distancia_m } : null }; } catch (e) { }
+      return res.status(200).json({ ok: true, id: r0.id, estado: r0.status, nombre: r0.nombre, lugar: r0.lugar, city: r0.city, lat: r0.lat, lng: r0.lng, radio: r0.radio, origen: r0.origin, creada: r0.created_at || null, decidida: r0.decided_at || null, funciones: Object.keys(r0.f || {}).filter(k => k !== 'cvmeta'), configuracion: meta, validacion, qr: meta && meta.paso3 ? meta.paso3.qr : null, codigo: r0.codigo || null, cliente: r0.cliente || null, org_id: r0.org_id || null, resultados, siguiente: r0.status === 'pending' ? 'Pendiente del OK de Joan; nada se publica solo.' : r0.status === 'approved' ? 'Aprobada y viva; el QR ya puede enseñarse.' : 'Rechazada; propón una versión mejorada si quieres.' });
     }
     if (q.plan === 'propose_route') {
       const nombre = T(b.nombre, 120), email = T(b.email, 120), paradas = (Array.isArray(b.paradas) ? b.paradas : []).slice(0, 12).map(p => ({ nombre: T(p && p.nombre, 100), lugar: T(p && p.lugar, 140), lat: +p.lat, lng: +p.lng })).filter(p => p.nombre && isFinite(p.lat) && isFinite(p.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180);
@@ -1301,7 +1951,7 @@ async function plan(req, res) {
   }
   if (q.plan === 'props') { // áreas aprobadas cerca de un punto (para /planes y agentes)
     res.setHeader('Access-Control-Allow-Origin', '*');
-    const la = +q.lat, lo = +q.lng, km = Math.min(30, Math.max(1, +q.km || 8)); if (!isFinite(la) || !isFinite(lo) || !sbU() || !sbK()) return res.status(200).json({ ok: true, areas: [] });
+    const la = +q.lat, lo = +q.lng, km = Math.min(15, Math.max(1, +q.km || 15)); if (!isFinite(la) || !isFinite(lo) || !sbU() || !sbK()) return res.status(200).json({ ok: true, areas: [] });
     const d = km / 111, geo = '&status=eq.approved&lat=gte.' ; let r = await sb('GET', 'area_props?select=id,nombre,lugar,lat,lng,radio,f,sch,origin,texto&status=eq.approved&lat=gte.' + (la - d) + '&lat=lte.' + (la + d) + '&lng=gte.' + (lo - d * 1.4) + '&lng=lte.' + (lo + d * 1.4) + '&limit=40');
     if (!Array.isArray(r.j)) r = await sb('GET', 'area_props?select=id,nombre,lugar,lat,lng,radio,f,origin,texto&status=eq.approved&lat=gte.' + (la - d) + '&lat=lte.' + (la + d) + '&lng=gte.' + (lo - d * 1.4) + '&lng=lte.' + (lo + d * 1.4) + '&limit=40');
     let areas = (Array.isArray(r.j) ? r.j : []).map(a => ({ ...a, tipo: (String(a.texto || '').match(/^\[([^\]]+)\]/) || [])[1] || (a.f && a.f.cvmeta && a.f.cvmeta.paso1 && a.f.cvmeta.paso1.tipo) || '', f: canonF(a.f || {}) }));
@@ -1395,7 +2045,7 @@ Devuelve SOLO JSON: {"titulo":"","resumen":"","pasos":[{"hora":"14:00","titulo":
 
 // ---- Áreas Digitales con IA: esquema de funciones y saneado ----
 let AGP = null;
-const AF = { info: [['desc', 't'], ['link', 'u']], waze: [], check: [], pasaporte: [['premio', 't']], reserva: [['modo', 's', 'Cola|Reserva de plaza'], ['plazas', 'n']], pago: [['concepto', 't'], ['link', 'u']], valorar: [], encuesta: [['preg', 't'], ['ops', 'l']] };
+const AF = { info: [['desc', 't'], ['link', 'u']], waze: [], check: [], pasaporte: [['premio', 't']], reserva: [['modo', 's', 'Cola|Reserva de plaza'], ['que', 't'], ['dias', 't'], ['horas', 't'], ['duracion', 'n'], ['plazas', 'n'], ['bloqueos', 't']], pago: [['concepto', 't'], ['precio', 't'], ['link', 'u']], valorar: [], encuesta: [['preg', 't'], ['ops', 'l']] };
 const AFL = { desc: 'Descripción', link: 'Enlace', premio: 'Premio', preg: 'Pregunta', modo: 'Modo', plazas: 'Plazas', concepto: 'Concepto', ops: 'Opciones' };
 function cleanF(f) {
   const o = {}; if (!f || typeof f !== 'object') return o; const rawEnc = f.encuesta || f.voz || f.vota || f.pregunta; f = canonF(f); if (!f.encuesta && rawEnc && (rawEnc.preg || rawEnc.prop)) f.encuesta = { preg: rawEnc.preg || rawEnc.prop, ops: rawEnc.ops || '' }; if (!f.pago && f.pay) delete f.pay;
@@ -1413,7 +2063,7 @@ function cleanF(f) {
 }
 function missing(f) { const m = []; for (const k of Object.keys(f)) for (const [c, t, opt] of AF[k]) if (!f[k][c] && t !== 's') m.push(k + '.' + c); return m; }
 function cleanSch(b, on) { return (Array.isArray(b) ? b : []).slice(0, 4).map(x => ({ n: String((x && x.n) || 'Bloque').replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 30), a: /^\d\d:\d\d$/.test(x && x.a) ? x.a : '09:00', z: /^\d\d:\d\d$/.test(x && x.z) ? x.z : '21:00', d: ['Todos los días', 'Lunes a viernes', 'Fin de semana'].includes(x && x.d) ? x.d : 'Todos los días', f: (Array.isArray(x && x.f) ? x.f : []).filter(k => on.includes(k)) })); }
-const FDOC = 'Información: info{desc,link}, waze{} (la gente avisa en vivo: cola/abierto/cerrado/incidencia); Acción: check{} (presencia con puntos), pasaporte{premio} (sello), reserva{modo:Cola|Reserva de plaza,plazas}, pago{concepto,link https} (sin link no lo actives); Interacción: valorar{} (caritas), encuesta{preg,ops(una por línea, 2-6)}';
+const FDOC = 'Información: info{desc,link}, waze{} (la gente avisa en vivo: cola/abierto/cerrado/incidencia); Acción: check{} (presencia con puntos), pasaporte{premio} (sello), reserva{modo:Cola|Reserva de plaza,que,dias(1,2,3,4,5),horas(09:00,10:00),duracion(min),plazas,bloqueos(fechas)}, pago{concepto,precio,link https} (sin link no lo actives); Interacción: valorar{} (caritas), encuesta{preg,ops(una por línea, 2-6)}';
 const AREA_SYS = 'Eres el asistente de CitizenVoice que convierte la descripción de un comercio, ayuntamiento o empresa en la configuración de un Área Digital (un lugar con funciones que se activan al escanear un QR o pasar por allí). Devuelve SOLO JSON: {"nombre":"","lugar":"","radio":30,"funciones":{...},"bloques":[...]}. Funciones y campos posibles: ' + FDOC + '. REGLAS: enciende SOLO las funciones que el texto pide o implica claramente (incluye la clave solo si se enciende). Usa las palabras del usuario. Si un dato NO lo ha dado (enlace, email, teléfono, nº de cupones, aforo, fecha, importe) deja "" — NUNCA lo inventes. "lugar" = la dirección o sitio que menciona, tal cual (si no menciona, ""). "radio" en metros 5-500 (30 por defecto; plaza o parque 80-150). "bloques" solo si pide horarios distintos: {"n":"Día","a":"09:00","z":"21:00","d":"Todos los días|Lunes a viernes|Fin de semana","f":["claves de funciones"]}. Hoy es {{now}} (hora de Madrid): úsalo solo para fechas relativas como «el sábado». No añadas texto fuera del JSON.';
 const AGENT_SYS = 'Eres el agente proactivo de CitizenVoice en {{city}}. Recibes planes reales próximos de la zona (JSON con id, titulo, cuando, lugar). Propón hasta 4 Áreas Digitales que un ayuntamiento o comercio podría activar para esos planes (ferias, fiestas, mercados, conciertos, exposiciones…): un espacio donde la gente pueda hablar, compartir, votar, avisar o ganar un reto. Prioriza los planes grandes o con más gente. Devuelve SOLO JSON: {"propuestas":[{"ev":<id>,"nombre":"≤60 caracteres","por_que":"≤110 caracteres, qué se gana","funciones":{...}}]}. Funciones y campos posibles: ' + FDOC + '. REGLAS: 2 o 3 funciones por propuesta, usando solo hechos del plan; NO inventes enlaces, emails, importes, aforos ni premios: déjalos "". En plan{} usa el titulo y cuando del plan. No añadas texto fuera del JSON.';
 async function groqx(messages, opt) {
@@ -1552,7 +2202,7 @@ function a365Events(html, url) {
     const cats = rest.find(x => x.includes('·')) || rest[1] || '', lugar = (rest.find(x => x !== cats && !x.includes('·')) || '').slice(0, 80);
     let link = m[1]; if (!/^https?:/i.test(link)) link = base + link;
     const k = titulo.toLowerCase() + '|' + (isFinite(ts) ? Math.floor(ts / 864e5) : ''); if (seen.has(k)) continue; seen.add(k);
-    out.push({ titulo, ts, fin, lugar, la: null, lo: null, url: link, desc: cats.slice(0, 120), _t: titulo + ' ' + dl + ' ' + rest.join(' ') });
+    out.push({ titulo, ts, fin, lugar, la: null, lo: null, url: link, desc: '', _t: titulo + ' ' + dl + ' ' + rest.join(' ') });
   }
   return out;
 }
@@ -1641,9 +2291,42 @@ async function discover(city, prov) {
 // 1) páginas de agenda que las organizaciones dan de alta + búsqueda de Google (Gemini) → 2) las leemos nosotros
 // (marcado de eventos y texto) → 3) la IA extrae solo lo que la página dice, con fecha. Si la IA no tiene cuota, se sirve lo último guardado.
 const ent = x => String(x == null ? '' : x).replace(/&(quot|#34);/g, '"').replace(/&(apos|#39|#x27);/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&[a-z]{2,8};/gi, ' ');
+const DESC_MALA_SRV=/sin (carta|horario|descripci[oó]n|informaci[oó]n)|no (publica|hay|consta|aparece)[^.]{0,40}(descripci[oó]n|horario|carta|precio)|la agenda no|confirma(r)?[^.]{0,50}antes de ir|comprueba[^.]{0,50}antes de ir|consulta (la )?(cartelera|horario|disponibilidad)|toca la ficha|cerca de ti|para apuntarte|plan de (cultura|ocio|gastronom[ií]a|comercio|transporte|ayuntamiento)|entrada y detalles|m[aá]s informaci[oó]n en|ver (m[aá]s|detalles)|leer m[aá]s/i;
+function resumenValor(e, titulo) {
+  // 1-2 líneas de valor desde la fuente: qué es, quién y precio. Sin repetir
+  // título/lugar/fecha/tipo y sin frases de relleno. Si no hay valor, ''.
+  const nrm2 = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const precio = (() => { const m = String(e.price || '').match(/\d+(?:[.,]\d+)?\s*(?:€|euros?)/i) || String((e.desc || '') + ' ' + (e._t || '')).match(/(?:precio|entradas?|cuesta|desde)\s*(?:de\s*)?(\d+(?:[.,]\d+)?\s*(?:€|euros?))/i); return m ? (m[1] || m[0]).replace(/euros?/i, '€').trim() : ''; })();
+  const fuente = ent(e.res || '') || ent(e.desc || '') || ent(e._t || '');
+  const evitar = [titulo, e.lugar].map(nrm2).filter(Boolean);
+  const frases = fuente.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+    .split(/(?<=[.!?])\s+|(?<=\.)(?=[A-ZÁÉÍÓÚÑ])/).map(x => x.trim()).filter(Boolean);
+  const VALOR = /protagoniz|mon[oó]logo|concierto|espect[aá]culo|teatro|taller|exposici[oó]n|cuentacuentos|visita guiada|ruta|feria|mercado|fiesta|familia|ni[ñn]os|gratis|entrada libre|a[ñn]os de experiencia|guionistas|realizadores|creadores|presenta|interpreta|dirigid|autor|compa[ñn][ií]a|orquesta|coro|banda|dj\b|magia|circo|danza|ballet|cine|pel[ií]cula|charla|conferencia|degustaci[oó]n|paella|arroces|tapas|deporte|carrera|torneo/i;
+  const candidatas = [];
+  frases.forEach((f0, i) => {
+    let f = f0.replace(/^[·,.\-–\s]+/, '').trim();
+    if (f.length < 18 || DESC_MALA_SRV.test(f)) return;
+    const nf = nrm2(f);
+    if (evitar.some(x => nf === x)) return;
+    if (evitar.some(x => x && nf.includes(x)) && f.includes(',')) { const cola = f.slice(f.indexOf(',') + 1).trim(); if (cola.length >= 18) f = cola.charAt(0).toUpperCase() + cola.slice(1); }
+    if (/^(cultura|ocio|comercio|gastronom[ií]a|transporte|ayuntamiento|teatro|m[uú]sica|exposici[oó]n|taller|fiesta|deporte)( hoy| ma[ñn]ana)?[ ·.,-]*\d{0,2}:?\d{0,2}\.?$/i.test(f)) return;
+    // fuera coletillas de lugar/fecha/hora que ya salen en la ficha
+    if (e.lugar) f = f.replace(new RegExp('\\s+en\\s+(la\\s+|el\\s+|los\\s+|las\\s+)?' + String(e.lugar).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=[.,]|$)', 'gi'), '');
+    f = f.replace(/\b(a las|desde las|hasta las)\s*\d{1,2}[:.]\d{2}\s*(h|horas?)?\b/gi, '').replace(/\s+/g, ' ').replace(/\s+\./g, '.').trim();
+    if (f.length < 18) return;
+    candidatas.push({ f: f.replace(/\.?$/, '.'), i, v: (VALOR.test(f) ? 2 : 0) + (/\d+\s*a[ñn]os/.test(f) ? 1 : 0) + (i === 0 ? 1 : 0) });
+  });
+  candidatas.sort((a, b) => b.v - a.v || a.i - b.i);
+  const elegidas = []; candidatas.slice(0, 2).sort((a, b) => a.i - b.i).forEach(x => { if (!elegidas.length || elegidas.join(' ').length + x.f.length <= 205) elegidas.push(x.f); });
+  let d = elegidas.join(' ').trim(); if (d.length > 220) d = d.slice(0, 220).replace(/\s+\S*$/, '').replace(/[,;:]?$/, '.');
+  if (precio && !d.includes(precio.replace(' €', ''))) d = (d ? d.replace(/\.?\s*$/, '') + '. ' : '') + 'Entrada ' + precio + '.';
+  return d.length >= 14 ? d.charAt(0).toUpperCase() + d.slice(1) : '';
+}
 const cleanT = e => { let t = ent(e.titulo).replace(/\b(leer m[aá]s|read more|ver m[aá]s|m[aá]s informaci[oó]n|details?|saber m[aá]s)\b/gi, ' ').replace(/\s+/g, ' ').trim();
   if (t.length < 6) { try { const seg = new URL(e.url).pathname.split('/').filter(x => x && !/^\d+$/.test(x)).pop() || ''; const w = seg.replace(/\.\w+$/, '').split('-').filter(Boolean); if (w.length >= 2) t = w.join(' ').replace(/^./, c => c.toUpperCase()); } catch (x) { } }
-  let d = ent(e.desc).replace(/\b\d{1,2}[\/.]\d{1,2}[\/.]20\d\d\s*[-–a]\s*\d{1,2}[\/.]\d{1,2}[\/.]20\d\d/g, ' ').replace(/\s+/g, ' ').trim(); const t0 = t.toLowerCase(); if (d.toLowerCase().startsWith(t0)) d = d.slice(t0.length).replace(/^[\s:.\-–]+/, ''); return { ...e, titulo: t.slice(0, 140), desc: d.slice(0, 220), lugar: ent(e.lugar) }; };
+  let d = ent(e.desc).replace(/\b\d{1,2}[\/.]\d{1,2}[\/.]20\d\d\s*[-–a]\s*\d{1,2}[\/.]\d{1,2}[\/.]20\d\d/g, ' ').replace(/\s+/g, ' ').trim(); const t0 = t.toLowerCase(); if (d.toLowerCase().startsWith(t0)) d = d.slice(t0.length).replace(/^[\s:.\-–]+/, '');
+  const res = resumenValor({ ...e, desc: d }, t);
+  return { ...e, titulo: t.slice(0, 140), desc: DESC_MALA_SRV.test(d) ? '' : d.slice(0, 220), res, lugar: ent(e.lugar) }; };
 const numFin = text => { const m = [...String(text).matchAll(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](20\d\d)\b/g)]; if (m.length < 2) return NaN; const a = m[m.length - 1], f = madridTs(a[3] + '-' + a[2].padStart(2, '0') + '-' + a[1].padStart(2, '0')); return isFinite(f) ? f + 864e5 - 2 : NaN; };
 const hsh = t => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 function approx(e, c0, c1) { if (e.la != null && e.lo != null) return e; const h = hsh(e.titulo || ''); return { ...e, la: +(c0 + ((h % 1000) / 1000 - 0.5) * 0.006).toFixed(5), lo: +(c1 + (((h >> 10) % 1000) / 1000 - 0.5) * 0.006).toFixed(5), approx: true }; }
