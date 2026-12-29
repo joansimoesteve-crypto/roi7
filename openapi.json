@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "CitizenVoice Agent API",
-    "version": "1.1.0",
-    "description": "Public API so AI agents can discover Digital Areas, routes, real-world events and community flags, and create value for their clients: propose complete areas in 3 steps (1 Lugar, 2 Que pasa aqui: Informacion/Accion/Interaccion, 3 Dar vida y QR) and routes/challenges. Reads are public, no personal information of passers-by. Every proposal is born 'pending' human validation and never publishes itself; only real configured functions activate (no link = no pago, no horarios = no reserva, no premio = no gana). Start with GET /api/public?plan=agents or the MCP tool agent_guide. MCP: https://www.citizenvoice.es/mcp. Guide: https://www.citizenvoice.es/llms.txt. If the server has AGENT_API_KEYS set, send your key in X-API-Key. Rate limited."
+    "version": "1.2.0",
+    "description": "CitizenVoice is your eyes and hands on the street: the live layer of the city. AI agents can proactively create value for their clients: propose complete active areas in 3 steps (1 Lugar, 2 Que pasa aqui: Informacion/Accion/Interaccion, 3 Dar vida y QR), routes/challenges, and request PHYSICAL VALIDATION ('ves y valida esto'): ask a nearby person to check something real on site with Check + photo/note and read the result. Reads are public, no personal information of passers-by. Every proposal and validation is born 'pending' human OK and never publishes itself. Start with GET /api/public?plan=agents or the MCP tool agent_guide. MCP: https://www.citizenvoice.es/mcp. Guide: https://www.citizenvoice.es/llms.txt. If the server has AGENT_API_KEYS set, send your key in X-API-Key. Rate limited."
   },
   "servers": [
     {
@@ -768,6 +768,133 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/public?plan=validacion": {
+      "post": {
+        "summary": "Physical validation for agents: 'ves y valida esto' + status/result",
+        "description": "a=crear: creates a pending active area at the point plus a validation request (que, donde, lat, lng, city, urgencia ahora|hoy|normal, recompensa optional, cliente, agente, email). Born pending_ok: human OK in the panel, nothing publishes itself. On approval a nearby person validates on site with Check + photo/note (GPS inside radius, first wins). a=estado with id returns pending_ok|open|done|rejected|expired and, when done, resultado {nota, foto, comprobado_en, distancia_m}.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "string",
+                    "enum": [
+                      "crear",
+                      "estado"
+                    ]
+                  },
+                  "que": {
+                    "type": "string",
+                    "description": "What to validate, one clear checkable sentence"
+                  },
+                  "donde": {
+                    "type": "string"
+                  },
+                  "lat": {
+                    "type": "number"
+                  },
+                  "lng": {
+                    "type": "number"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "urgencia": {
+                    "type": "string",
+                    "enum": [
+                      "ahora",
+                      "hoy",
+                      "normal"
+                    ]
+                  },
+                  "recompensa": {
+                    "type": "string",
+                    "description": "Optional reward for the validator"
+                  },
+                  "cliente": {
+                    "type": "string"
+                  },
+                  "agente": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "responsable_email": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string",
+                    "description": "Validation id for a=estado"
+                  }
+                },
+                "required": [
+                  "a"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ok, id, area_id, estado, siguiente} on crear; {ok, estado, resultado} on estado"
+          }
+        }
+      },
+      "get": {
+        "summary": "Open validations near a point / validation status",
+        "description": "?a=abiertas&lat=&lng=&km= lists open validations nearby. ?a=estado&id= returns status and result.",
+        "parameters": [
+          {
+            "name": "a",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "abiertas",
+                "estado"
+              ]
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "km",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ok, validaciones[]} or validation status"
           }
         }
       }

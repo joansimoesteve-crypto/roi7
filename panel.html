@@ -159,6 +159,12 @@ details.adv{margin:22px 0 0}details.adv>summary{cursor:pointer;font-weight:700;c
 .inconf .inbtns{margin-top:0}#inbmsg{font-weight:700;margin:8px 0 0}#inbmsg:empty{display:none}
 .cvtabs button{min-height:48px}
 @media(max-width:860px){.ctl{flex-wrap:wrap;top:57px}.ctl .ptabs{flex:1 1 100%;min-width:0}.ctl .ptabs button{flex:1;min-width:0;padding:11px 4px}.ctl .per{flex:1 1 100%}.ctl .per button{flex:1}.org{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header .wrap{gap:8px}.inbtns .btn{flex-basis:30%}}
+
+/* Kit QR imprimible A4 */
+.qrkit-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.qrkit-form label{display:grid;gap:5px;font-weight:700;font-size:14px}.qrkit-form input,.qrkit-form select,.qrkit-activate input,.qrkit-activate select{min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;font:inherit;background:#fff;width:100%}.qrkit-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.qrkit-actions .btn{flex:1;min-height:52px}
+.qrkit-sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:14px 0}.qrkit-card{border:1.5px dashed #aebfa4;border-radius:24px;background:linear-gradient(160deg,#fff,#fbf7ec);padding:20px 16px;text-align:center;break-inside:avoid;box-shadow:0 10px 28px #26331f12}.qrkit-brand{display:flex;align-items:baseline;justify-content:center;gap:7px;color:var(--ink)}.qrkit-brand b{font-size:30px;letter-spacing:-.04em}.qrkit-brand span{font-size:12px;font-weight:700;color:var(--mut)}.qrkit-qr{display:flex;justify-content:center;margin:12px auto 6px;min-height:180px}.qrkit-qr canvas{width:190px!important;height:190px!important}.qrkit-card h3{font-size:21px;line-height:1.1;margin:8px 0 4px}.qrkit-card p{margin:0;color:var(--mut);font-weight:600}.qrkit-code{display:inline-block;margin-top:12px;padding:6px 14px;border-radius:99px;background:var(--ink);color:#fff;font-weight:900;letter-spacing:.08em}.qrkit-card small{display:block;margin-top:8px;color:var(--mut);font-weight:700}
+.qrkit-list{display:grid;gap:10px;margin-top:16px}.qrkit-row{border:1px solid var(--line);border-radius:18px;padding:14px;background:#fff}.qrkit-rowtop{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.qrkit-rowtop small{color:var(--mut);font-weight:600}.qrkit-state{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:900;background:#fff3c4;color:#5a4300}.qrkit-state.activado{background:#dff3e4;color:#14532d}.qrkit-state.revocado{background:#fde2e2;color:#7f1d1d}.qrkit-activate{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}.qrkit-activate .btn{min-height:48px}
+@media print{body.qrkit-printing{background:#fff}body.qrkit-printing *{visibility:hidden!important}body.qrkit-printing #qrKitSheet,body.qrkit-printing #qrKitSheet *{visibility:visible!important}body.qrkit-printing #qrKitSheet{position:absolute;inset:0;display:grid!important;grid-template-columns:repeat(3,1fr);gap:8mm;margin:0}body.qrkit-printing .qrkit-card{box-shadow:none;border-radius:6mm;padding:6mm 4mm;min-height:82mm}body.qrkit-printing .qrkit-qr{min-height:0}body.qrkit-printing .qrkit-qr canvas{width:42mm!important;height:42mm!important}@page{size:A4;margin:10mm}}
 </style></head><body>
 <header><div class="wrap"><a class="brand" href="/"><img src="logo.png" alt=""><span>CitizenVoice</span></a><span class="sp"></span>
 <div class="org" id="org" hidden></div><button class="btn s g" id="out" hidden>Salir</button></div></header>
@@ -194,7 +200,7 @@ async function boot(){
  try{const r=await fetch('/api/panel',{headers:AH()});
   if(r.status===401){const rt=store.get('roi_rt');let ok=false;if(rt&&!window.__rf){window.__rf=1;try{const q=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh:rt})});if(q.ok){const j=await q.json();store.set('roi_tok',j.access_token);store.set('roi_rt',j.refresh_token);tok=j.access_token;ok=true}}catch(e){}}
    if(ok)return boot();store.del('roi_tok');store.del('roi_rt');return loginView('<span class="err">La sesión ha caducado. Pide un enlace nuevo.</span>')}
-  if(r.status===403){const j=await r.json();store.del('roi_tok');return loginView(`<span class="err">${esc(j.email||'Ese correo')} no tiene una organización asociada. Escríbenos y la damos de alta.</span>`)}
+  if(r.status===403){const j=await r.json().catch(()=>({}));if(await respView(j.email))return;store.del('roi_tok');return loginView(`<span class="err">${esc(j.email||'Ese correo')} no tiene una organización asociada. Escríbenos y la damos de alta.</span>`)}
   if(!r.ok)throw 0;D=await r.json()}catch(e){return $('app').innerHTML='<div class="card empty">No se pudo cargar el panel. Recarga la página en un momento.</div>'}
  show()}
 
@@ -420,7 +426,7 @@ const recCard=(D.org.all&&D.recent)?`<div class="card fcard modc" id="reccard" s
  const dban=D.org.muni?`<div class="ban" style="background:#fff3c4;color:#5a4300"><span>Demo preparada para el <b>${esc(D.org.name)}</b>. Todos los datos son ficticios y sirven para mostrar cómo funcionaría.</span></div>`:'';const ban=dban+(pro?'':`<div class="ban"><span>Estás viendo la <b>muestra</b>: últimos 7 días, sin comentarios ni temas.</span><a class="btn s" href="${UPGRADE_URL||'/#empresas'}">Ver el plan completo</a></div>`);
  $('app').innerHTML=`<h1 id="ph1"></h1><p class="sub" id="psub"></p>${ban}
  <div class="ctl"><nav class="ptabs" id="ptabs" role="tablist"><button type="button" data-p="p1" class="on"><i>1</i><span>Datos</span></button><button type="button" data-p="p3"><i>2</i><span>Gestión de áreas</span></button><button type="button" data-p="p5"><i>3</i><span>Dinamizar</span></button><button type="button" data-p="p2" hidden></button><button type="button" data-p="p4" hidden></button></nav><div class="per" id="per" role="group" aria-label="Periodo">${[[1,'Hoy'],[7,'7 días'],[30,'30 días']].map(x=>`<button type="button" data-per="${x[0]}"${x[0]===PER?' class="on"':''}>${x[1]}</button>`).join('')}</div></div>
- ${D.org.all?'<section class="pane" id="p4"><div id="cvar"></div><div id="movar"></div></section>':''}<section class="pane on" id="p1">${D.org.all?'<div class="card fcard" id="inbox" style="margin-bottom:14px"><h2>Bandeja · pendiente de ti</h2><p class="sub" id="inbsub" style="margin-bottom:4px">Cargando…</p><p class="sub" id="inbmsg" role="status" aria-live="polite"></p><div id="inbl"></div></div><div class="card fcard" id="amapc" style="margin-bottom:14px"><h2>Mapa de áreas</h2><p class="sub"><span style="color:#16A34A">●</span> activas de clientes · <span style="color:#f59e0b">●</span> propuestas por validar · <span style="color:#2563eb">●</span> propuestas aprobadas</p><div id="amapall" style="height:320px;border-radius:16px;border:1px solid var(--line);background:#eef3e6"></div></div>':''}${(!T.n&&!(D.places||[]).length)?welcomeCard():''}<div class="hero" id="hero">${heroHtml()}</div>${(!T.n&&!(D.places||[]).length)?'':insights+whereCard}</section>
+ ${D.org.all?'<section class="pane" id="p4"><div id="cvar"></div><div id="movar"></div></section>':''}<section class="pane on" id="p1">${D.org.all?'<div class="card fcard" id="respcard" style="margin-bottom:14px"><h2>Responsables</h2><p class="sub">Asigna un correo a una organización, ciudad, zona o área. Entra con enlace a su correo y solo ve lo suyo.</p><div id="respbox"><p class="sub">Cargando…</p></div></div><div class="card fcard" id="inbox" style="margin-bottom:14px"><h2>Bandeja · pendiente de ti</h2><p class="sub" id="inbsub" style="margin-bottom:4px">Cargando…</p><p class="sub" id="inbmsg" role="status" aria-live="polite"></p><div id="inbl"></div></div><div class="card fcard" id="amapc" style="margin-bottom:14px"><h2>Mapa de áreas</h2><p class="sub"><span style="color:#16A34A">●</span> activas de clientes · <span style="color:#f59e0b">●</span> propuestas por validar · <span style="color:#2563eb">●</span> propuestas aprobadas</p><div id="amapall" style="height:320px;border-radius:16px;border:1px solid var(--line);background:#eef3e6"></div></div>':''}<div class="card fcard" id="valcard" style="margin-bottom:14px"><h2>Validaciones de agentes IA</h2><p class="sub">«Ves y valida esto»: un agente pide comprobar algo real en la calle. Nada se publica sin tu OK; al aprobar, una persona cercana valida con Check + foto/nota.</p><div id="valbox"><p class="sub">Cargando…</p></div></div><div class="card fcard" id="qrkitcard" style="margin-bottom:14px"><h2>Kit QR imprimible</h2><p class="sub">Genera un lote de QR con código único, imprime la hoja A4 y activa cada uno cuando quieras asignando área, zona o responsable.</p><div id="qrKitBox"><p class="sub">Cargando…</p></div></div>${(!T.n&&!(D.places||[]).length)?welcomeCard():''}<div class="hero" id="hero">${heroHtml()}</div>${(!T.n&&!(D.places||[]).length)?'':insights+whereCard}</section>
  <section class="pane" id="p2"><div class="grid rad"><div class="card"><h2>Mapa de actividad</h2><p class="sub">Cada círculo es un área: más grande = más participación; el color es el ánimo.</p><div id="hmap" role="application" aria-label="Mapa de actividad por área"></div></div><div class="card"><h2>Rendimiento por área</h2><p class="sub" id="arsub"></p><div id="areat">${areaTable()}</div></div></div><h2 class="blk2">Más detalle</h2><div class="grid two">${trend}${dist}</div><div class="grid two2">${emo}${topics}</div>${tgt}${locCard}${cms}${recCard}</section>
  <section class="pane" id="p3"><div id="areadone"></div><div class="card act" id="launch"><div class="actx"><div><h2>Crea tu próxima área digital</h2><p>Un lugar real con un comportamiento digital: tus ${KT[kindOf()].who} lo ven en <b>citizenvoice.es/planes</b> al pasar por allí. Planes, votaciones, retos, accesos y SOS se encienden dentro de cada área.</p></div><button class="big" type="button" data-launch="areacard">+ Nueva Área Digital</button></div></div>${agentCard()}${areaCard()}${areasCard()}<details class="adv"><summary>Herramientas avanzadas</summary>${modCard.replace(/<h3 class="mh">Próximos módulos[\s\S]*?<\/div><p class="hint"/,'<p class="hint"')}</details>${placesCard.replace('<h2>Tus lugares en el mapa</h2>','<h2>Editor avanzado de zonas</h2>').replace('Aparecen en <a href="/mapa" target="_blank" rel="noopener">/mapa</a>','Aparecen en <a href="/planes" target="_blank" rel="noopener">/planes</a>').replace('<b>1</b>Dónde</h3>','<b>1</b>Dónde: el perímetro</h3>').replace('<b>2</b>Qué se activa</h3>','<b>2</b>Qué hace</h3>').replace('<b>3</b>Cuándo y para quién','<b>3</b>La regla: cuándo y para quién').replace('min="15" max="600"','min="5" max="500"')}${kidsCard}${retosCard}${cofresCard}${qrCard}${pulseCard}${updCard}${chatCard}${shCard}</section>
  <p class="sub" style="margin-top:20px">¿Quieres un QR o un botón de Roi para tu web? <a href="/empresas.html#pide">Créalo aquí</a> o escríbenos a través del <a href="/#empresas">formulario</a>.</p>`;
@@ -436,7 +442,7 @@ const recCard=(D.org.all&&D.recent)?`<div class="card fcard modc" id="reccard" s
     ['amapc','movar','placecard','kidscard','showcard'].forEach(id=>{const e=$(id);if(e)mas.append(e)});
     const adv=p3.querySelector('details.adv');if(adv)mas.append(adv);
     mas.addEventListener('toggle',()=>{if(mas.open){try{adminMap()}catch(e){}setTimeout(()=>{const el=$('amapall');if(el&&el._m)el._m.invalidateSize()},90)}})}}
-  if(D.org.all&&!DEMO){inboxLoad();adminMap();cvAreas()}
+  if(!DEMO){qrKitLoad();valLoad()};if(D.org.all&&!DEMO){inboxLoad();adminMap();cvAreas();respLoad()}
  requestAnimationFrame(()=>document.querySelectorAll('.t i[data-w]').forEach(i=>i.style.width=Math.max(+i.dataset.w,1.5)+'%'));
 
 const K=KT[kindOf()];$('ph1').textContent=K.h1;document.title='Panel de '+(kindOf()==='m'?'ciudad':'empresa')+' · CitizenVoice';const bs=document.querySelector('.brand span');if(bs)bs.innerHTML='CitizenVoice <em class="kd">'+K.tag+'</em>';
@@ -459,15 +465,160 @@ function adminMap(){const el=$('amapall');if(!el||el._i)return;if(el.closest('de
  P.forEach(p=>dot(+p.lat,+p.lng,'#16A34A','<b>'+E(p.name)+'</b><br>'+E(p.org||'')+' · '+E(p.kind||'')));
  Q.forEach(p=>dot(+p.lat,+p.lng,p.status==='approved'?'#2563eb':'#f59e0b','<b>'+E(p.nombre||'Área propuesta')+'</b><br>'+E(p.city||'')+' · '+(p.status==='approved'?'aprobada':'pendiente')+(p.origin==='agent'?' · IA externa':'')));
  if(pts.length>1)m.fitBounds(pts,{padding:[30,30],maxZoom:15});setTimeout(()=>m.invalidateSize(),250)}
+
+/* ===== Responsables por correo (organización / ciudad / zona / área) ===== */
+async function respApi(body){try{const r=await fetch('/api/public?plan=responsables',{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},AH()),body:body?JSON.stringify(body):undefined,cache:'no-store'});return await r.json()}catch(e){return {ok:false,why:'Sin conexión'}}}
+const respScopeTx=m=>({organizacion:'Organización',ciudad:'Ciudad · '+(m.scope_value||''),zona:'Zona · '+(m.scope_value||''),area:'Un área'}[m.scope_type]||m.scope_type);
+async function respLoad(){
+ const box=$('respbox');if(!box)return;
+ const d=await respApi();
+ if(!d.ok){box.innerHTML='<div class="empty">'+esc(d.why||'No se pudo cargar')+'</div>';return}
+ const orgs=d.organizations||[],areas=d.areas||[],members=(d.members||[]).filter(m=>m.active!==false);
+ const orgName=id=>(orgs.find(o=>String(o.id)===String(id))||{}).name||'';
+ const areaName=id=>(areas.find(a=>String(a.id)===String(id))||{}).nombre||'';
+ box.innerHTML=`
+ <div style="display:grid;gap:8px">
+  <input id="respEmail" type="email" placeholder="correo@responsable.es" style="min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;font:inherit">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+   <select id="respRole" style="min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 10px;font:inherit"><option value="ver">Ver</option><option value="editar">Editar</option><option value="activar" selected>Activar</option></select>
+   <select id="respScope" style="min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 10px;font:inherit"><option value="organizacion">Organización</option><option value="ciudad">Ciudad</option><option value="zona">Zona</option><option value="area">Un área</option></select>
+  </div>
+  <select id="respOrg" style="min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 10px;font:inherit"><option value="">— Organización —</option>${orgs.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}${o.city?' · '+esc(o.city):''}</option>`).join('')}</select>
+  <input id="respValue" placeholder="Ciudad o zona (ej. Xàtiva)" style="min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;font:inherit">
+  <select id="respArea" style="min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 10px;font:inherit"><option value="">— Área —</option>${areas.map(a=>`<option value="${esc(a.id)}">${esc(a.nombre||'Área')}${a.city?' · '+esc(a.city):''}</option>`).join('')}</select>
+  <button type="button" class="btn" id="respSave" style="min-height:52px">Asignar responsable</button>
+  <p class="sub" id="respMsg" role="status" style="margin:0"></p>
+  <details><summary style="font-weight:700;cursor:pointer">Crear organización</summary>
+   <div style="display:grid;gap:8px;margin-top:8px">
+    <input id="respOrgName" placeholder="Nombre (ej. Ajuntament de Xàtiva)" style="min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;font:inherit">
+    <input id="respOrgCity" placeholder="Ciudad" style="min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;font:inherit">
+    <button type="button" class="btn s" id="respOrgSave" style="min-height:48px">Crear organización</button>
+   </div></details>
+ </div>
+ <div style="margin-top:14px;display:grid;gap:8px">${members.length?members.map(m=>`<div class="uli"><div><b>${esc(m.email||'')}</b><p class="hint" style="margin:2px 0">${esc(m.role)} · ${esc(respScopeTx(m))}${m.org_id&&orgName(m.org_id)?' · '+esc(orgName(m.org_id)):''}${m.area_id&&areaName(m.area_id)?' · '+esc(areaName(m.area_id)):''}</p></div><button type="button" class="btn s g" data-resp-revoke="${esc(m.id)}">Quitar</button></div>`).join(''):'<div class="empty">Aún no hay responsables asignados.</div>'}</div>`;
+ const sync=()=>{const sc=$('respScope').value;$('respValue').style.display=(sc==='ciudad'||sc==='zona')?'':'none';$('respArea').style.display=sc==='area'?'':'none';$('respOrg').style.display=sc==='organizacion'||sc==='area'?'':'none'};
+ $('respScope').onchange=sync;sync();
+ $('respSave').onclick=async()=>{const m=$('respMsg');m.textContent='Guardando…';
+  const r=await respApi({a:'assign',email:$('respEmail').value,role:$('respRole').value,scope_type:$('respScope').value,org_id:$('respOrg').value,scope_value:$('respValue').value,area_id:$('respArea').value});
+  if(r.ok){await respLoad();const mm=$('respMsg');if(mm)mm.textContent='Asignado. Esa persona entra en /panel con su correo.'}
+  else m.textContent=r.why||'No se pudo asignar.'};
+ $('respOrgSave').onclick=async()=>{const m=$('respMsg');m.textContent='Creando…';
+  const r=await respApi({a:'org_create',name:$('respOrgName').value,city:$('respOrgCity').value,email:$('respEmail').value});
+  if(r.ok){await respLoad();const mm=$('respMsg');if(mm)mm.textContent='Organización creada. Ahora asigna su responsable.'}
+  else m.textContent=r.why||'No se pudo crear.'};
+ box.querySelectorAll('[data-resp-revoke]').forEach(b=>b.onclick=async()=>{b.disabled=true;await respApi({a:'revoke',id:b.dataset.respRevoke});respLoad()});
+}
+async function respView(email){
+ // Responsable sin organización previa: panel simple con solo lo suyo.
+ const d=await respApi();
+ if(!d.ok||!(d.members||[]).length)return false;
+ $('org').hidden=true;$('out').hidden=false;$('out').textContent='Salir';$('out').onclick=logout;
+ const areas=d.areas||[];
+ $('app').innerHTML=`<div class="card"><h1 style="margin:0 0 6px">Tu zona</h1><p class="sub">${esc(d.email||email||'')} · ${(d.members||[]).map(m=>esc(m.role)+' · '+esc(respScopeTx(m))).join(' · ')}</p>
+ <div style="display:grid;gap:10px;margin-top:14px">${areas.length?areas.map(a=>`<div class="uli"><div><b>${esc(a.nombre||'Área')}</b><p class="hint" style="margin:2px 0">${esc(a.city||a.lugar||'')} · ${esc(a.status||'')}</p></div><a class="btn s" href="/planes?t=vivas&k=area&id=${encodeURIComponent(a.id)}&n=${encodeURIComponent(a.nombre||'Área')}">Abrir área</a></div>`).join(''):'<div class="empty">Aún no hay áreas en tu ámbito. Cuando se activen, saldrán aquí.</div>'}</div>
+ </div><div class="card" id="valcard" style="margin-top:14px"><h2>Validaciones de agentes IA</h2><p class="sub">«Ves y valida esto» en tu ámbito. Nada se publica sin tu OK.</p><div id="valbox"><p class="sub">Cargando…</p></div></div><div class="card" id="qrkitcard" style="margin-top:14px"><h2>Kit QR imprimible</h2><p class="sub">Tus QR libres y activados en tu ámbito.</p><div id="qrKitBox"><p class="sub">Cargando…</p></div></div><div class="card" style="margin-top:14px"><p class="sub" style="margin-top:14px">Dar vida, reservas y cola se gestionan desde cada área con tu rol. Si necesitas más permiso, pídelo a CitizenVoice.</p></div>`;
+ qrKitLoad();valLoad();
+ return true;
+}
+
+/* ===== Kit QR imprimible: lote libre → imprimir A4 → activar como quiera el cliente ===== */
+let QRKIT={qrs:[],organizations:[],areas:[],printCodes:null};
+async function qrKitApi(body){try{const r=await fetch('/api/public?plan=qrkit',{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},AH()),body:body?JSON.stringify(body):undefined,cache:'no-store'});return await r.json()}catch(e){return {ok:false,why:'Sin conexión'}}}
+const qrKitOrgName=id=>(QRKIT.organizations.find(o=>String(o.id)===String(id))||{}).name||'';
+const qrKitAreaName=id=>(QRKIT.areas.find(a=>String(a.id)===String(id))||{}).nombre||'';
+const qrKitEstadoTx=e=>({libre:'Libre',activado:'Activado',revocado:'Revocado'}[e]||e||'Libre');
+function qrKitSheet(codes){
+ const sheet=$('qrKitSheet');if(!sheet)return;
+ const scope=($('qrKitPrintScope')||{}).value||'lote';
+ const rows=QRKIT.qrs.filter(r=>codes?codes.includes(r.codigo):scope==='libres'?r.estado==='libre':scope==='activados'?r.estado==='activado':scope==='todos'?r.estado!=='revocado':r.estado==='libre');
+ sheet.innerHTML=rows.length?rows.map((r,i)=>`<article class="qrkit-card">
+   <div class="qrkit-brand"><b>Planazo</b><span>by CitizenVoice</span></div>
+   <div class="qrkit-qr" id="qrkitQr${i}"></div>
+   <h3>${esc(r.nombre||'Escanea y participa')}</h3>
+   <p>Check · pasaporte · avisos<br>Sin app y sin registro</p>
+   <div class="qrkit-code">${esc(r.codigo)}</div>
+   <small>${esc([r.zona,r.ciudad].filter(Boolean).join(' · ')||'Activa tu ciudad')}</small>
+ </article>`).join(''):'<div class="empty">Genera un lote para ver la hoja imprimible.</div>';
+ rows.forEach((r,i)=>{const el=$('qrkitQr'+i);if(!el)return;
+  if(typeof QRCodeStyling==='undefined'){el.innerHTML='<p class="hint">'+esc(r.url)+'</p>';return}
+  try{new QRCodeStyling({width:230,height:230,type:'canvas',data:r.url,image:'logo.png',margin:2,qrOptions:{errorCorrectionLevel:'H'},imageOptions:{crossOrigin:'anonymous',margin:3,imageSize:.3},dotsOptions:{color:'#26331f',type:'dots'},cornersSquareOptions:{type:'extra-rounded',color:'#26331f'},cornersDotOptions:{type:'dot',color:'#1F7A4D'},backgroundOptions:{color:'#ffffff'}}).append(el)}
+  catch(e){el.textContent=r.url}});
+}
+function qrKitRender(msg){
+ const box=$('qrKitBox');if(!box)return;
+ const orgs=QRKIT.organizations,areas=QRKIT.areas,qrs=QRKIT.qrs;
+ const libres=qrs.filter(r=>r.estado==='libre').length,act=qrs.filter(r=>r.estado==='activado').length;
+ box.innerHTML=`
+ <div class="qrkit-form">
+  <label>Cantidad<select id="qrKitN"><option>6</option><option selected>12</option><option>24</option><option>48</option><option>100</option></select></label>
+  <label>Título tarjeta<input id="qrKitTitulo" maxlength="80" placeholder="Planazo"></label>
+  <label>Nombre del lote<input id="qrKitLote" maxlength="80" placeholder="Comercios Navidad"></label>
+  <label>Organización<select id="qrKitOrg"><option value="">— Sin organización —</option>${orgs.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}${o.city?' · '+esc(o.city):''}</option>`).join('')}</select></label>
+  <label>Ciudad<input id="qrKitCiudad" maxlength="80" placeholder="Xàtiva"></label>
+  <label>Zona<input id="qrKitZona" maxlength="120" placeholder="Centre històric"></label>
+  <label>Responsable<input id="qrKitResp" type="email" placeholder="correo@responsable.es"></label>
+  <label>Imprimir<select id="qrKitPrintScope"><option value="lote">Último lote generado</option><option value="libres">Libres</option><option value="activados">Activados</option><option value="todos">Todos no revocados</option></select></label>
+  <div class="qrkit-actions"><button type="button" class="btn" id="qrKitGen">Generar lote QR</button>
+  <button type="button" class="btn g" id="qrKitPrint">Imprimir hoja A4</button></div>
+ </div>
+ <p class="sub" id="qrKitMsg" role="status" style="margin:10px 0">${esc(msg||(qrs.length?libres+' libres · '+act+' activados · '+qrs.length+' en tu ámbito':'Aún no hay QR del kit en tu ámbito.'))}</p>
+ <div id="qrKitSheet" class="qrkit-sheet" aria-label="Hoja A4 de tarjetas QR"></div>
+ <div class="qrkit-list">${qrs.length?qrs.map(r=>`<div class="qrkit-row" data-qrkit-row="${esc(r.codigo)}">
+   <div class="qrkit-rowtop"><b>${esc(r.codigo)}</b><span class="qrkit-state ${esc(r.estado)}">${esc(qrKitEstadoTx(r.estado))}</span>
+   <small>${esc([r.lote,qrKitOrgName(r.org_id),r.zona,r.ciudad,qrKitAreaName(r.area_id),r.responsable_email].filter(Boolean).join(' · '))}</small></div>
+   <div class="qrkit-activate">
+    <select data-qrkit-area aria-label="Área"><option value="">— Área (opcional) —</option>${areas.map(a=>`<option value="${esc(a.id)}" ${String(a.id)===String(r.area_id)?'selected':''}>${esc(a.nombre||'Área')}${a.city?' · '+esc(a.city):''}</option>`).join('')}</select>
+    <input data-qrkit-zona maxlength="120" placeholder="Zona" value="${esc(r.zona||'')}">
+    <input data-qrkit-ciudad maxlength="80" placeholder="Ciudad" value="${esc(r.ciudad||'')}">
+    <input data-qrkit-resp type="email" placeholder="Responsable" value="${esc(r.responsable_email||'')}">
+    <button type="button" class="btn s" data-qrkit-activate="${esc(r.codigo)}">${r.estado==='activado'?'Actualizar':'Activar QR'}</button>
+    ${r.estado==='activado'?`<button type="button" class="btn s g" data-qrkit-release="${esc(r.codigo)}">Liberar</button>`:''}
+    ${r.estado!=='revocado'?`<button type="button" class="btn s g" data-qrkit-revoke="${esc(r.codigo)}">Revocar</button>`:''}
+   </div></div>`).join(''):'<div class="empty">Genera tu primer lote, imprímelo y activa cada QR cuando lo coloques.</div>'}</div>`;
+ qrKitSheet(QRKIT.printCodes);$('qrKitPrintScope').onchange=e=>{if(e.target.value!=='lote')QRKIT.printCodes=null;qrKitSheet(QRKIT.printCodes)};
+ $('qrKitGen').onclick=async ev=>{ev.target.disabled=true;$('qrKitMsg').textContent='Generando códigos únicos…';
+  const r=await qrKitApi({a:'generate',n:+$('qrKitN').value,titulo:$('qrKitTitulo').value,lote:$('qrKitLote').value,org_id:$('qrKitOrg').value,ciudad:$('qrKitCiudad').value,zona:$('qrKitZona').value,responsable_email:$('qrKitResp').value});
+  if(r.ok){QRKIT.printCodes=(r.qrs||[]).map(x=>x.codigo);await qrKitLoad('Lote creado: '+(r.qrs||[]).length+' QR libres. Ya puedes imprimir la hoja A4.')}
+  else{ev.target.disabled=false;$('qrKitMsg').textContent=r.why||'No se pudo generar el lote.'}};
+ $('qrKitPrint').onclick=()=>{document.body.classList.add('qrkit-printing');const done=()=>{document.body.classList.remove('qrkit-printing');removeEventListener('afterprint',done)};addEventListener('afterprint',done);setTimeout(()=>window.print(),60)};
+ box.querySelectorAll('[data-qrkit-activate]').forEach(b=>b.onclick=async()=>{const row=b.closest('[data-qrkit-row]');b.disabled=true;$('qrKitMsg').textContent='Activando '+b.dataset.qrkitActivate+'…';
+  const r=await qrKitApi({a:'activate',codigo:b.dataset.qrkitActivate,area_id:row.querySelector('[data-qrkit-area]').value,zona:row.querySelector('[data-qrkit-zona]').value,ciudad:row.querySelector('[data-qrkit-ciudad]').value,responsable_email:row.querySelector('[data-qrkit-resp]').value});
+  if(r.ok)await qrKitLoad('QR activado: '+r.qr.codigo+' · '+qrKitEstadoTx(r.qr.estado));else{b.disabled=false;$('qrKitMsg').textContent=r.why||'No se pudo activar.'}});
+ box.querySelectorAll('[data-qrkit-release]').forEach(b=>b.onclick=async()=>{const r=await qrKitApi({a:'release',codigo:b.dataset.qrkitRelease});if(r.ok)await qrKitLoad('QR liberado: '+r.qr.codigo);else $('qrKitMsg').textContent=r.why||'No se pudo liberar.'});
+ box.querySelectorAll('[data-qrkit-revoke]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Revocar '+b.dataset.qrkitRevoke+'? Dejará de funcionar.'))return;const r=await qrKitApi({a:'revoke',codigo:b.dataset.qrkitRevoke});if(r.ok)await qrKitLoad('QR revocado: '+r.qr.codigo);else $('qrKitMsg').textContent=r.why||'No se pudo revocar.'});
+}
+async function qrKitLoad(msg){
+ const box=$('qrKitBox');if(!box)return;
+ const d=await qrKitApi();
+ if(!d.ok){box.innerHTML='<div class="empty">'+esc(d.why||'Kit QR no disponible')+'</div>';return}
+ QRKIT={qrs:d.qrs||[],organizations:d.organizations||[],areas:d.areas||[],printCodes:QRKIT.printCodes};
+ qrKitRender(msg);
+}
+
+async function valApi(body){try{const r=await fetch('/api/public?plan=validacion',{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},AH()),body:body?JSON.stringify(body):undefined,cache:'no-store'});return await r.json()}catch(e){return {ok:false,why:'Sin conexión'}}}
+async function valLoad(){const box=$('valbox');if(!box)return;const E=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const d=await valApi({a:'lista'});
+ if(!d.ok){box.innerHTML='<p class="sub">'+E(d.why||'No se han podido cargar.')+'</p>';return}
+ const vs=d.validaciones||[];
+ if(!vs.length){box.innerHTML='<p class="sub">Sin validaciones en tu ámbito. Cuando un agente pida «ves y valida esto», saldrá aquí para tu OK.</p>';return}
+ const stTx={pending_ok:'⏳ Pendiente de tu OK',open:'🟢 Abierta · esperando validador cercano',done:'✅ Validada en el sitio'};
+ box.innerHTML=vs.map(v=>'<div class="uli"><div><b>'+E(v.que)+'</b><p class="hint" style="margin:2px 0">'+E(stTx[v.estado]||v.estado)+' · '+E(v.donde||'')+' '+E(v.city||'')+' · urgencia '+E(v.urgencia||'normal')+(v.recompensa?' · recompensa: '+E(v.recompensa):'')+(v.agente?' · agente: '+E(v.agente):'')+(v.cliente?' · cliente: '+E(v.cliente):'')+'</p>'
+  +(v.estado==='done'&&v.resultado?'<p class="hint" style="margin:2px 0">'+E(v.resultado.nota||'Con foto')+(v.resultado.distancia_m!=null?' · a '+v.resultado.distancia_m+' m':'')+(v.resultado.comprobado_en?' · '+new Date(v.resultado.comprobado_en).toLocaleString('es-ES'):'')+'</p>'+(v.resultado.foto?'<img src="'+E(v.resultado.foto)+'" alt="Foto de la validación" style="max-width:220px;border-radius:14px;margin-top:6px">':''):'')
+  +'</div>'+(v.estado==='pending_ok'?'<div style="display:flex;gap:8px"><button type="button" class="btn s okb" data-val-ok="'+E(v.id)+'">Aprobar y abrir</button><button type="button" class="btn s g" data-val-no="'+E(v.id)+'">Rechazar</button></div>':'')+'</div>').join('');
+ box.querySelectorAll('[data-val-ok]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Aprobar? El área se publica y la validación se abre para quien esté cerca.'))return;b.disabled=true;const r=await valApi({a:'aprobar',id:b.dataset.valOk});if(r.ok){valLoad();try{inboxLoad()}catch(e){}}else{b.disabled=false;alert(r.why||'No se pudo aprobar.')}});
+ box.querySelectorAll('[data-val-no]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Rechazar? No se publicará nada.'))return;b.disabled=true;const r=await valApi({a:'rechazar',id:b.dataset.valNo});if(r.ok){valLoad();try{inboxLoad()}catch(e){}}else{b.disabled=false;alert(r.why||'No se pudo rechazar.')}});
+}
 async function inboxLoad(){const box=$('inbl'),sub=$('inbsub');if(!box)return;
  const E=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const msg=t=>{const m=$('inbmsg');if(m)m.textContent=t||''};
  let d;try{const r=await fetch('/api/public?plan=inbox',{headers:AH(),cache:'no-store'});d=await r.json();if(!d.ok)throw 0}catch(e){sub.textContent='No se ha podido cargar la bandeja. Recarga en un momento.';return}
- d.leads=d.leads||[];d.qr=d.qr||[];d.props=d.props||[];
- const n=d.leads.length+d.qr.length+d.props.length;sub.textContent=n?n+(n===1?' cosa espera':' cosas esperan')+' tu respuesta. Todo se resuelve aquí, sin salir del panel.':'Todo al día: no hay nada pendiente.';
+ d.leads=d.leads||[];d.qr=d.qr||[];d.props=d.props||[];d.validaciones=d.validaciones||[];const valAreas=new Set(d.validaciones.map(v=>String(v.area_id||'')));d.props=d.props.filter(x=>!valAreas.has(String(x.id)));
+ const n=d.leads.length+d.qr.length+d.props.length+d.validaciones.filter(v=>v.status==='pending_ok').length;sub.textContent=n?n+(n===1?' cosa espera':' cosas esperan')+' tu respuesta. Todo se resuelve aquí, sin salir del panel.':'Todo al día: no hay nada pendiente.';
  const bt=(l,kind,id,a,cl,extra)=>'<button type="button" class="btn s'+(cl?' '+cl:'')+'" data-kind="'+kind+'" data-i="'+E(id)+'" data-a="'+a+'" '+(extra||'')+'>'+l+'</button>';
  const row=(ic,t,m,btns)=>'<div class="uli inrow"><span class="inic">'+ic+'</span><div class="inmain"><b>'+E(t)+'</b><div class="sub" style="margin:2px 0 0;word-break:break-word">'+m+'</div><div class="inbtns">'+btns+'</div></div><div class="inconf" hidden></div></div>';
- box.innerHTML=d.leads.map(x=>row('✉️',(x.org||'')+' · '+(x.name||''),E(x.kind||'')+' · <a href="mailto:'+E(x.email)+'">'+E(x.email)+'</a> '+E(x.phone||'')+'<br>'+E(x.interest||'')+' '+E(x.message||''),
+ box.innerHTML=d.validaciones.map(x=>row('👀','Ves y valida esto · '+(x.que||''),E(x.donde||'')+' '+E(x.city||'')+' · urgencia '+E(x.urgencia||'normal')+(x.recompensa?' · recompensa: '+E(x.recompensa):'')+(x.agente?' · agente: '+E(x.agente):'')+(x.cliente?' · cliente: '+E(x.cliente):'')+(x.email?' · '+E(x.email):'')+'<br>'+E(x.status==='pending_ok'?'⏳ Pendiente de tu OK: nada publicado aún.':x.status==='open'?'🟢 Abierta: esperando validador cercano.':'✅ Validada: '+(x.nota||'con foto')+(x.distancia_m!=null?' · a '+x.distancia_m+' m':'')+(x.checked_at?' · '+new Date(x.checked_at).toLocaleString('es-ES'):''))+(x.status==='done'&&x.foto?'<br><img src="'+E(x.foto)+'" alt="Foto de la validación" style="max-width:220px;border-radius:14px;margin-top:6px">':''),
+   x.status==='pending_ok'?bt('Aprobar y abrir','validacion',x.id,'ok','okb')+bt('Rechazar','validacion',x.id,'no','g'):'')).join('')
+ +d.leads.map(x=>row('✉️',(x.org||'')+' · '+(x.name||''),E(x.kind||'')+' · <a href="mailto:'+E(x.email)+'">'+E(x.email)+'</a> '+E(x.phone||'')+'<br>'+E(x.interest||'')+' '+E(x.message||''),
    bt('Hecho','lead',x.id,'done','okb')+bt('Borrar','lead',x.id,'del','danger'))).join('')
  +d.qr.map(x=>row('🔲','QR nº '+String(x.num||'').padStart(5,'0')+' · '+(x.nombre||''),E(x.tipo||'')+' · '+E(x.lugar||'')+' · '+E(x.email||'')+' '+E(x.tel||'')+(x.url?' · <a href="'+E(x.url)+'" target="_blank" rel="noopener">web</a>':'')+' · '+E(x.codigo||''),
    bt('Activar','qr',x.codigo,'ok','okb')+bt('Rechazar','qr',x.codigo,'no','g')+bt('Borrar','qr',x.codigo,'del','danger'))).join('')
@@ -477,11 +628,11 @@ async function inboxLoad(){const box=$('inbl'),sub=$('inbsub');if(!box)return;
    return row('📍',x.nombre||'Área propuesta',E(x.city||x.lugar||'')+' · '+E(x.origin==='agent'?'IA externa':'usuario')+(x.email?' · '+E(x.email):'')+'<br>'+E(String(x.texto||'').replace(/^\[[^\]]*\]\s*/,'').slice(0,160)),
      bt('Aprobar','prop',x.id,'ok','okb','data-email="'+E(x.email||'')+'"')+bt('Rechazar','prop',x.id,'no','g')+bt('Borrar','prop',x.id,'del','danger'))}).join('');
  const post=async(url,body)=>{try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...AH()},body:JSON.stringify(body),cache:'no-store'}),j=await r.json().catch(()=>null);return j||{ok:false,why:'sin respuesta'}}catch(e){return{ok:false,why:'sin conexión'}}};
- const done=async(t)=>{msg(t);await inboxLoad();msg(t);try{if(typeof cvAreas==='function')cvAreas()}catch(e){}};
+ const done=async(t)=>{msg(t);await inboxLoad();try{valLoad()}catch(e){}msg(t);try{if(typeof cvAreas==='function')cvAreas()}catch(e){}};
  box.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{
   const r=b.closest('.inrow'),c=r.querySelector('.inconf'),kind=b.dataset.kind,id=b.dataset.i,a=b.dataset.a;
   box.querySelectorAll('.inconf').forEach(x=>{if(x!==c){x.hidden=true;x.innerHTML=''}});
-  const Q={ok:kind==='qr'?'¿Activar este QR?':'¿Aprobar esta área? Quedará ligada con su código CV y código de conductor.',
+  const Q={ok:kind==='qr'?'¿Activar este QR?':kind==='validacion'?'¿Aprobar la validación? El área se publica y se abre para quien esté cerca.':'¿Aprobar esta área? Quedará ligada con su código CV y código de conductor.',
     no:'¿Rechazar? Dejará de estar pendiente y no se publicará.',
     del:'¿Borrar para siempre? Esto no se puede deshacer.',
     done:'¿Marcar como hecho? Saldrá de la bandeja.',
@@ -499,6 +650,7 @@ async function inboxLoad(){const box=$('inbl'),sub=$('inbsub');if(!box)return;
      return done('✅ Ruta publicada. Ya no está pendiente.')}
    if(kind==='prop'&&a==='ok'){j=await post('/api/public?plan=areaact',{id,cliente:((c.querySelector('.incliente')||{}).value||'').trim()});
      if(j.ok){await done('✅ Área aprobada y ligada.');if(window.cvShowOnce)window.cvShowOnce(j,id);else msg('✅ Área aprobada · código '+(j.codigo||'')+' · conductor '+(j.pin_conductor||j.pin||''));return}}
+   else if(kind==='validacion')j=await post('/api/public?plan=validacion',{a:a==='ok'?'aprobar':'rechazar',id});
    else if(kind==='prop'&&a==='no')j=await post('/api/public?plan=areaadm',{a:'decide',id,ok:false});
    else j=await post('/api/public?plan=inbox',{kind,id,a});
    if(!j.ok){y.disabled=false;y.textContent='Reintentar';msg('⚠️ No se ha podido guardar'+(j.why?': '+j.why:'')+'. Sigue en la bandeja.');return}
@@ -746,21 +898,24 @@ function cvPaint(){const box=$('cvar');if(!box)return;const P=CVA.list.filter(a=
  else{const L=CVA.sub==='pen'?P:A;if(!L.length)h+='<div class="card"><p class="sub">'+(CVA.sub==='pen'?'No hay áreas pendientes de aprobar.':'Aún no hay áreas aprobadas.')+'</p></div>';
   L.forEach(a=>{h+=CVA.ed===a.id?cvEdit(a):cvRow(a)})}
  box.innerHTML=h;cvWire()}
-function cvRow(a){const RU=a.status==='pending'&&rutaDe(a.texto);if(RU)return '<div class="card" style="margin-bottom:10px"><b style="font-size:16px">🧭 '+cvE(RU.titulo)+'</b><div class="sub" style="margin:6px 0">Ruta enviada por un usuario<br>'+rutaTxt(RU,cvE)+'</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn okb" data-cvru="'+a.id+'">Publicar reto para todos</button><button type="button" class="btn g" data-cvd="no" data-i="'+a.id+'">Rechazar</button><button type="button" class="btn danger" data-cvd="del" data-i="'+a.id+'">Borrar</button></div></div>';const on=[...cvOn(a)].map(k=>(CVF.find(f=>f[0]===k)||[0,k])[1]);return '<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start"><div style="min-width:0"><b style="font-size:16px">'+cvE(a.nombre||'Área')+'</b><div class="sub" style="margin:2px 0">'+cvE(cvTipo(a)||'')+(a.lugar?' · '+cvE(a.lugar):'')+(a.origin==='agent'?' · 🤖 agente':a.origin==='user'?' · usuario':'')+'</div><div class="sub" style="margin:2px 0;word-break:break-word">'+cvE(String(a.texto||'').replace(/^\[[^\]]*\]\s*/,'').slice(0,160))+'</div>'+(on.length?'<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">'+on.map(x=>'<span style="font-size:11px;font-weight:800;border:1px solid #cfe3d6;border-radius:99px;padding:2px 9px;background:#f3f8f4">'+cvE(x)+'</span>').join('')+'</div>':'')+'</div></div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'+(a.status==='pending'?'<button type="button" class="btn okb" data-cvd="ok" data-i="'+a.id+'">Aprobar</button>':'')+'<button type="button" class="btn g" data-cve="'+a.id+'">Editar</button>'+(a.status==='pending'?'<button type="button" class="btn g" data-cvd="no" data-i="'+a.id+'">Rechazar</button><button type="button" class="btn danger" data-cvd="del" data-i="'+a.id+'">Borrar</button>':'<button type="button" class="btn g" data-cvd="off" data-i="'+a.id+'">Pausar</button>')+'<button type="button" class="btn g" data-cvdata="'+a.id+'">Ver datos</button>'+(a.lat!=null?'<a class="btn" href="/planes?lat='+a.lat+'&lng='+a.lng+'&t=areas" target="_blank" rel="noopener">Ver en el mapa</a>':'')+(a.status==='approved'&&!a.codigo?'<button type="button" class="btn okb" data-cvlink="'+a.id+'">Ligar QR y cliente</button>':'')+'</div>'+(a.lat!=null?'<div class="sub" style="margin-top:8px">📍 '+Number(a.lat).toFixed(5)+', '+Number(a.lng).toFixed(5)+' · radio '+(a.radio||25)+' m</div>':'')+(a.codigo?'<div class="sub" style="margin-top:4px">🔲 <b>'+cvE(a.codigo)+'</b>'+(a.cliente?' · cliente: '+cvE(a.cliente):'')+'</div>':'')+'<div class="sub" data-cvout="'+a.id+'" style="margin-top:6px"></div></div>'}
+function cvRow(a){const RU=a.status==='pending'&&rutaDe(a.texto);if(RU)return '<div class="card" style="margin-bottom:10px"><b style="font-size:16px">🧭 '+cvE(RU.titulo)+'</b><div class="sub" style="margin:6px 0">Ruta enviada por un usuario<br>'+rutaTxt(RU,cvE)+'</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn okb" data-cvru="'+a.id+'">Publicar reto para todos</button><button type="button" class="btn g" data-cvd="no" data-i="'+a.id+'">Rechazar</button><button type="button" class="btn danger" data-cvd="del" data-i="'+a.id+'">Borrar</button></div></div>';const on=[...cvOn(a)].map(k=>(CVF.find(f=>f[0]===k)||[0,k])[1]);return '<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start"><div style="min-width:0"><b style="font-size:16px">'+cvE(a.nombre||'Área')+'</b><div class="sub" style="margin:2px 0">'+cvE(cvTipo(a)||'')+(a.lugar?' · '+cvE(a.lugar):'')+(a.origin==='agent'?' · 🤖 agente':a.origin==='user'?' · usuario':'')+'</div><div class="sub" style="margin:2px 0;word-break:break-word">'+cvE(String(a.texto||'').replace(/^\[[^\]]*\]\s*/,'').slice(0,160))+'</div>'+(on.length?'<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">'+on.map(x=>'<span style="font-size:11px;font-weight:800;border:1px solid #cfe3d6;border-radius:99px;padding:2px 9px;background:#f3f8f4">'+cvE(x)+'</span>').join('')+'</div>':'')+'</div></div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'+(a.status==='pending'?'<button type="button" class="btn okb" data-cvd="ok" data-i="'+a.id+'">Aprobar</button>':'')+'<button type="button" class="btn g" data-cve="'+a.id+'">Editar</button>'+(a.status==='pending'?'<button type="button" class="btn g" data-cvd="no" data-i="'+a.id+'">Rechazar</button><button type="button" class="btn danger" data-cvd="del" data-i="'+a.id+'">Borrar</button>':'<button type="button" class="btn g" data-cvd="off" data-i="'+a.id+'">Pausar</button>')+'<button type="button" class="btn g" data-cvdata="'+a.id+'">Ver datos</button>'+(a.status==='approved'?'<button type="button" class="btn okb" data-cvvida="'+a.id+'">Dar vida</button><button type="button" class="btn g" data-cvres="'+a.id+'">Reservas y cola</button>':'')+(a.lat!=null?'<a class="btn" href="/planes?lat='+a.lat+'&lng='+a.lng+'&t=areas" target="_blank" rel="noopener">Ver en el mapa</a>':'')+(a.status==='approved'&&!a.codigo?'<button type="button" class="btn okb" data-cvlink="'+a.id+'">Ligar QR y cliente</button>':'')+'</div>'+(a.lat!=null?'<div class="sub" style="margin-top:8px">📍 '+Number(a.lat).toFixed(5)+', '+Number(a.lng).toFixed(5)+' · radio '+(a.radio||25)+' m</div>':'')+(a.codigo?'<div class="sub" style="margin-top:4px">🔲 <b>'+cvE(a.codigo)+'</b>'+(a.cliente?' · cliente: '+cvE(a.cliente):'')+'</div>':'')+'<div class="sub" data-cvout="'+a.id+'" style="margin-top:6px"></div></div>'}
 function cvFnChips(on,att){return ['Información','Acción','Interacción'].map(g=>'<p class="sub" style="margin:10px 0 2px;font-weight:800">'+g+'</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px">'+CVF.filter(f=>f[2]===g).map(f=>'<button type="button" class="btn s'+(on.has(f[0])?' g':'')+'" '+att+'="'+f[0]+'">'+f[1]+'</button>').join('')+'</div>').join('')}
 function cvTipoChips(cur,att){return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px">'+CVT.map(t=>'<button type="button" class="btn s'+(cur===t?' g':'')+'" '+att+'="'+t+'">'+t+'</button>').join('')+'</div>'}
 const cvCfgHtml=(pre,cfg)=>{cfg=cfg||{};const F='width:100%;padding:10px;border:1px solid #dfe7dd;border-radius:10px;font:inherit;margin-bottom:6px;box-sizing:border-box';const v=(k,c)=>cvE((cfg[k]&&cfg[k][c])||'');
  return '<div style="border:1px solid #e3ebe2;border-radius:14px;padding:10px;margin:8px 0"><p class="sub" style="margin:0 0 8px"><b>Configura solo lo encendido</b> · sin enlace no hay Pago; sin pregunta y 2+ opciones no hay Encuesta.</p>'
  +'<input id="'+pre+'desc" maxlength="160" placeholder="Información: descripción breve" style="'+F+'" value="'+v('info','desc')+'">'
  +'<input id="'+pre+'premio" maxlength="120" placeholder="Pasaporte: premio al completar (opcional)" style="'+F+'" value="'+v('pasaporte','premio')+'">'
- +'<div style="display:grid;grid-template-columns:1fr 110px;gap:6px"><select id="'+pre+'modo" style="'+F+'"><option'+((cfg.reserva&&cfg.reserva.modo)==='Reserva de plaza'?'':' selected')+'>Cola</option><option'+((cfg.reserva&&cfg.reserva.modo)==='Reserva de plaza'?' selected':'')+'>Reserva de plaza</option></select><input id="'+pre+'plazas" type="number" min="1" max="10000" placeholder="Plazas" style="'+F+'" value="'+v('reserva','plazas')+'"></div>'
- +'<input id="'+pre+'concepto" maxlength="80" placeholder="Pago: concepto" style="'+F+'" value="'+v('pago','concepto')+'"><input id="'+pre+'link" maxlength="300" placeholder="Pago: enlace https://…" style="'+F+'" value="'+v('pago','link')+'">'
+ +'<div style="display:grid;grid-template-columns:1fr 110px;gap:6px"><select id="'+pre+'modo" style="'+F+'"><option'+((cfg.reserva&&cfg.reserva.modo)==='Reserva de plaza'?'':' selected')+'>Cola</option><option'+((cfg.reserva&&cfg.reserva.modo)==='Reserva de plaza'?' selected':'')+'>Reserva de plaza</option></select><input id="'+pre+'plazas" type="number" min="1" max="10000" placeholder="Plazas por hora" style="'+F+'" value="'+v('reserva','plazas')+'"></div>'
+ +'<input id="'+pre+'que" maxlength="80" placeholder="Reserva: qué se reserva (pista, sala, atención…)" style="'+F+'" value="'+v('reserva','que')+'">'
+ +'<div style="display:grid;grid-template-columns:1fr 1fr 110px;gap:6px"><input id="'+pre+'dias" maxlength="40" placeholder="Días 1,2,3,4,5 (1=lun…0=dom)" style="'+F+'" value="'+v('reserva','dias')+'"><input id="'+pre+'horas" maxlength="160" placeholder="Horas 09:00,10:00,11:00" style="'+F+'" value="'+v('reserva','horas')+'"><input id="'+pre+'duracion" type="number" min="5" max="720" placeholder="Minutos" style="'+F+'" value="'+v('reserva','duracion')+'"></div>'
+ +'<input id="'+pre+'bloqueos" maxlength="400" placeholder="Días bloqueados AAAA-MM-DD, AAAA-MM-DD (festivos)" style="'+F+'" value="'+v('reserva','bloqueos')+'">'
+ +'<div style="display:grid;grid-template-columns:1fr 110px;gap:6px"><input id="'+pre+'concepto" maxlength="80" placeholder="Pago: concepto" style="'+F+'" value="'+v('pago','concepto')+'"><input id="'+pre+'precio" maxlength="12" inputmode="decimal" placeholder="Precio €" style="'+F+'" value="'+v('pago','precio')+'"></div><input id="'+pre+'link" maxlength="300" placeholder="Pago: enlace https://… (sin enlace no hay botón Pagar)" style="'+F+'" value="'+v('pago','link')+'">'
  +'<input id="'+pre+'preg" maxlength="140" placeholder="Encuesta: la pregunta" style="'+F+'" value="'+v('encuesta','preg')+'"><textarea id="'+pre+'ops" rows="3" maxlength="240" placeholder="Encuesta: opciones, una por línea" style="'+F+'">'+v('encuesta','ops')+'</textarea></div>'};
 const cvCfgRead=(pre,on,base)=>{const g=id=>{const e=$(pre+id);return e?e.value.trim():''};const f={...(base||{})};
  if(on.has('info'))f.info={...(f.info||{}),desc:g('desc')};if(on.has('waze'))f.waze=f.waze||{};if(on.has('check'))f.check={};
  if(on.has('pasaporte'))f.pasaporte={...(f.pasaporte||{}),premio:g('premio')};
- if(on.has('reserva')){f.reserva={modo:g('modo')||'Cola'};const pl=+g('plazas');if(pl>0)f.reserva.plazas=Math.round(pl);if(f.reserva.modo==='Reserva de plaza'&&!(pl>0))return{err:'Pon cuántas plazas hay para reservar.'};}
- if(on.has('pago')){const link=g('link');if(!/^https:\/\/\S+$/i.test(link))return{err:'Pago necesita un enlace que empiece por https://'};f.pago={concepto:g('concepto'),link}}
+ if(on.has('reserva')){f.reserva={modo:g('modo')||'Cola',que:g('que'),dias:g('dias'),horas:g('horas'),duracion:Math.max(5,Math.min(720,Math.round(+g('duracion'))||60)),bloqueos:g('bloqueos')};const pl=+g('plazas');if(pl>0)f.reserva.plazas=Math.round(pl);if((f.reserva.modo==='Reserva de plaza'||f.reserva.horas)&&!(pl>0))return{err:'Pon cuántas plazas hay por hora.'};if(f.reserva.horas&&!/^([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*$/.test(f.reserva.horas))return{err:'Horas como 09:00,10:00,11:00.'};}
+ if(on.has('pago')){const link=g('link');if(!/^https:\/\/\S+$/i.test(link))return{err:'Pago necesita un enlace que empiece por https://'};const precio=parseFloat(g('precio').replace(',','.'));f.pago={concepto:g('concepto'),precio:isFinite(precio)&&precio>0?Math.round(precio*100)/100:null,link}}
  if(on.has('valorar'))f.valorar={};
  if(on.has('encuesta')){const ops=g('ops').split(/\n+/).map(x=>x.trim()).filter(Boolean);if(!g('preg')||ops.length<2||ops.length>6)return{err:'Encuesta necesita pregunta y entre 2 y 6 opciones.'};f.encuesta={preg:g('preg'),ops:ops.join('\n')}}
  return{f}};
@@ -816,7 +971,7 @@ function cvWire(){const box=$('cvar');
   $('cesave').onclick=async()=>{cvKeep(a);const base={};if(a.f&&a.f.cvmeta)base.cvmeta=a.f.cvmeta;['muro','sos'].forEach(k=>{if(a.f&&a.f[k])base[k]=a.f[k]});const rd=cvCfgRead('ce',E.on,base);if(rd.err){$('cemsg').textContent=rd.err;return}const f=rd.f;const lat=parseFloat($('cela').value),lng=parseFloat($('celo').value);$('cesave').disabled=true;
    const body={a:a.status==='pending'?'decide':'save',ok:true,id:a.id,nombre:a.nombre,tipo:E.tipo||'',lugar:a.lugar,texto:(E.tipo?'['+E.tipo+'] ':'')+a._txt,radio:a._r,f,sch:E.sch};if(isFinite(lat)&&isFinite(lng)){body.lat=lat;body.lng=lng}
    const r=await cvApi(body);if(!r.ok){$('cesave').disabled=false;$('cemsg').textContent=r.why||'No se ha podido guardar.';return}const _wp=a.status==='pending';CVA.ed=null;CVA.e=null;if(_wp&&window.cvActLink)await cvActLink(a.id);else await cvAreas()}}}
-function cvKeep(a){const g=id=>{const e=$(id);return e?e.value:''};a.nombre=g('cen').trim()||a.nombre;a.lugar=g('cel').trim();a._txt=g('cet').trim();a._r=+g('cer')||25;a.radio=a._r;if(CVA.e&&$('cedesc'))CVA.e.cfg={info:{desc:g('cedesc')},pasaporte:{premio:g('cepremio')},reserva:{modo:g('cemodo'),plazas:g('ceplazas')},pago:{concepto:g('ceconcepto'),link:g('celink')},encuesta:{preg:g('cepreg'),ops:g('ceops')}}}
+function cvKeep(a){const g=id=>{const e=$(id);return e?e.value:''};a.nombre=g('cen').trim()||a.nombre;a.lugar=g('cel').trim();a._txt=g('cet').trim();a._r=+g('cer')||25;a.radio=a._r;if(CVA.e&&$('cedesc'))CVA.e.cfg={info:{desc:g('cedesc')},pasaporte:{premio:g('cepremio')},reserva:{modo:g('cemodo'),plazas:g('ceplazas'),que:g('ceque'),dias:g('cedias'),horas:g('cehoras'),duracion:g('ceduracion'),bloqueos:g('cebloqueos')},pago:{concepto:g('ceconcepto'),precio:g('ceprecio'),link:g('celink')},encuesta:{preg:g('cepreg'),ops:g('ceops')}}}
 
 </script>
 
@@ -935,6 +1090,113 @@ function passCard(){
   stats();
 }
 setInterval(passCard,700);passCard();
+})();
+</script>
+
+<script>
+/* ===== Reservas cortas + cola informada + pago por enlace (panel del cliente) ===== */
+(function(){
+const E=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hdr=()=>Object.assign({'Content-Type':'application/json'},typeof AH==='function'?AH():{});
+async function api(body,id){const r=await fetch('/api/public?plan=reservas'+(body?'':'&id='+encodeURIComponent(id)),{method:body?'POST':'GET',headers:hdr(),body:body?JSON.stringify(body):undefined,cache:'no-store'});let j=null;try{j=await r.json()}catch(e){}return{status:r.status,j}}
+let curId='',cur=null;
+function card(){let d=document.getElementById('cvrescard');if(d)return d;
+  const host=document.getElementById('p4')||document.getElementById('p3');if(!host)return null;
+  d=document.createElement('div');d.id='cvrescard';d.className='card';d.style.marginTop='14px';
+  d.innerHTML='<h2 style="margin-top:0">Reservas y cola</h2><p class="sub">Elige un área aprobada con «Reservas y cola», o pega su id. Configura qué se reserva, días, horas, duración, plazas y bloqueos; marca asistencia y pago comprobado; informa por qué número va la cola.</p>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="cvresid" placeholder="id del área" style="flex:1;min-width:220px;padding:10px;border:1px solid #dfe7dd;border-radius:10px;font:inherit"><button type="button" class="btn g" id="cvresload">Cargar</button></div>'
+   +'<p class="sub" id="cvresmsg" role="status"></p><div id="cvresout"></div>';
+  host.appendChild(d);
+  d.querySelector('#cvresload').onclick=()=>load(d.querySelector('#cvresid').value.trim());
+  return d}
+function msg(t){const d=card();if(d)d.querySelector('#cvresmsg').innerHTML=t}
+async function load(id){if(!id)return msg('Pon el id del área o pulsa «Reservas y cola» en su fila.');
+  curId=id;const d=card();if(d)d.querySelector('#cvresid').value=id;msg('Cargando…');
+  const r=await api(null,id);cur=r.j;
+  if(!cur||!cur.ok&&!cur.area){msg('⚠️ '+E((cur&&cur.why)||'No se ha podido cargar.'));if(d)d.querySelector('#cvresout').innerHTML='';return}
+  render()}
+function render(){const d=card();if(!d||!cur)return;const out=d.querySelector('#cvresout'),cfg=cur.config||{},R=cfg.reserva||{},P=cfg.pago||{};
+  const F='width:100%;padding:10px;border:1px solid #dfe7dd;border-radius:10px;font:inherit;margin-bottom:6px;box-sizing:border-box';
+  const hoy=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'});
+  const rows=(cur.reservas||[]).filter(x=>x.estado==='reservada');
+  msg('<b>'+E(cur.area.nombre)+'</b>'+(cur.area.cliente?' · '+E(cur.area.cliente):'')+(cur.why?' · ⚠️ '+E(cur.why):''));
+  out.innerHTML='<h3 class="mh">Configuración</h3>'
+   +'<input id="rqque" maxlength="80" placeholder="Qué se reserva (pista, sala, atención…)" style="'+F+'" value="'+E(R.que||'')+'">'
+   +'<div style="display:grid;grid-template-columns:1fr 1fr 110px 110px;gap:6px"><input id="rqdias" placeholder="Días 1,2,3,4,5" style="'+F+'" value="'+E(R.dias||'')+'"><input id="rqhoras" placeholder="Horas 09:00,10:00" style="'+F+'" value="'+E(R.horas||'')+'"><input id="rqdur" type="number" min="5" max="720" placeholder="Minutos" style="'+F+'" value="'+E(R.duracion||60)+'"><input id="rqplazas" type="number" min="1" placeholder="Plazas/hora" style="'+F+'" value="'+E(R.plazas||'')+'"></div>'
+   +'<div style="display:grid;grid-template-columns:1fr 130px;gap:6px"><input id="rqacceso" maxlength="80" placeholder="Acceso con código: sala, taquilla, bici… (vacío = no)" style="'+F+'" value="'+E(R.acceso_que||'')+'"><input id="rqaccesomin" type="number" min="0" max="240" placeholder="Min antes" style="'+F+'" value="'+E(R.acceso_minutos==null?30:R.acceso_minutos)+'"></div>'
+   +'<input id="rqbloq" placeholder="Días bloqueados AAAA-MM-DD, AAAA-MM-DD" style="'+F+'" value="'+E(R.bloqueos||'')+'">'
+   +'<div style="display:grid;grid-template-columns:1fr 110px;gap:6px"><input id="rqconcepto" maxlength="80" placeholder="Pago: concepto" style="'+F+'" value="'+E(P.concepto||'')+'"><input id="rqprecio" inputmode="decimal" placeholder="Precio €" style="'+F+'" value="'+E(P.precio==null?'':P.precio)+'"></div>'
+   +'<input id="rqlink" maxlength="300" placeholder="Pago: enlace https://… (vacío = sin botón Pagar)" style="'+F+'" value="'+E(P.link||'')+'">'
+   +'<button type="button" class="btn g" id="rqsave">Guardar configuración</button>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input id="rqaccesocode" maxlength="6" inputmode="numeric" placeholder="Código acceso 6 números" style="width:190px;padding:10px;border:1px solid #dfe7dd;border-radius:10px;font:inherit"><button type="button" class="btn" id="rqaccesogo">Comprobar acceso</button><span class="sub" id="rqaccesomsg"></span></div>'
+   +'<h3 class="mh">Cola de hoy · va por el '+(cur.cola?cur.cola.actual:0)+' de '+(cur.cola?cur.cola.ultimo:0)+'</h3>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="rqcola" type="number" min="0" value="'+(cur.cola?cur.cola.actual:0)+'" style="width:110px;padding:10px;border:1px solid #dfe7dd;border-radius:10px;font:inherit"><input id="rqnota" maxlength="90" placeholder="Nota para el vecino (opcional)" style="flex:1;min-width:180px;padding:10px;border:1px solid #dfe7dd;border-radius:10px;font:inherit" value="'+E(cur.cola?cur.cola.nota:'')+'"><button type="button" class="btn g" id="rqcolago">Informar posición</button><button type="button" class="btn" id="rqnext">Siguiente número</button></div>'
+   +'<h3 class="mh">Reservas próximas ('+rows.length+')</h3>'
+   +(rows.length?rows.map(x=>'<div style="border-top:1px solid #e9efe8;padding:9px 0"><b>'+E(String(x.fecha).slice(0,10))+' · '+E(String(x.hora).slice(0,5))+'</b> · '+E(x.nombre)+' · <b>'+E(x.code)+'</b>'
+      +(x.email?' · '+E(x.email):'')+'<br><span class="sub">Asistencia: '+E(x.asistencia)+' · Pago: '+(x.pago_estado==='pagado'?'✓ pagado':x.pago_estado==='pendiente'?'pendiente de comprobar'+(x.pago_precio?' · '+String(x.pago_precio).replace('.',',')+' €':''):'sin pago')+'</span>'
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn s" data-rqas="vino" data-code="'+E(x.code)+'">Vino</button><button type="button" class="btn s" data-rqas="no_vino" data-code="'+E(x.code)+'">No vino</button>'
+      +(x.pago_estado==='pendiente'?'<button type="button" class="btn s okb" data-rqpay="pagado" data-code="'+E(x.code)+'">Marcar pagado</button>':'')
+      +(x.pago_estado==='pagado'?'<button type="button" class="btn s" data-rqpay="pendiente" data-code="'+E(x.code)+'">Volver a pendiente</button>':'')
+      +'<button type="button" class="btn s danger" data-rqcancel="'+E(x.code)+'">Cancelar</button></div></div>').join('')
+     :'<p class="sub">Sin reservas próximas. Cuando un vecino reserve día y hora, saldrá aquí.</p>');
+  out.querySelector('#rqsave').onclick=async ev=>{ev.target.disabled=true;
+    const r=await api({a:'config',id:curId,reserva:{que:out.querySelector('#rqque').value,acceso_que:out.querySelector('#rqacceso').value,acceso_minutos:out.querySelector('#rqaccesomin').value,dias:out.querySelector('#rqdias').value,horas:out.querySelector('#rqhoras').value,duracion:out.querySelector('#rqdur').value,plazas:out.querySelector('#rqplazas').value,bloqueos:out.querySelector('#rqbloq').value},
+      pago:{concepto:out.querySelector('#rqconcepto').value,precio:out.querySelector('#rqprecio').value,link:out.querySelector('#rqlink').value}});
+    ev.target.disabled=false;if(!r.j||!r.j.ok)return msg('⚠️ '+E((r.j&&r.j.why)||'No se ha guardado.'));msg('✅ Configuración guardada.');load(curId)};
+  const colaGo=async actual=>{const r=await api({a:'cola',id:curId,actual,nota:out.querySelector('#rqnota').value});
+    if(!r.j||!r.j.ok)return msg('⚠️ No se ha podido informar la cola.');load(curId)};
+  out.querySelector('#rqaccesogo').onclick=async()=>{const r=await api({a:'acceso_verificar',id:curId,code:out.querySelector('#rqaccesocode').value.trim()});out.querySelector('#rqaccesomsg').textContent=r.j&&r.j.ok?'✅ Acceso válido: '+(r.j.acceso.que||'')+' · reserva '+r.j.acceso.reserva_code:'⚠️ '+((r.j&&r.j.why)||'No válido')};out.querySelector('#rqcolago').onclick=()=>colaGo(+out.querySelector('#rqcola').value||0);
+  out.querySelector('#rqnext').onclick=()=>colaGo((cur.cola?cur.cola.actual:0)+1);
+  out.querySelectorAll('[data-rqas]').forEach(b=>b.onclick=async()=>{await api({a:'asistencia',id:curId,code:b.dataset.code,v:b.dataset.rqas});load(curId)});
+  out.querySelectorAll('[data-rqpay]').forEach(b=>b.onclick=async()=>{await api({a:'pago',id:curId,code:b.dataset.code,v:b.dataset.rqpay});load(curId)});
+  out.querySelectorAll('[data-rqcancel]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Cancelar la reserva '+b.dataset.rqcancel+'?'))return;await api({a:'cancelar',id:curId,code:b.dataset.rqcancel});load(curId)});
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cvres]');if(!b)return;
+  const d=card();if(d){d.scrollIntoView({behavior:'smooth',block:'start'});load(b.dataset.cvres)}});
+setInterval(card,900);card();
+})();
+</script>
+
+<script>
+/* Dar vida fácil: turno, descuento, obras o nueva info en 10 segundos */
+(function(){
+const E=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TIPOS=[['cofre','Cofre en la ciudad','Pista: busca junto a…'],['turno','Turno ahora','Vamos por el número…'],['descuento','Descuento última hora','Hoy 50% en…'],['obras','Plaza en obras / aviso','La plaza está en obras, entra por…'],['reserva','Reserva tu pista','Quedan plazas hoy a las…'],['info','Nueva info','Hoy abrimos hasta…']];
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-cvvida]');if(!b)return;
+ const id=b.dataset.cvvida,a=(typeof CVA!=='undefined'&&CVA.list||[]).find(x=>String(x.id)===String(id))||{};
+ const old=document.getElementById('cvvida');if(old)old.remove();
+ const d=document.createElement('div');d.id='cvvida';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+ d.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(20,30,20,.55);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto';
+ d.innerHTML='<div class="card" style="max-width:520px;width:100%;max-height:92vh;overflow:auto;margin:0"><h2 style="margin-top:0">Dar vida · '+E(a.nombre||'Área')+'</h2><p class="sub">Elige, escribe una frase y publícalo. Saltará en la ficha del área y avisará a quien lo guardó con Quiero ir.</p>'
+  +'<div style="display:flex;flex-wrap:wrap;gap:7px;margin:12px 0">'+TIPOS.map((t,i)=>'<button type="button" class="btn s'+(i===1?' g':'')+'" data-vt="'+t[0]+'" data-ph="'+E(t[2])+'">'+t[1]+'</button>').join('')+'</div>'
+  +'<label class="sub">Titular corto<input id="vvtit" maxlength="90" placeholder="Ej. Hoy 50% hasta las 20:00" style="width:100%;padding:11px;border:1px solid #dfe7dd;border-radius:11px;font:inherit;box-sizing:border-box;margin:5px 0 10px"></label>'
+  +'<label class="sub">Frase para la gente<textarea id="vvtxt" rows="3" maxlength="180" placeholder="Hoy 50% en…" style="width:100%;padding:11px;border:1px solid #dfe7dd;border-radius:11px;font:inherit;box-sizing:border-box;margin:5px 0 10px"></textarea></label>'
+  +'<div id="vvcofrerow"><label class="sub">Premio del cofre<input id="vvpremio" maxlength="140" placeholder="Ej. Café gratis / 20% hoy" style="width:100%;padding:11px;border:1px solid #dfe7dd;border-radius:11px;font:inherit;box-sizing:border-box;margin:5px 0 10px"></label><label class="sub">Puntos al abrir<input id="vvpuntos" type="number" min="0" max="500" value="50" style="width:100%;padding:11px;border:1px solid #dfe7dd;border-radius:11px;font:inherit;box-sizing:border-box;margin:5px 0 10px"></label><p class="sub">La frase de arriba es la pista. Se abre con Check GPS o QR del sitio; premio QR único por persona.</p></div>'
+  +'<label class="sub">Dura<select id="vvhoras" style="width:100%;padding:11px;border:1px solid #dfe7dd;border-radius:11px;font:inherit;margin:5px 0 12px"><option value="4">4 horas</option><option value="12">12 horas</option><option value="24" selected>Hoy (24 h)</option><option value="72">3 días</option><option value="168">1 semana</option></select></label>'
+  +'<label class="sub" id="vvcuponrow" style="display:flex;gap:9px;align-items:center;padding:11px;border:1px solid #dfe7dd;border-radius:11px;margin:0 0 10px"><input type="checkbox" id="vvcupon" checked style="width:22px;height:22px;accent-color:#1F7A4D"><span><b>QR/código canjeable</b><br>Único por persona, caduca con el aviso y solo se canjea una vez.</span></label>'
+  +'<div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 12px"><input id="vvcanje" maxlength="12" placeholder="Canjear código CV-D-… / CV-C-…" style="padding:11px;border:1px solid #dfe7dd;border-radius:11px;font:inherit;text-transform:uppercase"><button type="button" class="btn" id="vvcanjego">Canjear</button></div>'
+  +'<p class="sub" id="vvmsg"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn g" id="vvgo" style="height:52px;font-weight:900">Publicar ahora</button><button type="button" class="btn" id="vvx" style="height:52px">Cancelar</button></div></div>';
+ document.body.appendChild(d);
+ let tipo='cofre';
+ d.querySelectorAll('[data-vt]').forEach(x=>x.onclick=()=>{tipo=x.dataset.vt;d.querySelectorAll('[data-vt]').forEach(y=>y.classList.toggle('g',y===x));d.querySelector('#vvtxt').placeholder=x.dataset.ph;d.querySelector('#vvcuponrow').style.display=(tipo==='descuento'||tipo==='cofre')?'flex':'none';d.querySelector('#vvcofrerow').style.display=tipo==='cofre'?'block':'none'});
+ d.querySelector('#vvcanjego').onclick=async ev=>{const code=d.querySelector('#vvcanje').value.trim().toUpperCase();if(!code)return;ev.target.disabled=true;d.querySelector('#vvmsg').textContent='Comprobando…';
+  try{const r=await fetch('/api/public?plan=areact',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},typeof AH==='function'?AH():{}),body:JSON.stringify({id,anon:'panel-'+Math.random().toString(36).slice(2,10),a:'cupon_canjear',code})});const j=await r.json().catch(()=>null);
+  d.querySelector('#vvmsg').textContent=j&&j.ok?'✅ Cupón canjeado: '+code:'⚠️ '+((j&&j.why)||'No se pudo canjear');if(j&&j.ok)d.querySelector('#vvcanje').value=''}catch(e){d.querySelector('#vvmsg').textContent='⚠️ Sin conexión'}ev.target.disabled=false};
+ d.querySelector('#vvx').onclick=()=>d.remove();
+ d.querySelector('#vvgo').onclick=async ev=>{
+  const txt=d.querySelector('#vvtxt').value.trim(),tit=d.querySelector('#vvtit').value.trim();
+  if(txt.length<3){d.querySelector('#vvmsg').textContent='Escribe una frase.';return}
+  ev.target.disabled=true;d.querySelector('#vvmsg').textContent='Publicando…';
+  try{
+   const r=await fetch('/api/public?plan=areact',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},typeof AH==='function'?AH():{}),body:JSON.stringify({id,anon:'panel-'+Math.random().toString(36).slice(2,10),a:'darvida',tipo,titulo:tit,txt,pista:txt,premio:d.querySelector('#vvpremio').value.trim(),puntos:+d.querySelector('#vvpuntos').value||50,horas:+d.querySelector('#vvhoras').value,cupon:d.querySelector('#vvcupon').checked})});
+   const j=await r.json().catch(()=>null);
+   if(!j||!j.ok)throw new Error((j&&j.why)||'No se pudo publicar');
+   d.querySelector('#vvmsg').textContent='✅ Publicado. Ya salta en la ficha del área.';
+   setTimeout(()=>d.remove(),900);
+  }catch(err){ev.target.disabled=false;d.querySelector('#vvmsg').textContent='⚠️ '+err.message}
+ };
+});
 })();
 </script>
 </body></html>
